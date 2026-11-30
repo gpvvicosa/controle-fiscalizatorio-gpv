@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.99my';
+      const APP_VERSION = '23.9.99mz';
       const APP_VERSION_DATE = '30/11/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -7763,11 +7763,110 @@
         return linhas.join('\n');
       }
 
+      // V23.9.99mz — orientações ao autuado padronizadas conforme IAT 11, itens 4.7.3 e 4.7.4.
+      function montarMensagemAutuadoIat11_(p) {
+        const nome = String(p?.nomeResponsavel || '').trim();
+        const estabelecimento = String(p?.nomeFantasia || p?.razaoSocial || '').trim();
+        const data = p?._appCriadoEm ? dataOrientacao_(p._appCriadoEm) : '';
+        const avcb = irregularidadeAvcbVencidoFiscalizacaoNoPayload_(p);
+        const brigada = irregularidadeBrigadaFiscalizacaoNoPayload_(p);
+        const ambas = avcb && brigada;
+        const linhas = [
+          nome ? `Olá, ${nome}!` : 'Olá!', '',
+          `O *Corpo de Bombeiros Militar de Minas Gerais (CBMMG)*, por meio do Grupamento de Prevenção e Vistoria de Viçosa, realizou uma vistoria de fiscalização${estabelecimento ? ` no estabelecimento *${estabelecimento}*` : ' na edificação'}${data ? `, em ${data}` : ''}.`, '',
+          '🚨 *A EDIFICAÇÃO FOI AUTUADA*', ''
+        ];
+        if (ambas) {
+          linhas.push('📌 *IRREGULARIDADES CONSTATADAS*', '',
+            '• *AVCB vencido:* o Auto de Vistoria do Corpo de Bombeiros encontra-se com o prazo de validade expirado.',
+            '• *Brigada de Incêndio:* a edificação não possui certificado válido.');
+        } else if (avcb) {
+          linhas.push('📌 *IRREGULARIDADE: AVCB VENCIDO*', '',
+            'Foi constatado que o Auto de Vistoria do Corpo de Bombeiros (AVCB) se encontra com o prazo de validade expirado.');
+        } else if (brigada) {
+          linhas.push('📌 *IRREGULARIDADE: BRIGADA DE INCÊNDIO*', '',
+            'Foi constatado que a edificação não possui Certificado válido de Brigada de Incêndio.');
+        } else {
+          linhas.push('Durante a vistoria, foram constatadas irregularidades relacionadas à segurança contra incêndio e pânico.');
+        }
+        linhas.push('', '📬 *COMUNICAÇÃO DA AUTUAÇÃO*', '',
+          'A documentação da autuação e as informações de acesso ao Processo Administrativo Fiscalizatório (PAF) serão encaminhadas pelos Correios.', '',
+          'Caso não receba a correspondência em até 15 dias, entre em contato com o GPV Viçosa.', '',
+          '📋 *COMO REGULARIZAR?*', '');
+        if (ambas) {
+          linhas.push('*AVCB:*', '',
+            '1. Procure profissional legalmente habilitado, quando necessário.',
+            '2. Verifique as condições das medidas de segurança.',
+            '3. Providencie a renovação do AVCB.', '',
+            '*Brigada de Incêndio:*', '',
+            '1. Procure profissional ou Centro de Formação devidamente habilitado.',
+            '2. Providencie a formação ou reciclagem dos brigadistas.',
+            '3. Obtenha o Certificado válido de Brigada de Incêndio.', '',
+            '✅ *COMUNIQUE A REGULARIZAÇÃO*', '',
+            'Comunique formalmente a correção das irregularidades pelo INFOSCIP Fiscalização, apresentando o AVCB válido, o Certificado válido de Brigada de Incêndio e os demais documentos exigidos.', '',
+            '⚠️ A renovação do AVCB, isoladamente, não comprova a correção da irregularidade referente à Brigada de Incêndio.');
+        } else if (avcb) {
+          linhas.push('1. Procure o responsável técnico ou profissional legalmente habilitado, quando necessário.',
+            '2. Verifique as condições das medidas de segurança contra incêndio e pânico.',
+            '3. Providencie a renovação do AVCB junto ao CBMMG.',
+            '4. Após obter o AVCB válido, realize a Comunicação de Correção da Irregularidade pelo INFOSCIP Fiscalização.',
+            '5. Acompanhe o andamento do processo.');
+        } else if (brigada) {
+          linhas.push('1. Verifique a situação dos brigadistas da edificação.',
+            '2. Procure profissional ou Centro de Formação devidamente habilitado.',
+            '3. Providencie a formação ou reciclagem dos brigadistas, conforme a necessidade.',
+            '4. Obtenha o Certificado válido de Brigada de Incêndio.',
+            '5. Realize a Comunicação de Correção da Irregularidade pelo INFOSCIP Fiscalização, apresentando a documentação comprobatória.', '',
+            'A Brigada de Incêndio deve permanecer regularizada, mesmo que a edificação possua AVCB válido.');
+        } else {
+          linhas.push('1. Consulte as irregularidades descritas no Auto de Infração.',
+            '2. Procure um profissional legalmente habilitado, quando necessário.',
+            '3. Providencie a correção de todas as irregularidades apontadas.',
+            '4. Comunique formalmente a correção pelo INFOSCIP Fiscalização, apresentando os documentos comprobatórios.',
+            '5. Acompanhe o andamento do processo.');
+        }
+        linhas.push('', '⚖️ *SEUS DIREITOS E DEVERES*', '',
+          !avcb && !brigada
+            ? 'Você poderá apresentar defesa contra a autuação, interpor recursos contra as sanções administrativas e solicitar prorrogação de prazo, mediante justificativa e cronograma de execução, quando necessário.'
+            : 'Você poderá apresentar defesa, interpor recursos e solicitar prorrogação de prazo, mediante justificativa e cronograma de execução, quando necessário.', '',
+          ambas ? 'É dever do responsável corrigir ambas as irregularidades, manter as medidas de segurança regularizadas e comunicar formalmente as correções ao CBMMG.'
+            : avcb ? 'É dever do responsável manter o licenciamento e as medidas de segurança regularizados, corrigir as irregularidades e comunicar a regularização ao CBMMG.'
+            : brigada ? 'É dever do responsável manter a Brigada de Incêndio regularizada e comunicar formalmente a correção da irregularidade ao CBMMG.'
+            : 'É dever do responsável corrigir as irregularidades, manter as medidas de segurança em condições adequadas e comunicar a regularização ao CBMMG.', '',
+          '⏳ *PRAZOS E SANÇÕES*', '',
+          'A autuação é uma etapa anterior à aplicação das sanções administrativas.', '',
+          avcb !== brigada ? 'Caso a irregularidade persista:' : 'Caso as irregularidades persistam:', '',
+          '• Após 60 dias da formalização da Advertência Escrita: aplicação da primeira multa.',
+          '• Após 30 dias da aplicação da primeira multa: aplicação da segunda multa, em dobro e cumulativamente.',
+          !avcb && !brigada ? '• A permanência das irregularidades poderá resultar em outras sanções, inclusive cassação do AVCB ou interdição, conforme o caso.'
+            : brigada && !avcb ? '• A continuidade da irregularidade poderá resultar em outras sanções administrativas, inclusive cassação do AVCB ou interdição, conforme o caso.'
+            : '• A continuidade da situação irregular poderá resultar em outras sanções administrativas, inclusive interdição, conforme o caso.', '',
+          'Multas não pagas poderão ser encaminhadas para inscrição na Dívida Ativa do Estado.', '',
+          'Os prazos são contados a partir dos atos oficiais do processo, e não do envio desta mensagem.', '',
+          '📚 *LEGISLAÇÃO DE REFERÊNCIA*', '',
+          ambas ? 'Lei Estadual nº 14.130/2001, Decreto Estadual nº 47.998/2020, IT 01, IT 12, IT 45/2025 e Portaria CBMMG nº 51/2020, consideradas suas alterações vigentes.'
+            : avcb ? 'Lei Estadual nº 14.130/2001, Decreto Estadual nº 47.998/2020, IT 01 e IT 45/2025.'
+            : brigada ? 'Lei Estadual nº 14.130/2001, Decreto Estadual nº 47.998/2020, IT 12, IT 45/2025 e Portaria CBMMG nº 51/2020, consideradas suas alterações vigentes.'
+            : 'Lei Estadual nº 14.130/2001, Decreto Estadual nº 47.998/2020, IT 45/2025 e demais normas técnicas aplicáveis.', '',
+          '🌐 *INFORMAÇÕES E ACESSOS*', '',
+          'Orientações sobre fiscalização:', 'https://www.bombeiros.mg.gov.br/fiscalizacao', '',
+          'INFOSCIP Fiscalização:', 'https://fiscalizacaobombeiros.mg.gov.br', '',
+          !avcb && !brigada ? 'Acesse com sua conta gov.br para consultar o processo e protocolar solicitações.' : 'Acesse com sua conta gov.br.', '',
+          '📘 *Manual do Autuado:*', 'https://drive.google.com/file/d/1ruWxhB-8QVlOAV6o6eItqOeHgjUyKvt0/view?usp=sharing', '',
+          '📲 *Dúvidas:* (31) 3612-3894', '',
+          'Esta mensagem possui caráter orientativo e não substitui as comunicações oficiais do processo fiscalizatório.', '',
+          '*Corpo de Bombeiros Militar de Minas Gerais*', 'Grupamento de Prevenção e Vistoria de Viçosa');
+        return linhas.join('\n');
+      }
+
       function montarMensagemOrientacoes_(p) {
         if (ehMensagemLiberacao_(p)) {
           const situacao = normalize(p?.sancao || p?.situacaoAtual || '');
           if (situacao === normalize('Liberado')) return montarMensagemLiberadoWhatsApp_(p);
           if (situacao === normalize('Notificado')) return montarMensagemNotificadoWhatsApp_(p);
+        }
+        if (normalize(p?.sancao || p?.situacaoAtual || p?._appSancaoPretendida || '') === normalize('Autuado') && !ehMensagemLiberacao_(p)) {
+          return montarMensagemAutuadoIat11_(p);
         }
         // Quando as duas irregularidades forem selecionadas, orientar sobre ambas.
         if (irregularidadeAvcbVencidoFiscalizacaoNoPayload_(p) && irregularidadeBrigadaFiscalizacaoNoPayload_(p)) {
