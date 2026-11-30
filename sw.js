@@ -78,9 +78,9 @@
 // V23.9.99hm — atualizações descobertas após a abertura ficam em segundo plano até a próxima abertura ou ação manual.
 // V23.9.99hl — shell da abertura confiável com saudação e continuidade visual dos registros recentes.
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
-const CACHE_NAME = 'gpv-vistorias-shell-20261130-v23-9-99-mu-guias-html';
+const CACHE_NAME = 'gpv-vistorias-shell-20261130-v23-9-99-mv-biblioteca';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.99mu';
+const VERSION = '23.9.99mv';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
@@ -140,6 +140,11 @@ const CORE_SHELL = [
   './biblioteca-iats.html',
   './iat04-vistoria-liberacao.html',
   './guia-ext001-extintores.html',
+  './iat01-corpo-tecnico.html',
+  './iat01-emenda-2022.html',
+  './iat03-tramitacao-pscip.html',
+  './iat05-anulacao-atos.html',
+  './iat09-guia-analise-pscip.html',
   './apoio-infoscip.html',
   './offline.html'
 ];
@@ -175,6 +180,7 @@ function ehDocumentoRuntime_(url) {
     path === '/assets/manual-do-autuado-infoscip-fiscalizacao.pdf' ||
     path === '/assets/manual-do-militar-infoscip-fiscalizacao.pdf' ||
     path.startsWith('/assets/manual-pages/') ||
+    path.startsWith('/docs/') ||
     path.startsWith('/instrucoes-tecnicas/') ||
     path.startsWith('/manual/');
 }
@@ -289,7 +295,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    if (['/simbologias.html','/placas-sinalizacao.html','/calculadora-extintores.html','/consulta-tecnica.html','/biblioteca-iats.html','/iat04-vistoria-liberacao.html','/guia-ext001-extintores.html'].includes(caminhoRelativoAoEscopo_(url))) {
+    if (['/simbologias.html','/placas-sinalizacao.html','/calculadora-extintores.html','/consulta-tecnica.html','/biblioteca-iats.html','/iat04-vistoria-liberacao.html','/guia-ext001-extintores.html','/iat01-corpo-tecnico.html','/iat01-emenda-2022.html','/iat03-tramitacao-pscip.html','/iat05-anulacao-atos.html','/iat09-guia-analise-pscip.html'].includes(caminhoRelativoAoEscopo_(url))) {
       event.respondWith((async () => {
         const pagina = caminhoRelativoAoEscopo_(url);
         const resultado = await cacheRapidoComAtualizacao(request, '.' + pagina, '.' + pagina);
