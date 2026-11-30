@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.99mz';
+      const APP_VERSION = '23.9.100';
       const APP_VERSION_DATE = '30/11/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -3788,7 +3788,7 @@
         if (!('caches' in window)) return 0;
         const chaves = await caches.keys();
         const sufixo = String(APP_VERSION.match(/99(.+)$/)?.[1] || '').toLowerCase();
-        const marcadorAtual = sufixo ? `v23-9-99-${sufixo}` : '';
+        const marcadorAtual = sufixo ? `v23-9-99-${sufixo}` : `v${APP_VERSION.replace(/\./g, '-')}-`;
         const alvos = chaves.filter(chave => {
           if (!chave.startsWith('gpv-vistorias-')) return false;
           if (preservarDocumentos && chave.includes('runtime-documentos')) return false;
