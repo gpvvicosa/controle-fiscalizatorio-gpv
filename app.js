@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.101';
+      const APP_VERSION = '23.9.102';
       const APP_VERSION_DATE = '30/11/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1929,12 +1929,12 @@
         throw ultimoErro || new Error('Não foi possível concluir a comunicação.');
       }
 
-      // V23.9.101 — consulta técnica autenticada, sem transmitir sessão à página de consulta.
+      // V23.9.102 — consulta técnica autenticada, sem transmitir sessão à página de consulta.
       let gpv101ConsultaJanela = null, gpv101ConsultaOcupada = false;
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.101', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.102', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv101ConsultaJanela = child; }
         // Se a abertura for bloqueada, mantém o comportamento normal do link (nova aba).
       });
