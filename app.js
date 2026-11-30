@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.105';
+      const APP_VERSION = '23.9.105.1';
       const APP_VERSION_DATE = '30/11/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1929,14 +1929,15 @@
         throw ultimoErro || new Error('Não foi possível concluir a comunicação.');
       }
 
-      // V23.9.105 — mesma janela de consulta; a sessão não é transmitida ao leitor.
+      // V23.9.105.1 — captura antes do menu Mais; a sessão permanece no aplicativo.
       let gpv105ConsultaJanela = null, gpv105ConsultaOcupada = false;
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.105', location.href).href, '_blank');
-        if (child) { event.preventDefault(); gpv105ConsultaJanela = child; }
-      });
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.105.1', location.href).href, '_blank');
+        if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
+        // O fluxo normal de clique continua, inclusive a proteção do rascunho.
+      }, true);
       window.addEventListener('message', async function (event) {
         if (event.origin !== location.origin || !gpv105ConsultaJanela || event.source !== gpv105ConsultaJanela) return;
         const msg = event.data;
