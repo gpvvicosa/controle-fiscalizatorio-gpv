@@ -1,3 +1,4 @@
+// V23.9.99ms — Central de Consulta Técnica e Guia EXT 001 em cache offline.
 // V23.9.99mr — datas sem inversão e cópia do responsável com feedback confirmado.
 // V23.9.99mq — calculadora ABC por ocupação mista, com orientação para halls A-2.
 // V23.9.99mq — pré-dimensionamento ABC integrado ao shell offline.
@@ -75,9 +76,9 @@
 // V23.9.99hm — atualizações descobertas após a abertura ficam em segundo plano até a próxima abertura ou ação manual.
 // V23.9.99hl — shell da abertura confiável com saudação e continuidade visual dos registros recentes.
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
-const CACHE_NAME = 'gpv-vistorias-shell-20261127-v23-9-99-mr-datas-copia-responsavel';
+const CACHE_NAME = 'gpv-vistorias-shell-20261130-v23-9-99-ms-consulta-tecnica';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.99mr';
+const VERSION = '23.9.99ms';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
@@ -133,6 +134,7 @@ const CORE_SHELL = [
   './simbologias.html',
   './placas-sinalizacao.html',
   './calculadora-extintores.html',
+  './consulta-tecnica.html',
   './apoio-infoscip.html',
   './offline.html'
 ];
