@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.104';
+      const APP_VERSION = '23.9.105';
       const APP_VERSION_DATE = '30/11/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1929,29 +1929,34 @@
         throw ultimoErro || new Error('Não foi possível concluir a comunicação.');
       }
 
-      // V23.9.104 — consulta técnica autenticada, sem transmitir sessão à página de consulta.
-      let gpv101ConsultaJanela = null, gpv101ConsultaOcupada = false;
+      // V23.9.105 — mesma janela de consulta; a sessão não é transmitida ao leitor.
+      let gpv105ConsultaJanela = null, gpv105ConsultaOcupada = false;
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.104', location.href).href, '_blank');
-        if (child) { event.preventDefault(); gpv101ConsultaJanela = child; }
-        // Se a abertura for bloqueada, mantém o comportamento normal do link (nova aba).
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.105', location.href).href, '_blank');
+        if (child) { event.preventDefault(); gpv105ConsultaJanela = child; }
       });
       window.addEventListener('message', async function (event) {
-        if (event.origin !== location.origin || !gpv101ConsultaJanela || event.source !== gpv101ConsultaJanela) return;
+        if (event.origin !== location.origin || !gpv105ConsultaJanela || event.source !== gpv105ConsultaJanela) return;
         const msg = event.data;
-        if (!msg || msg.type !== 'GPV101_TECH_QUERY' || typeof msg.id !== 'string' || !/^[a-z0-9-]{8,80}$/i.test(msg.id)) return;
+        if (!msg || !['GPV105_STATUS','GPV105_QUERY'].includes(msg.type) || typeof msg.id !== 'string' || !/^[a-z0-9-]{8,80}$/i.test(msg.id)) return;
         try { if (new URL(event.source.location.href).pathname !== new URL('duvidas-tecnicas.html', location.href).pathname) return; } catch (_) { return; }
-        const send = payload => { try { event.source.postMessage({type:'GPV101_TECH_RESULT', id:msg.id, ...payload}, location.origin); } catch (_) {} };
-        const q = typeof msg.question === 'string' ? msg.question.trim() : '';
-        if (gpv101ConsultaOcupada || q.length < 3 || q.length > 500 || !navigator.onLine) { send({ok:false}); return; }
-        gpv101ConsultaOcupada = true;
-        try {
-          const r = await apiRequest('config', {consulta:'duvidas', modoConsulta:'tecnica101', pergunta:q}, 65000, {noRetry:true});
-          if (r?.modo === 'ia_tecnica101' && typeof r.resposta === 'string' && Array.isArray(r.fontes)) send({ok:true,resposta:r.resposta,fontes:r.fontes});
-          else send({ok:false, motivo:r?.motivo === 'limite' ? 'limite' : ''});
-        } catch (_) { send({ok:false}); } finally { gpv101ConsultaOcupada = false; }
+        const send = (type,payload) => { try { event.source.postMessage({type,id:msg.id,...payload},location.origin); } catch (_) {} };
+        if(msg.type==='GPV105_STATUS'){
+          try{if(!navigator.onLine){send('GPV105_STATUS_RESULT',{disponivel:false});return;}
+            const r=await apiRequest('config',{consulta:'duvidas',modoConsulta:'tecnica105_status'},18000,{noRetry:true});
+            send('GPV105_STATUS_RESULT',{disponivel:r?.modo==='status_tecnica105'&&r.disponivel===true});
+          }catch(_){send('GPV105_STATUS_RESULT',{disponivel:false});}return;
+        }
+        const q=typeof msg.question==='string'?msg.question.trim():'';const cat=String(msg.category||'all');
+        if(gpv105ConsultaOcupada||q.length<3||q.length>500||!['all','norm','law','manual','app'].includes(cat)||!navigator.onLine){send('GPV105_RESULT',{ok:false});return;}
+        gpv105ConsultaOcupada=true;
+        try{
+          const r=await apiRequest('config',{consulta:'duvidas',modoConsulta:'tecnica105',pergunta:q,categoria:cat},65000,{noRetry:true});
+          if(r?.modo==='ia_tecnica105'&&typeof r.resposta==='string'&&Array.isArray(r.fontes))send('GPV105_RESULT',{ok:true,resposta:r.resposta,fontes:r.fontes});
+          else send('GPV105_RESULT',{ok:false,motivo:String(r?.motivo||'')});
+        }catch(_){send('GPV105_RESULT',{ok:false});}finally{gpv105ConsultaOcupada=false;}
       });
 
       async function authRequest_(data = {}, timeoutMs = 30000) {
