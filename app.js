@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.106';
+      const APP_VERSION = '23.9.107';
       const APP_VERSION_DATE = '30/11/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1934,7 +1934,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.106', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.107', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3053,7 +3053,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.106';
+      const APP_REVISION_UI_ = '23.9.107';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -6064,7 +6064,7 @@
           let registro = await navigator.serviceWorker.getRegistration();
           if (!registro) {
             registro = await Promise.race([
-              navigator.serviceWorker.register('./sw.js?v=23.9.106', { updateViaCache: 'none' }),
+              navigator.serviceWorker.register('./sw.js?v=23.9.107', { updateViaCache: 'none' }),
               new Promise(resolve => setTimeout(() => resolve(null), 3500))
             ]);
           }
@@ -11089,7 +11089,7 @@
         const camposIdentidade = [
           'nome', 'estabelecimento', 'nome do evento', 'razao social', 'razao social / organizador',
           'responsavel / vinculo', 'cpf', 'cnpj', 'cnpj do organizador', 'cpf/cnpj do organizador',
-          'cnpj / cpf', 'cnpj / cpf do estabelecimento', 'pscip do pet', 'nº do pf', 'nº do auto', 'reds'
+          'cnpj / cpf', 'cnpj / cpf do estabelecimento', 'pscip do pet', 'nº do pf', 'nº do auto', 'reds', 'nº do reds', 'nº do auto de infracao'
         ];
         if (camposIdentidade.includes(chave) || chave.includes('pscip') || chave.includes('avcb')) classes.push('field-identity');
         if (chave.includes('telefone') || chave.includes('e-mail') || chave === 'origem') classes.push('field-contact');
@@ -11100,7 +11100,7 @@
         if (chave.includes('area') || chave.includes('altura') || chave.includes('pavimentos') || chave.includes('publico') || chave === 'precisao gps') classes.push('field-metric');
         if (chave.includes('situacao') || chave.includes('demanda') || chave.includes('ocupacao') || chave.includes('divisao') || chave.includes('pendencia') || chave.includes('multa') || chave === 'tipo de vistoria' || chave === 'proxima acao') classes.push('field-status');
         if (['nome', 'estabelecimento', 'nome do evento', 'razao social', 'razao social / organizador'].includes(chave)) classes.push('field-featured');
-        if (['cpf', 'cnpj', 'cnpj do organizador', 'cpf/cnpj do organizador', 'cnpj / cpf', 'cnpj / cpf do estabelecimento', 'nº do pf', 'nº do auto', 'reds'].includes(chave) || chave.includes('pscip') || chave.includes('avcb')) classes.push('field-mono');
+        if (['cpf', 'cnpj', 'cnpj do organizador', 'cpf/cnpj do organizador', 'cnpj / cpf', 'cnpj / cpf do estabelecimento', 'nº do pf', 'nº do auto', 'reds', 'nº do reds', 'nº do auto de infracao'].includes(chave) || chave.includes('pscip') || chave.includes('avcb')) classes.push('field-mono');
 
         // V23.9.99fd — cards do resumo da Ficha mantêm identidade própria.
         if (chave === normalize('Situação atual')) classes.push('record-summary-card', 'record-summary-card--status', classeStatus_(valor));
@@ -11117,7 +11117,7 @@
           const classeCampo = classeCampoFicha_(rotulo, valor);
           // LN: somente etiqueta de apresentacao para indicadores compactos da ficha mobile.
           const ehMetricaFicha = /^(area|pavimentos|altura)(?:\s|\(|$)/i.test(normalize(rotulo));
-          const podeCopiar = normalize(valor || '') !== normalize('Não informado');
+          const podeCopiar = normalize(valor || '') !== normalize('Não informado') && !(classeExtra.includes('gpv107-identificadores') && normalize(valor || '') === normalize('Dispensado'));
           return `<div class="record-detail-field${classeCampo ? ` ${escapeAttr(classeCampo)}` : ''}${ehMetricaFicha ? ' gpv-ln-metric' : ''}"><label>${escapeHtml(rotulo)}</label><div class="record-detail-copy-row"><span class="record-detail-copy-value">${escapeHtml(valor)}</span>${podeCopiar ? botaoCopiarValorFichaHtml_(rotulo, valor) : ''}</div></div>`;
         }).join('')}</div></section>`;
       }
@@ -15069,6 +15069,22 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         selecionarSecaoFicha_(recordDetailSectionActive_);
       }
 
+      // V23.9.107 — identificação processual sempre visível; nenhum valor é gravado.
+      function identificacaoProcessualFicha107_(registro, ids) {
+        const exibir = valor => {
+          const texto = String(valor == null ? '' : valor).trim();
+          return !texto || ['-', '—', '–', 'nao informado'].includes(normalize(texto)) ? 'Não informado' : texto;
+        };
+        const dispensado = normalize(valorCampoFicha_(registro, 'Possui PSCIP?')) === normalize('Dispensado');
+        const antigo = !ids.atual && Boolean(ids.antigo);
+        return [
+          [antigo ? 'Nº do PSCIP / Processo antigo' : 'Nº do PSCIP', exibir(ids.atual || ids.antigo || (dispensado ? 'Dispensado' : ''))],
+          ['Nº do PF', exibir(valorCampoFicha_(registro, 'Nº do PF'))],
+          ['Nº do REDS', exibir(valorCampoFicha_(registro, 'REDS'))],
+          ['Nº do Auto de Infração', exibir(valorCampoFicha_(registro, 'Nº do Auto'))]
+        ];
+      }
+
       function renderizarFichaRegistro_(registro) {
         recordDetailRegistroAtual = registro || null;
         recordFineEstimateRegistroAtual = registro || null;
@@ -15085,11 +15101,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const rotuloIdentificador = cnpj ? 'CNPJ' : (cpfRegistro && !eventoFicha ? 'CPF' : 'CNPJ / CPF');
         const razaoSocial = valorCampoFicha_(registro, 'Razão Social');
         const idsProjetoFicha = identificadoresProjetoFicha_(registro);
+        const identificacaoProcessual = identificacaoProcessualFicha107_(registro, idsProjetoFicha);
         const processo = [
-          ['PSCIP atual', idsProjetoFicha.atual || (!idsProjetoFicha.antigo && normalize(valorCampoFicha_(registro, 'Possui PSCIP?')) === normalize('Dispensado') ? 'Dispensado' : '')],
-          ['Processo antigo', idsProjetoFicha.antigo],
-          ['Nº do PF', valorCampoFicha_(registro, 'Nº do PF')],
-          ['Nº do Auto', valorCampoFicha_(registro, 'Nº do Auto')],
+          ['Processo antigo', idsProjetoFicha.atual ? idsProjetoFicha.antigo : ''],
           ['Demanda', valorCampoFicha_(registro, 'Demanda')],
           ['Data de renovação do AVCB', valorCampoFicha_(registro, 'Data de renovação do AVCB')],
           ['Situação do licenciamento', valorCampoFicha_(registro, 'Situação do licenciamento')],
@@ -15117,7 +15131,6 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           ['Área liberada parcialmente (m²)', valorCampoFicha_(registro, 'Área liberada parcialmente (m²)')],
           ['Tipo de vistoria', valorCampoFicha_(registro, 'Tipo de vistoria')],
           ['Data da vistoria', valorCampoFicha_(registro, 'Data e hora')],
-          ['REDS', valorCampoFicha_(registro, 'REDS')],
           ['Enviado por', valorCampoFicha_(registro, 'Enviado por')],
           ['Pendência documental', valorCampoFicha_(registro, 'Pendência documental')],
           ['Situação de multa no INFOSCIP', textoSituacaoMultaFicha_(registro)],
@@ -15343,7 +15356,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
             montarGrupoFicha_('Resumo operacional', resumoOperacionalFicha_(registro, situacao), 'record-operational-summary record-detail-group--wide') +
             montarEstimativaMultaFicha_(registro)
           }</div>` +
-          `<div class="record-detail-module-panel" data-record-section-panel="processo">${montarGrupoFicha_('Processo', processo, 'record-process-group record-detail-group--wide')}</div>` +
+          `<div class="record-detail-module-panel" data-record-section-panel="processo">${montarGrupoFicha_('Identificação processual', identificacaoProcessual, 'record-process-group record-detail-group--wide gpv107-identificadores')}${montarGrupoFicha_('Processo', processo, 'record-process-group record-detail-group--wide')}</div>` +
           `<div class="record-detail-module-panel" data-record-section-panel="local">${blocoEventoFicha}${montarGrupoFicha_(petFicha ? 'Local do evento' : 'Edificação / Local', local, 'record-building-group record-detail-group--wide')}${blocoResumoLocalizacaoLocalFicha}${blocoEdicaoNivelFicha}</div>` +
           `<div class="record-detail-module-panel" data-record-section-panel="responsavel">${montarGrupoFicha_(eventoFicha || petFicha ? 'Responsável que acompanhou a vistoria' : 'Responsável', responsavel, 'record-responsible-group record-detail-group--wide')}${blocoRecuperacaoEnderecoResponsavel}</div>` +
           `<div class="record-detail-module-panel" data-record-section-panel="localizacao">${montarGrupoFicha_('Localização', localizacao, 'record-location-captured record-location-group record-detail-group--wide')}${mapaLocalizacaoFicha}</div>`;
@@ -26965,7 +26978,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         try {
           let registro = await navigator.serviceWorker.getRegistration();
           if (!registro) {
-            registro = await navigator.serviceWorker.register('./sw.js?v=23.9.106', { updateViaCache:'none' });
+            registro = await navigator.serviceWorker.register('./sw.js?v=23.9.107', { updateViaCache:'none' });
           }
           observarAtualizacaoSilenciosaPwa_(registro);
           swRegistroSilencioso_ = registro;
@@ -34415,7 +34428,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         });
         window.addEventListener('load', async () => {
           try {
-            const reg = await navigator.serviceWorker.register('./sw.js?v=23.9.106', { updateViaCache: 'none' });
+            const reg = await navigator.serviceWorker.register('./sw.js?v=23.9.107', { updateViaCache: 'none' });
             observarAtualizacaoSilenciosaPwa_(reg);
             // Verificação periódica para aparelhos/abas que permanecem abertos por
             // muitas horas ou dias. Versão pronta é avisada e aplicada apenas
