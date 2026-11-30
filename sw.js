@@ -1,3 +1,4 @@
+// V23.9.99mt — biblioteca de IATs/Manuais indexada e cache offline, sem PDFs internos.
 // V23.9.99ms — Central de Consulta Técnica e Guia EXT 001 em cache offline.
 // V23.9.99mr — datas sem inversão e cópia do responsável com feedback confirmado.
 // V23.9.99mq — calculadora ABC por ocupação mista, com orientação para halls A-2.
@@ -76,9 +77,9 @@
 // V23.9.99hm — atualizações descobertas após a abertura ficam em segundo plano até a próxima abertura ou ação manual.
 // V23.9.99hl — shell da abertura confiável com saudação e continuidade visual dos registros recentes.
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
-const CACHE_NAME = 'gpv-vistorias-shell-20261130-v23-9-99-ms-consulta-tecnica';
+const CACHE_NAME = 'gpv-vistorias-shell-20261130-v23-9-99-mt-biblioteca-iats';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.99ms';
+const VERSION = '23.9.99mt';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
@@ -135,6 +136,7 @@ const CORE_SHELL = [
   './placas-sinalizacao.html',
   './calculadora-extintores.html',
   './consulta-tecnica.html',
+  './biblioteca-iats.html',
   './apoio-infoscip.html',
   './offline.html'
 ];
@@ -284,7 +286,7 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    if (['/simbologias.html','/placas-sinalizacao.html','/calculadora-extintores.html'].includes(caminhoRelativoAoEscopo_(url))) {
+    if (['/simbologias.html','/placas-sinalizacao.html','/calculadora-extintores.html','/consulta-tecnica.html','/biblioteca-iats.html'].includes(caminhoRelativoAoEscopo_(url))) {
       event.respondWith((async () => {
         const pagina = caminhoRelativoAoEscopo_(url);
         const resultado = await cacheRapidoComAtualizacao(request, '.' + pagina, '.' + pagina);

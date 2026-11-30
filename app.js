@@ -1,3 +1,4 @@
+// V23.9.99mt — índice pesquisável de IATs e Manuais, sem mudanças operacionais.
 // V23.9.99ms — Central de Consulta Técnica: links e checklist, sem alterações em rotinas operacionais.
 // V23.9.99mr — datas de nascimento sem inversão, cópia completa do responsável e feedback confirmado.
 // V23.9.99mq — estimativas ABC por ocupação mista; A-2 em halls e áreas comuns, sem mudanças operacionais.
@@ -105,7 +106,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.99ms';
+      const APP_VERSION = '23.9.99mt';
       const APP_VERSION_DATE = '30/11/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
