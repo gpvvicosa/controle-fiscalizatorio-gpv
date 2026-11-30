@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.99mx';
+      const APP_VERSION = '23.9.99my';
       const APP_VERSION_DATE = '30/11/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -7521,6 +7521,59 @@
         return linhas.join('\n');
       }
 
+      function montarMensagemAvcbBrigadaFiscalizacaoWhatsApp_(p) {
+        const nome = String(p?.nomeResponsavel || '').trim();
+        const estabelecimento = String(p?.nomeFantasia || p?.razaoSocial || '').trim();
+        const data = dataOrientacao_(p?._appCriadoEm);
+        const linhas = [];
+
+        linhas.push(nome ? `Olá, ${nome}!` : 'Olá!');
+        linhas.push('');
+        linhas.push(`O *Corpo de Bombeiros Militar de Minas Gerais (CBMMG)*, por meio do *Grupamento de Prevenção e Vistoria de Viçosa*, realizou uma vistoria de fiscalização${estabelecimento ? ` na edificação *${estabelecimento}*` : ' na edificação'}${data ? `, em *${data}*` : ''}.`);
+        linhas.push('');
+        linhas.push('🚨 *A EDIFICAÇÃO FOI AUTUADA*');
+        linhas.push('');
+        linhas.push('*IRREGULARIDADES CONSTATADAS — AVCB E BRIGADA DE INCÊNDIO*');
+        linhas.push('• *AVCB vencido:* prazo de validade expirado, sem comprovação de renovação válida na data da vistoria.');
+        linhas.push('• *Brigada de Incêndio:* a edificação não possui certificado válido.');
+        linhas.push('');
+        linhas.push('📋 *O QUE FAZER PARA REGULARIZAR?*');
+        linhas.push('1. Procure o responsável técnico ou profissional legalmente habilitado para verificar os procedimentos necessários à renovação do AVCB.');
+        linhas.push('2. Providencie a renovação e obtenha o AVCB válido junto ao CBMMG.');
+        linhas.push('3. Procure Centro de Formação ou profissional/instrutor habilitado para regularizar a Brigada de Incêndio, com formação ou reciclagem dos brigadistas, conforme o caso, e obtenha o certificado válido.');
+        linhas.push('4. Depois de regularizar as duas irregularidades, acesse o *INFOSCIP Fiscalização* e faça a *Comunicação de Correção da Irregularidade*, apresentando o AVCB válido e o certificado válido da Brigada de Incêndio.');
+        linhas.push('Se houver outras irregularidades registradas, consulte o Auto de Infração e providencie também as correções correspondentes.');
+        linhas.push('');
+        linhas.push('⏳ *ATENÇÃO AO PRAZO PARA REGULARIZAÇÃO!*');
+        linhas.push('Após a formalização da *Advertência Escrita*, o responsável deve providenciar a correção das irregularidades, observando os prazos e as comunicações oficiais do processo fiscalizatório.');
+        linhas.push('');
+        linhas.push('⚠️ *O QUE PODE ACONTECER SE NÃO REGULARIZAR?*');
+        linhas.push('• *60 dias após a formalização da Advertência Escrita:* se persistir situação irregular, está prevista a aplicação da *primeira multa*.');
+        linhas.push('• *30 dias após a aplicação da primeira multa:* persistindo situação irregular, está prevista uma *segunda multa, em dobro e cumulativamente*.');
+        linhas.push('• A continuidade da situação irregular poderá gerar outras sanções administrativas previstas na legislação, conforme as circunstâncias e o andamento do processo.');
+        linhas.push('• Multas não pagas poderão ser encaminhadas para inscrição na *Dívida Ativa do Estado*.');
+        linhas.push('');
+        linhas.push('*IMPORTANTE:* esses prazos são contados dos atos formais do processo, e *não da data de envio desta mensagem*. A regularização posterior não cancela automaticamente eventuais multas já aplicadas.');
+        linhas.push('');
+        linhas.push('✅ *NÃO DEIXE PARA A ÚLTIMA HORA!*');
+        linhas.push('Se não for possível concluir a regularização no prazo, o interessado poderá apresentar ao CBMMG pedido fundamentado de prorrogação, com justificativa e cronograma, sujeito à análise da autoridade competente.');
+        linhas.push('');
+        linhas.push('📬 *COMUNICAÇÃO OFICIAL*');
+        linhas.push('A autuação e os atos posteriores serão formalmente comunicados pelos meios previstos na legislação. Esta mensagem é orientativa e não substitui a comunicação oficial.');
+        linhas.push('');
+        linhas.push('🔗 *INFOSCIP Fiscalização:*');
+        linhas.push('https://fiscalizacaobombeiros.mg.gov.br');
+        linhas.push('');
+        linhas.push('📖 *Manual do Autuado:*');
+        linhas.push('https://drive.google.com/file/d/1ruWxhB-8QVlOAV6o6eItqOeHgjUyKvt0/view?usp=sharing');
+        linhas.push('');
+        linhas.push('📲 Dúvidas: *(31) 3612-3894*');
+        linhas.push('');
+        linhas.push('*Corpo de Bombeiros Militar de Minas Gerais (CBMMG)*');
+        linhas.push('*Grupamento de Prevenção e Vistoria de Viçosa*');
+        return linhas.join('\n');
+      }
+
       function montarMensagemBrigadaFiscalizacaoWhatsApp_(p) {
         const nome = String(p?.nomeResponsavel || '').trim();
         const estabelecimento = String(p?.nomeFantasia || p?.razaoSocial || '').trim();
@@ -7716,8 +7769,10 @@
           if (situacao === normalize('Liberado')) return montarMensagemLiberadoWhatsApp_(p);
           if (situacao === normalize('Notificado')) return montarMensagemNotificadoWhatsApp_(p);
         }
-        // A seleção explícita de AVCB vencido deve prevalecer quando houver
-        // mais de uma irregularidade; o texto orienta a conferir as demais no Auto.
+        // Quando as duas irregularidades forem selecionadas, orientar sobre ambas.
+        if (irregularidadeAvcbVencidoFiscalizacaoNoPayload_(p) && irregularidadeBrigadaFiscalizacaoNoPayload_(p)) {
+          return montarMensagemAvcbBrigadaFiscalizacaoWhatsApp_(p);
+        }
         if (irregularidadeAvcbVencidoFiscalizacaoNoPayload_(p)) {
           return montarMensagemAvcbVencidoFiscalizacaoWhatsApp_(p);
         }
@@ -11212,6 +11267,16 @@ PARA ESCLARECIMENTOS, O GPV DO 3º PELOTÃO BM/VIÇOSA ESTÁ SEDIADO NA AVENIDA 
       });
 
       const RELATORIOS_REDS_FISCALIZACAO = Object.freeze({
+        avcbBrigadaVencidos: {
+          titulo: 'Fiscalização — AVCB vencido e Brigada de Incêndio sem certificado válido',
+          texto: `EM AÇÃO FISCALIZADORA, FOI REALIZADA VISTORIA NO ENDEREÇO MENCIONADO NESTE RELATÓRIO, NOS TERMOS DO ART. 4º, INCISO III, DO DECRETO ESTADUAL Nº 47.998/2020 E DO ITEM 5.1 DA IT 45/2025.
+
+DURANTE A VISTORIA, CONSTATOU-SE QUE A EDIFICAÇÃO FUNCIONA COM O AVCB COM PRAZO DE VALIDADE EXPIRADO E NÃO POSSUI CERTIFICADO VÁLIDO DE BRIGADA DE INCÊNDIO.
+
+AS IRREGULARIDADES FORAM REGISTRADAS NO PROCESSO FISCALIZATÓRIO Nº {{PF}}, SENDO EMITIDO O AUTO DE INFRAÇÃO ADMINISTRATIVA Nº {{AUTO}}, NO SISTEMA INFOSCIP.
+
+O RESPONSÁVEL FOI ORIENTADO QUANTO À REGULARIZAÇÃO DO LICENCIAMENTO E DA BRIGADA DE INCÊNDIO, E CIENTIFICADO DE QUE A AUTUAÇÃO SERÁ FORMALMENTE COMUNICADA POR MEIO DE CORRESPONDÊNCIA ENVIADA VIA AVISO DE RECEBIMENTO (AR) AO ENDEREÇO DA EDIFICAÇÃO.`
+        },
         ddu: {
           titulo: 'DDU — fiscalização autuada',
           texto: `EM ATENDIMENTO AO DISQUE DENÚNCIA UNIFICADO (DDU), PROTOCOLO: {{DDU}}, COMPARECEMOS AO ENDEREÇO MENCIONADO NESTE RELATÓRIO PARA A REALIZAÇÃO DE VISTORIA DE FISCALIZAÇÃO, NOS TERMOS DO ART. 4º, INCISO III, DO DECRETO ESTADUAL Nº 47.998/2020 E DO ITEM 5.1 DA INSTRUÇÃO TÉCNICA Nº 45/2025.
@@ -11369,6 +11434,10 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
       // PSCIP, DDU, Processo Fiscalizatório ou Auto de Infração. Os relatórios completos do REDS
       // permanecem independentes e inalterados.
       const HISTORICOS_INFOSCIP_FISCALIZACAO = Object.freeze({
+        avcbBrigadaVencidos: {
+          titulo: 'Fiscalização — AVCB vencido e Brigada de Incêndio sem certificado válido',
+          texto: `DURANTE VISTORIA DE FISCALIZAÇÃO, FOI CONSTATADO QUE A EDIFICAÇÃO FUNCIONA COM AVCB VENCIDO E NÃO POSSUI CERTIFICADO VÁLIDO DE BRIGADA DE INCÊNDIO. O RESPONSÁVEL FOI ORIENTADO QUANTO À RENOVAÇÃO DO LICENCIAMENTO E À REGULARIZAÇÃO DA BRIGADA DE INCÊNDIO.`
+        },
         ddu: {
           titulo: 'DDU — fiscalização autuada',
           texto: `VISTORIA DE FISCALIZAÇÃO REALIZADA EM ATENDIMENTO A DEMANDA RECEBIDA PELO DDU. CONSTATADO QUE A EDIFICAÇÃO NÃO POSSUI AVCB/CLCB VÁLIDO, CARACTERIZANDO INFRAÇÃO ADMINISTRATIVA, NOS TERMOS DO ITEM 5.2 DA INSTRUÇÃO TÉCNICA Nº 45 (1ª EDIÇÃO) DO CBMMG. RESPONSÁVEL ORIENTADO QUANTO À NECESSIDADE DE REGULARIZAÇÃO.`
@@ -11447,6 +11516,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         { id: 'liberacao.notificado', grupo: 'Liberação', grupoId: 'liberacao', chave: 'notificado', titulo: RELATORIOS_REDS_LIBERACAO.notificado.titulo },
 
         { id: 'fiscalizacao.ddu', grupo: 'Fiscalização', grupoId: 'fiscalizacao', chave: 'ddu', titulo: RELATORIOS_REDS_FISCALIZACAO.ddu.titulo },
+        { id: 'fiscalizacao.avcbBrigadaVencidos', grupo: 'Fiscalização', grupoId: 'fiscalizacao', chave: 'avcbBrigadaVencidos', titulo: RELATORIOS_REDS_FISCALIZACAO.avcbBrigadaVencidos.titulo },
         { id: 'fiscalizacao.brigadaVencida', grupo: 'Fiscalização', grupoId: 'fiscalizacao', chave: 'brigadaVencida', titulo: RELATORIOS_REDS_FISCALIZACAO.brigadaVencida.titulo },
         { id: 'fiscalizacao.renovacaoAvcb', grupo: 'Fiscalização', grupoId: 'fiscalizacao', chave: 'renovacaoAvcb', titulo: RELATORIOS_REDS_FISCALIZACAO.renovacaoAvcb.titulo },
         { id: 'fiscalizacao.avcbVencido', grupo: 'Fiscalização', grupoId: 'fiscalizacao', chave: 'avcbVencido', titulo: RELATORIOS_REDS_FISCALIZACAO.avcbVencido.titulo },
@@ -11872,6 +11942,9 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         const bruto = String(valorCampoFicha_(registro, 'Irregularidades constatadas') || '').trim();
         const licenciamento = normalize(valorCampoFicha_(registro, 'Situação do licenciamento'));
         const sancao = normalize(registro?.situacaoAtual || valorCampoFicha_(registro, 'Sanção'));
+        if ((n.includes(normalize('AVCB vencido')) || n.includes(normalize('AVCB/CLCB vencido'))) && n.includes(normalize('Brigada de Incêndio'))) {
+          return 'DURANTE A VISTORIA, CONSTATOU-SE QUE A EDIFICAÇÃO FUNCIONA COM AVCB VENCIDO E NÃO POSSUI CERTIFICADO VÁLIDO DE BRIGADA DE INCÊNDIO.';
+        }
         if (n.includes(normalize('AVCB vencido')) || n.includes(normalize('AVCB/CLCB vencido')) || licenciamento === normalize('vencido')) {
           return 'DURANTE A VISTORIA, CONSTATOU-SE QUE A EDIFICAÇÃO FUNCIONA SEM AVCB VÁLIDO JUNTO AO CBMMG, UMA VEZ QUE O AVCB SE ENCONTRA COM PRAZO DE VALIDADE EXPIRADO.';
         }
@@ -11944,6 +12017,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
             ? ([normalize('dispensado'), normalize('Dispensado de licenciamento')].includes(licenciamento) ? 'acessoriaDispensado' : 'acessoriaLicenciado')
             : '';
         }
+        if (brigadaConstatada && avcbVencidoConstatado) return 'avcbBrigadaVencidos';
         if (brigadaConstatada) return 'brigadaVencida';
         if (avcbVencidoConstatado) return 'avcbVencido';
         const tipoLicenciamentoFiscalizacao = String(valorCampoFicha_(registro, 'Tipo do licenciamento') || '').toUpperCase();
@@ -12010,6 +12084,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
           ...(!ehAcessoria ? [
             ['clcbFoiAnulado', 'Fiscalização — CLCB anulado por irregularidade documental'],
             ['ddu', 'DDU — fiscalização autuada'],
+            ['avcbBrigadaVencidos', 'Fiscalização — AVCB vencido e Brigada de Incêndio sem certificado válido'],
             ['brigadaVencida', 'Fiscalização — Brigada de Incêndio sem certificado válido'],
             ['avcbVencido', 'Fiscalização — AVCB vencido'],
             ['comPscipSemAvcb', 'Fiscalização — Autuado — com PSCIP — sem AVCB'],
