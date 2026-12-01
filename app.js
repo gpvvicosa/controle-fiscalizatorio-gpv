@@ -107,8 +107,8 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.107';
-      const APP_VERSION_DATE = '30/11/2026';
+      const APP_VERSION = '23.9.109';
+      const APP_VERSION_DATE = '01/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
       // V23.9.99gw — estabilização: retomada menos agressiva, configuração sincronizada por janela e cache documental sob demanda.
@@ -1934,7 +1934,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.107', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.109', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3053,7 +3053,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.107';
+      const APP_REVISION_UI_ = '23.9.109';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -4601,6 +4601,11 @@
       function aplicarPermissoesInterface_() {
         const consulta = !usuarioPodeOperar_();
         document.body.classList.toggle('access-geral', consulta);
+        // V23.9.109 — somente perfil operacional identificado; o REDS controla sua própria autorização.
+        const redsPermitido109 = Boolean(authState.usuario?.id && authState.usuario.perfil === 'GPV' && authState.sessionToken);
+        document.querySelectorAll('[data-gpv109-reds-menu], #gpv109RedsInspection').forEach(el => { el.hidden = !redsPermitido109; });
+        if (!redsPermitido109) ['gpv109RedsRecord','gpv109RedsRecordHint'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
+
 
         // V23.9.99dl — o perfil GERAL mantém o menu de consulta e apoio
         // visível. Permanecem ocultas apenas ações administrativas ou que
@@ -6064,7 +6069,7 @@
           let registro = await navigator.serviceWorker.getRegistration();
           if (!registro) {
             registro = await Promise.race([
-              navigator.serviceWorker.register('./sw.js?v=23.9.107', { updateViaCache: 'none' }),
+              navigator.serviceWorker.register('./sw.js?v=23.9.109', { updateViaCache: 'none' }),
               new Promise(resolve => setTimeout(() => resolve(null), 3500))
             ]);
           }
@@ -14932,6 +14937,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const permitido = Boolean(cfg && registro && usuarioPodeOperar_() && !historico);
         const podeCopiarResponsavel = Boolean(registro && secao === 'responsavel');
         if (recordDetailResponsibleCopyBtn) recordDetailResponsibleCopyBtn.hidden = !podeCopiarResponsavel;
+        const redsFicha109 = Boolean(podeCopiarResponsavel && !historico && authState.usuario?.id && authState.usuario.perfil === 'GPV' && authState.sessionToken);
+        ['gpv109RedsRecord','gpv109RedsRecordHint'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = !redsFicha109; });
+
         recordDetailSectionTools.hidden = !permitido && !podeCopiarResponsavel;
         recordDetailSectionEditBtn.hidden = !permitido;
         if (!permitido) return;
@@ -26978,7 +26986,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         try {
           let registro = await navigator.serviceWorker.getRegistration();
           if (!registro) {
-            registro = await navigator.serviceWorker.register('./sw.js?v=23.9.107', { updateViaCache:'none' });
+            registro = await navigator.serviceWorker.register('./sw.js?v=23.9.109', { updateViaCache:'none' });
           }
           observarAtualizacaoSilenciosaPwa_(registro);
           swRegistroSilencioso_ = registro;
@@ -32407,6 +32415,15 @@ Deseja usar o endereço cadastral do CNPJ?`,
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); abrirPreparacoesDoUsuario_(); }
       });
       appMoreMenuCloseBtn?.addEventListener('click', fecharMenuMais_);
+      // Links nativos em nova aba: não leem a sessão REDS nem enviam dados do formulário.
+      document.querySelectorAll('[data-gpv109-reds-menu], [data-gpv109-reds-draft], #gpv109RedsRecord').forEach(link => {
+        link.addEventListener('click', event => {
+          if (!authState.usuario?.id || authState.usuario.perfil !== 'GPV' || !authState.sessionToken) { event.preventDefault(); return; }
+          if (link.hasAttribute('data-gpv109-reds-draft')) saveDraft();
+          if (link.hasAttribute('data-gpv109-reds-menu')) fecharMenuMais_();
+        });
+      });
+
       goalsMenuBtn?.addEventListener('click', abrirMetas_);
       dashboardGoalsOpenBtn?.addEventListener('click', abrirMetas_);
       dashboardGoalsPanel?.addEventListener('dblclick', abrirMetas_);
@@ -34428,7 +34445,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         });
         window.addEventListener('load', async () => {
           try {
-            const reg = await navigator.serviceWorker.register('./sw.js?v=23.9.107', { updateViaCache: 'none' });
+            const reg = await navigator.serviceWorker.register('./sw.js?v=23.9.109', { updateViaCache: 'none' });
             observarAtualizacaoSilenciosaPwa_(reg);
             // Verificação periódica para aparelhos/abas que permanecem abertos por
             // muitas horas ou dias. Versão pronta é avisada e aplicada apenas
