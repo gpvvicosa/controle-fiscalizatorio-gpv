@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.109';
+      const APP_VERSION = '23.9.111';
       const APP_VERSION_DATE = '01/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1934,7 +1934,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.109', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.111', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3053,7 +3053,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.109';
+      const APP_REVISION_UI_ = '23.9.111';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -4601,7 +4601,7 @@
       function aplicarPermissoesInterface_() {
         const consulta = !usuarioPodeOperar_();
         document.body.classList.toggle('access-geral', consulta);
-        // V23.9.109 — somente perfil operacional identificado; o REDS controla sua própria autorização.
+        // V23.9.111 — somente perfil operacional identificado; o REDS controla sua própria autorização.
         const redsPermitido109 = Boolean(authState.usuario?.id && authState.usuario.perfil === 'GPV' && authState.sessionToken);
         document.querySelectorAll('[data-gpv109-reds-menu], #gpv109RedsInspection').forEach(el => { el.hidden = !redsPermitido109; });
         if (!redsPermitido109) ['gpv109RedsRecord','gpv109RedsRecordHint'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
@@ -5554,7 +5554,7 @@
       }
 
       function appTemInteracaoCriticaParaAtualizacao_() {
-        if (sendingQueue || submitting) return true;
+        if (sendingQueue || submitting || syncAllPromise_ || syncSendingRecordIds_.size || syncSendingPhotoIds_.size) return true;
 
         // Uma vistoria que já recebeu a primeira alteração operacional não pode
         // ser interrompida por recarga. Porém, apenas abrir um formulário novo ou
@@ -5637,7 +5637,7 @@
         if (!swAtualizacaoSegundoPlanoAvisada_) {
           swAtualizacaoSegundoPlanoAvisada_ = true;
           if (appStatus) appStatus.textContent = 'Nova versão pronta. Atualize agora ou continue trabalhando.';
-          mostrarFeedbackPremium_('Nova versão disponível. Use o aviso para atualizar ou continue seu trabalho normalmente.', 'info');
+          // O cartão de atualização já é o aviso único; não emitir toast duplicado.
         }
         return true;
       }
@@ -5648,7 +5648,7 @@
         // Nunca aplicar se uma operação crítica/etapa/modal estiver aberta.
         if (swAppLiberadoParaUso_ && !appSeguroParaAtualizacaoAgora_()) return false;
         if (swTentativaAtivacaoAutomaticaNestaAbertura_ && !swAtualizacaoManualSolicitada_) return false;
-        return !appTemInteracaoCriticaParaAtualizacao_();
+        return !document.hidden && document.visibilityState === 'visible' && !appTemInteracaoCriticaParaAtualizacao_() && !campoComFocoParaAtualizacao_();
       }
 
       function verificarAtualizacaoEmOciosidade_() {
@@ -5917,14 +5917,30 @@
           return false;
         }
 
+        // A troca de instância do controlador não equivale necessariamente a uma
+        // nova versão. Responder a versão real evita recarga de um shell já atual.
+        const versaoAtiva111 = await consultarVersaoWorker111_(navigator.serviceWorker.controller);
+        if (versaoAtiva111 === APP_VERSION && document.querySelector('meta[name="gpv-release"]')?.content === APP_VERSION) {
+          swAtualizacaoPendente_ = false;
+          swWorkerAtualizacaoPendente_ = null;
+          swControladorAntesDaAtualizacao_ = null;
+          swAtualizacaoManualSolicitada_ = false;
+          swRecarregamentoAtualizacaoEmCurso_ = false;
+          encerrarVisualAtualizacaoAutomatica_();
+          apresentarAvisoAtualizacao_();
+          if (updateAppBtn) updateAppBtn.disabled = false;
+          return false;
+        }
+
         // Um militar pode começar a digitar enquanto o novo SW ativa.
         // Mesmo após controllerchange, não recarregar se o trabalho começou.
         const atualizacaoFoiManual = swAtualizacaoManualSolicitada_;
-        if (swAppLiberadoParaUso_ &&
-            (!appSeguroParaAtualizacaoAgora_() ||
-              (!atualizacaoFoiManual && Date.now() - swUltimaInteracaoUsuario_ < GPV_UPDATE_IDLE_MS_KB_))) {
+        if (document.hidden || appTemInteracaoCriticaParaAtualizacao_() || campoComFocoParaAtualizacao_() ||
+            (swAppLiberadoParaUso_ && (!appSeguroParaAtualizacaoAgora_() ||
+              (!atualizacaoFoiManual && Date.now() - swUltimaInteracaoUsuario_ < GPV_UPDATE_IDLE_MS_KB_)))) {
           swRecarregamentoAtualizacaoEmCurso_ = false;
           swAtualizacaoPendente_ = true;
+          swTentativaAtivacaoAutomaticaNestaAbertura_ = false;
           swAtualizacaoManualSolicitada_ = false;
           if (updateAppBtn) updateAppBtn.disabled = false;
           encerrarVisualAtualizacaoAutomatica_();
@@ -5973,6 +5989,13 @@
               if (recargaDeAtualizacaoPermitida_()) void aplicarAtualizacaoSilenciosaSeSeguro_();
             } else {
               registrarAtualizacaoSegundoPlano_();
+            }
+          }
+          if (worker.state === 'redundant' && swWorkerAtualizacaoPendente_ === worker && !swRecarregamentoAtualizacaoEmCurso_) {
+            swWorkerAtualizacaoPendente_ = null;
+            if (!swRegistroSilencioso_?.waiting && !swRegistroSilencioso_?.installing && navigator.serviceWorker.controller === swControladorAntesDaAtualizacao_) {
+              swAtualizacaoPendente_ = false;
+              apresentarAvisoAtualizacao_();
             }
           }
           if (worker.state === 'activated' && swAtualizacaoPendente_) {
@@ -6028,8 +6051,52 @@
         });
       }
 
+      // V23.9.111 — uma inscrição por escopo. O endereço legado continua válido
+      // e recebe o conteúdo atual de sw.js; não reinstalar só por mudar a query.
+      let swRegistroPromise111_ = null;
+      let swBuscaPromise111_ = null;
+      function obterRegistroAtualizacao111_() {
+        if (swRegistroPromise111_) return swRegistroPromise111_;
+        swRegistroPromise111_ = (async () => {
+          const existente = await navigator.serviceWorker.getRegistration();
+          const reg = existente || await navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'});
+          observarAtualizacaoSilenciosaPwa_(reg);
+          return reg;
+        })().finally(() => { swRegistroPromise111_ = null; });
+        return swRegistroPromise111_;
+      }
+      function buscarAtualizacao111_(registro) {
+        if (!navigator.onLine || !registro) return Promise.resolve(null);
+        if (swBuscaPromise111_) return swBuscaPromise111_;
+        swUltimaVerificacaoSilenciosa_ = Date.now();
+        // Web Locks, quando disponível, impede buscas concorrentes entre abas.
+        // O navegador continua responsável pela inscrição nos demais dispositivos.
+        const buscar = () => registro.update();
+        swBuscaPromise111_ = Promise.resolve().then(() => navigator.locks?.request
+          ? navigator.locks.request('gpv-sw-update-111', {ifAvailable:true}, lock => lock ? buscar() : null)
+          : buscar()).finally(() => { swBuscaPromise111_ = null; });
+        return swBuscaPromise111_;
+      }
+      function consultarVersaoWorker111_(worker) {
+        if (!worker || typeof MessageChannel !== 'function') return Promise.resolve('');
+        return new Promise(resolve => {
+          const canal = new MessageChannel();
+          let encerrado = false;
+          const fim = valor => {
+            if (encerrado) return;
+            encerrado = true;
+            clearTimeout(timer);
+            canal.port1.close();
+            resolve(String(valor || ''));
+          };
+          const timer = setTimeout(() => fim(''), 1000);
+          canal.port1.onmessage = e => fim(e.data?.version);
+          try { worker.postMessage({type:'GPV_GET_VERSION'}, [canal.port2]); } catch (_) { fim(''); }
+        });
+      }
+
       async function verificarAtualizacaoSilenciosaPwa_(forcar = false) {
-        if (!navigator.onLine || !('serviceWorker' in navigator) || document.visibilityState === 'hidden') return;
+        if (!navigator.onLine || !('serviceWorker' in navigator) || document.visibilityState === 'hidden' || swVerificacaoAberturaEmCurso_ || swRecarregamentoAtualizacaoEmCurso_) return;
 
         // Focus, pageshow e visibilitychange podem ocorrer quase juntos ao abrir o
         // PWA. Compartilhar a mesma promessa evita três consultas simultâneas ao SW,
@@ -6042,12 +6109,8 @@
 
         swVerificacaoSilenciosaPromise_ = (async () => {
           try {
-            const registro = swRegistroSilencioso_ || await navigator.serviceWorker.getRegistration();
-            if (registro) {
-              observarAtualizacaoSilenciosaPwa_(registro);
-              swRegistroSilencioso_ = registro;
-              await registro.update();
-            }
+            const registro = swRegistroSilencioso_ || await obterRegistroAtualizacao111_();
+            if (registro) await buscarAtualizacao111_(registro);
           } catch (e) {
             // Rede ruim não impede o uso do shell já instalado.
           } finally {
@@ -6066,13 +6129,10 @@
 
         try {
           // Se já existe um SW, conecta o observador antes de buscar a versão nova.
-          let registro = await navigator.serviceWorker.getRegistration();
-          if (!registro) {
-            registro = await Promise.race([
-              navigator.serviceWorker.register('./sw.js?v=23.9.109', { updateViaCache: 'none' }),
-              new Promise(resolve => setTimeout(() => resolve(null), 3500))
-            ]);
-          }
+          const registro = await Promise.race([
+            obterRegistroAtualizacao111_(),
+            new Promise(resolve => setTimeout(() => resolve(null), 3500))
+          ]);
 
           if (registro) {
             observarAtualizacaoSilenciosaPwa_(registro);
@@ -6086,7 +6146,7 @@
           // interface antiga/incompleta enquanto o novo shell ainda está sendo preparado.
           atualizarStatusMotivacional_('Verificando a versão do aplicativo...', 'Aguarde enquanto confirmamos a versão mais recente.');
           await Promise.race([
-            registro.update().catch(() => null),
+            buscarAtualizacao111_(registro).catch(() => null),
             new Promise(resolve => setTimeout(resolve, 6000))
           ]);
 
@@ -26964,6 +27024,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
 
       async function atualizarAplicativo_() {
         fecharMenuMais_();
+        if (swAtualizacaoManualSolicitada_ || swRecarregamentoAtualizacaoEmCurso_) return;
         if (!navigator.onLine && !swAtualizacaoPendente_) {
           avisarGpv_('Conecte o aparelho à internet para buscar a versão mais recente do aplicativo.', 'Sem internet', { tom:'warning' });
           return;
@@ -26984,10 +27045,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         if (updateAppBtn) updateAppBtn.disabled = true;
 
         try {
-          let registro = await navigator.serviceWorker.getRegistration();
-          if (!registro) {
-            registro = await navigator.serviceWorker.register('./sw.js?v=23.9.109', { updateViaCache:'none' });
-          }
+          const registro = await obterRegistroAtualizacao111_();
           observarAtualizacaoSilenciosaPwa_(registro);
           swRegistroSilencioso_ = registro;
 
@@ -26996,10 +27054,16 @@ Deseja usar o endereço cadastral do CNPJ?`,
           const controladorAntes = swControladorAntesDaAtualizacao_ || navigator.serviceWorker.controller;
           if (!swControladorAntesDaAtualizacao_) swControladorAntesDaAtualizacao_ = controladorAntes || null;
           if (navigator.onLine) await Promise.race([
-            registro.update(), new Promise(resolve => setTimeout(resolve, 6000))
+            buscarAtualizacao111_(registro), new Promise(resolve => setTimeout(resolve, 6000))
           ]);
           const worker = registro.waiting || registro.installing || null;
 
+          if (!worker && swBuscaPromise111_ && navigator.serviceWorker.controller === controladorAntes) {
+            swAtualizacaoManualSolicitada_ = false;
+            if (updateAppBtn) updateAppBtn.disabled = false;
+            appStatus.textContent = 'Verificação em andamento. O aplicativo avisará quando a nova versão estiver pronta.';
+            return;
+          }
           if (!worker) {
             // Se o controller mudou durante update(), aplica o shell novo. Caso contrário,
             // o aparelho já está na versão publicada e não é preciso recarregar duas vezes.
@@ -34429,7 +34493,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) installPanel.hidden = true;
 
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
+        navigator.serviceWorker.addEventListener('controllerchange', async () => {
           // KA: um primeiro claim após instalação inicial não é uma atualização.
           // E a troca durante o trabalho deve permanecer pendente, sem reload.
           const atual = navigator.serviceWorker.controller;
@@ -34437,6 +34501,9 @@ Deseja usar o endereço cadastral do CNPJ?`,
           const anterior = swControladorAnteriorObservado_;
           swControladorAnteriorObservado_ = atual;
           if (!anterior) return;
+          const versaoAtiva = await consultarVersaoWorker111_(atual);
+          if (navigator.serviceWorker.controller !== atual) return;
+          if (versaoAtiva === APP_VERSION && document.querySelector('meta[name="gpv-release"]')?.content === APP_VERSION) return;
           if (!swControladorAntesDaAtualizacao_) swControladorAntesDaAtualizacao_ = anterior;
           swAtualizacaoPendente_ = true;
           if (swRecarregamentoAtualizacaoEmCurso_) return;
@@ -34445,8 +34512,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         });
         window.addEventListener('load', async () => {
           try {
-            const reg = await navigator.serviceWorker.register('./sw.js?v=23.9.109', { updateViaCache: 'none' });
-            observarAtualizacaoSilenciosaPwa_(reg);
+            await obterRegistroAtualizacao111_();
             // Verificação periódica para aparelhos/abas que permanecem abertos por
             // muitas horas ou dias. Versão pronta é avisada e aplicada apenas
             // com confirmação ou em ociosidade, após as verificações de segurança.

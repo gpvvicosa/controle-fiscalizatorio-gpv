@@ -78,9 +78,9 @@
 // V23.9.99hm — atualizações descobertas após a abertura ficam em segundo plano até a próxima abertura ou ação manual.
 // V23.9.99hl — shell da abertura confiável com saudação e continuidade visual dos registros recentes.
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
-const CACHE_NAME = 'gpv-vistorias-shell-20261201-v23-9-109-acessos-reds';
+const CACHE_NAME = 'gpv-vistorias-shell-20261201-v23-9-111-atualizacao-consolidada';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.109';
+const VERSION = '23.9.111';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
@@ -188,15 +188,59 @@ function ehDocumentoRuntime_(url) {
     path.startsWith('/manual/');
 }
 
+// V23.9.111: shell coerente por versão. Não misturar arquivos publicados
+// durante uma instalação parcial; a versão anterior continua disponível.
+async function conferirVersaoShell111_(recurso, response) {
+  const path = caminhoRelativoAoEscopo_(recurso);
+  if (path !== '/index.html' && path !== '/app.js' && path !== '/duvidas-tecnicas.html') return;
+  const texto = await response.clone().text();
+  const marcador = path === '/app.js' ? `const APP_VERSION = '${VERSION}';` : `name="gpv-release" content="${VERSION}"`;
+  if (!texto.includes(marcador)) throw new Error(`Publicação ainda incompleta: ${path}`);
+}
+const CORE_PATHS111 = new Set(CORE_SHELL.map(recurso => caminhoRelativoAoEscopo_(recurso)));
 async function instalarShellAtual_() {
   const cache = await caches.open(CACHE_NAME);
-  await Promise.all(CORE_SHELL.map(async recurso => {
-    const url = new URL(recurso, self.registration.scope).href;
-    const request = new Request(url, { cache:'reload' });
+  // O index e a Central versionada têm um único corpo de resposta por caminho.
+  const grupos = new Map();
+  for (const recurso of CORE_SHELL) {
+    const path = caminhoRelativoAoEscopo_(recurso) === '/' ? '/index.html' : caminhoRelativoAoEscopo_(recurso);
+    if (!grupos.has(path)) grupos.set(path, []);
+    grupos.get(path).push(recurso);
+  }
+  await Promise.all([...grupos].map(async ([path, recursos]) => {
+    const origem = recursos.find(r => caminhoRelativoAoEscopo_(r) === path && r.includes('?')) || '.' + path;
+    const request = new Request(new URL(origem, self.registration.scope).href, {cache:'reload'});
     const response = await fetch(request);
-    if (!response || !response.ok) throw new Error(`Falha ao atualizar shell: ${recurso}`);
-    await cache.put(request, response.clone());
+    if (!response || !response.ok) throw new Error(`Falha ao atualizar shell: ${path}`);
+    await conferirVersaoShell111_(origem, response);
+    await Promise.all(recursos.map(r => cache.put(new URL(r, self.registration.scope).href, response.clone())));
   }));
+}
+
+async function shellFixo111_(request, fallbackUrl = '') {
+  const cache = await caches.open(CACHE_NAME);
+  const path = caminhoRelativoAoEscopo_(request.url);
+  const v = new URL(request.url).searchParams.get('v');
+  // Abas que ainda executam a versão anterior podem precisar do script antigo.
+  if (path === '/app.js' && v && v !== VERSION) {
+    const anteriores = (await caches.keys()).filter(k => k !== CACHE_NAME && (k.startsWith('gpv-vistorias-shell-') || k.startsWith('gpv-vistorias-pwa-'))).reverse();
+    for (const k of anteriores) {
+      const antiga = await (await caches.open(k)).match(request);
+      if (antiga && (await antiga.clone().text()).includes(`const APP_VERSION = '${v}';`)) return antiga;
+    }
+    // Não devolver um JavaScript de versão diferente para um HTML antigo.
+    return new Response('Versão anterior indisponível. Reabra o aplicativo quando for seguro.', {status:503});
+  }
+  const alvo = fallbackUrl ? new URL(fallbackUrl, self.registration.scope).href : request;
+  const hit = await cache.match(alvo) || await cache.match(alvo, {ignoreSearch:true});
+  if (hit) return hit;
+  // Só é esperado após remoção manual do cache. Nunca promover release diferente.
+  const response = await fetch(alvo, {cache:'no-store'});
+  if (response?.ok) {
+    await conferirVersaoShell111_(typeof alvo === 'string' ? alvo : alvo.url, response);
+    await cache.put(alvo, response.clone());
+  }
+  return response;
 }
 
 self.addEventListener('install', event => {
@@ -211,10 +255,9 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys
-      .filter(key => key.startsWith('gpv-vistorias-pwa-') || key.startsWith('gpv-vistorias-shell-'))
-      .filter(key => key !== CACHE_NAME)
-      .map(key => caches.delete(key)));
+    const anteriores = keys.filter(key => key !== CACHE_NAME && (key.startsWith('gpv-vistorias-pwa-') || key.startsWith('gpv-vistorias-shell-')));
+    // Mantém até dois shells anteriores para abas antigas ainda em uso.
+    await Promise.all(anteriores.slice(0, Math.max(0, anteriores.length - 2)).map(key => caches.delete(key)));
     // RUNTIME_CACHE_NAME é intencionalmente preservado para manter documentos já
     // consultados disponíveis offline sem recopiá-los a cada atualização do PWA.
     await self.clients.claim();
@@ -222,7 +265,8 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data?.type === 'GPV_GET_VERSION') { event.ports?.[0]?.postMessage({version:VERSION}); return; }
+  if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
 async function atualizarCacheEmSegundoPlano(request, cacheKey = request, cacheName = CACHE_NAME) {
@@ -297,13 +341,14 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Páginas experimentais retiradas: não substituir uma resposta 404 pelo shell do app.
+  if (['/teste-reds.html', '/teste-login-reds.html'].includes(caminhoRelativoAoEscopo_(url))) return;
+
   if (request.mode === 'navigate') {
     if (['/simbologias.html','/placas-sinalizacao.html','/calculadora-extintores.html','/consulta-tecnica.html','/biblioteca-iats.html','/duvidas-tecnicas.html','/iat04-vistoria-liberacao.html','/guia-ext001-extintores.html','/iat01-corpo-tecnico.html','/iat01-emenda-2022.html','/iat03-tramitacao-pscip.html','/iat05-anulacao-atos.html','/iat09-guia-analise-pscip.html','/iat11-procedimentos-fiscalizacao.html'].includes(caminhoRelativoAoEscopo_(url))) {
       event.respondWith((async () => {
         const pagina = caminhoRelativoAoEscopo_(url);
-        const resultado = await cacheRapidoComAtualizacao(request, '.' + pagina, '.' + pagina);
-        event.waitUntil(resultado.refresh.catch(() => {}));
-        return resultado.response;
+        return shellFixo111_(request, '.' + pagina);
       })());
       return;
     }
@@ -313,11 +358,7 @@ self.addEventListener('fetch', event => {
       return;
     }
 
-    event.respondWith((async () => {
-      const resultado = await cacheRapidoComAtualizacao(request, './index.html', './index.html');
-      event.waitUntil(resultado.refresh.catch(() => {}));
-      return resultado.response;
-    })());
+    event.respondWith(shellFixo111_(request, './index.html'));
     return;
   }
 
@@ -329,6 +370,11 @@ self.addEventListener('fetch', event => {
   const destino = request.destination;
   const arquivoCritico = destino === 'style' || destino === 'script' ||
     /\/(?:styles\.css|app\.js|config\.js|ocupacoes\.js|notificacoes-infoscip\.js)$/.test(url.pathname);
+
+  if (CORE_PATHS111.has(caminhoRelativoAoEscopo_(url))) {
+    event.respondWith(shellFixo111_(request));
+    return;
+  }
 
   if (arquivoCritico && !ehDocumentoRuntime_(url)) {
     event.respondWith((async () => {
@@ -345,7 +391,7 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request, { ignoreSearch: true });
+    const cached = await (await caches.open(CACHE_NAME)).match(request, { ignoreSearch: true });
     if (cached) return cached;
     try {
       const response = await fetch(request);
