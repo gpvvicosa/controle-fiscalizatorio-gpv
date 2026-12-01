@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'">
+<title>Teste de conexão com o REDS | GPV Viçosa</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf1f5;color:#26313d;font:16px/1.55 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}header{background:#242c36;color:#fff;border-bottom:4px solid #e98628;padding:24px 18px}header div,main{max-width:680px;margin:auto}header small{color:#ffcb97;font-weight:700;letter-spacing:.08em}h1{font-size:clamp(24px,5vw,32px);margin:5px 0}header p{margin:0;color:#e5eaf0}main{padding:18px 14px 32px}.card{background:#fff;border:1px solid #dbe2e8;border-radius:16px;padding:20px;margin-bottom:14px;box-shadow:0 3px 14px #2637480b}h2{font-size:19px;margin:0 0 10px}p{margin:8px 0 14px}.action{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:11px;background:#a7480b;color:#fff;padding:15px 12px;font:inherit;font-weight:750;min-height:52px;cursor:pointer}.action:hover{background:#873a08}.action.secondary{background:#263848}.action:focus-visible,.link:focus-visible{outline:3px solid #2368a2;outline-offset:3px}.note{font-size:14px;color:#506171;margin:12px 0 0}.link{color:#234b71;font-weight:650;overflow-wrap:anywhere}.back{display:block;text-align:center;padding:12px}.step{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#f8e5d5;color:#8c3b06;margin-right:6px;font-weight:750}.status{border-left:3px solid #c27a25;background:#faf3e9;padding:10px 12px;border-radius:5px;font-size:14px}.status[hidden]{display:none}footer{text-align:center;font-size:13px;color:#536474;padding:0 14px 20px}
+</style>
+</head>
+<body>
+<header><div><small>CBMMG · GPV VIÇOSA</small><h1>Conexão com o REDS</h1><p>Teste experimental de autenticação institucional</p></div></header>
+<main>
+<section class="card"><h2><span class="step">1</span> Conectar ao REDS</h2><p>Abra a página oficial, autentique-se se necessário e aguarde a entrada no sistema. Depois, feche somente a janela auxiliar, sem usar a opção Sair do REDS, e volte aqui.</p>
+<button class="action" id="connect" type="button">Conectar ao REDS ↗</button>
+<p id="notice" class="status" role="status" hidden>Janela solicitada. O login deve ser concluído no sistema oficial. Esta página não consegue confirmar se a sessão está ativa.</p>
+<p class="note">Se a janela auxiliar for bloqueada, <a class="link" href="https://web.sids.mg.gov.br/reds/" target="_blank" rel="noopener noreferrer">abra o REDS em nova aba</a>. No celular, a janela pode abrir como uma aba comum.</p></section>
+<section class="card"><h2><span class="step">2</span> Consultar indivíduo</h2><p>Após retornar da autenticação, teste a abertura da pesquisa oficial, no mesmo navegador e perfil.</p>
+<a class="action secondary" href="https://web.sids.mg.gov.br/reds/dialogs/pesquisaIndividuo.do?operation=loadForSearch" target="_blank" rel="noopener noreferrer">Consultar indivíduo no REDS ↗</a>
+<p class="note">Se a pesquisa abrir diretamente, a sessão foi aproveitada. Se pedir autenticação novamente, a sessão não foi mantida ou não foi compartilhada. Não consulte dados reais apenas para testar o acesso.</p></section>
+<section class="card"><h2>Segurança</h2><p>Esta página não recebe nem guarda credenciais, dados pessoais ou cookies do REDS. Não modifica a duração da sessão. Use apenas seu acesso autorizado e siga as orientações institucionais, especialmente em equipamentos compartilhados.</p><p class="note">Não há indicador automático de conexão confirmada. Para encerrar efetivamente sua sessão, utilize a opção de saída do sistema oficial quando terminar o trabalho.</p></section>
+<a class="link back" href="./index.html">Voltar ao App do Vistoriador</a>
+</main><footer>Teste isolado — nenhum arquivo do aplicativo é alterado.</footer>
+<script>
+'use strict';
+document.getElementById('connect').addEventListener('click',function(){
+  window.open('https://web.sids.mg.gov.br/reds/','_blank','popup,width=920,height=760,noopener,noreferrer');
+  document.getElementById('notice').hidden=false;
+});
+</script>
+</body></html>
