@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.5';
+      const APP_VERSION = '23.9.112.6';
       const APP_VERSION_DATE = '01/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1935,7 +1935,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.5', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.6', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3054,7 +3054,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.5';
+      const APP_REVISION_UI_ = '23.9.112.6';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -4603,7 +4603,7 @@
         const consulta = !usuarioPodeOperar_();
         gpv112Monitor_(); gpv112RenderDashboard_();
         document.body.classList.toggle('access-geral', consulta);
-        // V23.9.112.5 — somente perfil operacional identificado; o REDS controla sua própria autorização.
+        // V23.9.112.6 — somente perfil operacional identificado; o REDS controla sua própria autorização.
         const redsPermitido109 = Boolean(authState.usuario?.id && authState.usuario.perfil === 'GPV' && authState.sessionToken);
         document.querySelectorAll('[data-gpv109-reds-menu], #gpv109RedsInspection').forEach(el => { el.hidden = !redsPermitido109; });
         if (!redsPermitido109) ['gpv109RedsRecord','gpv109RedsRecordHint'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
@@ -6054,7 +6054,7 @@
         });
       }
 
-      // V23.9.112.5 — uma inscrição por escopo. O endereço legado continua válido
+      // V23.9.112.6 — uma inscrição por escopo. O endereço legado continua válido
       // e recebe o conteúdo atual de sw.js; não reinstalar só por mudar a query.
       let swRegistroPromise111_ = null;
       let swBuscaPromise111_ = null;
@@ -25892,8 +25892,6 @@ Deseja usar o endereço cadastral do CNPJ?`,
             );
           }
         }
-        const h112=gpv112Payload_();
-        if(h112&&!gpv112Valid_(h112)){await avisarGpv_('Confira as datas e horários de início e término (Brasília).','Horários da ocorrência');return;}
         if (!validateRequired(true)) return;
         if (!(await conferirCidadeFinalAntesRegistro_())) return;
 
@@ -25938,6 +25936,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
 
         saveDraft();
 
+        if(!(await gpv112ConfirmStart_()))return;
         // V23.9.99: a revisão técnica não interrompe mais o encerramento em campo.
         // Texto original e pré-análise técnica seguem juntos para revisão posterior.
         const payload = buildPayload();
@@ -34539,9 +34538,9 @@ Deseja usar o endereço cadastral do CNPJ?`,
         });
       }
 
-      // V23.9.112.5 — piloto integrado de horários. GPS voluntário, apenas em primeiro plano.
+      // V23.9.112.6 — preferência GPS persistente por usuário/aparelho; somente em primeiro plano. Backend 112.5 preservado.
       function gpv112State_() {
-        return gpv112State_.s || (gpv112State_.s={user:'',enabled:false,watch:null,local:null,basePeriod:null,outside:false,returnAt:0,returnResult:null,busy:false,lastTry:0,lastSample:0,lastPoll:0,polling:false,version:0});
+        return gpv112State_.s || (gpv112State_.s={user:'',enabled:false,blocked:false,watch:null,local:null,basePeriod:null,outside:false,returnAt:0,returnResult:null,busy:false,lastTry:0,lastSample:0,lastPoll:0,polling:false,version:0});
       }
       function gpv112Allowed_(){return Boolean(authState.usuario?.id && authState.usuario.perfil==='GPV' && authState.sessionToken);}
       function gpv112Key_(suffix){return 'gpv112:'+encodeURIComponent(String(authState.usuario?.id||''))+':'+suffix;}
@@ -34584,19 +34583,69 @@ Deseja usar o endereço cadastral do CNPJ?`,
       }
       function gpv112Monitor_(){
         const s=gpv112State_(), user=gpv112Allowed_()?String(authState.usuario.id):'';
-        if(s.user!==user){gpv112Stop_();s.enabled=false;s.user=user;}
-        if(!user||!s.enabled||document.hidden||!navigator.geolocation){if(s.watch!==null)gpv112Stop_();return;}
-        if(s.watch===null){const version=s.version;s.watch=navigator.geolocation.watchPosition(p=>{if(s.version===version)gpv112Position_(p);},err=>{s.local=null;s.basePeriod=null;if(err.code===1){s.enabled=false;gpv112Stop_();gpv112RenderDashboard_();}gpv112Suggestion_();},{enableHighAccuracy:true,maximumAge:0,timeout:20000});}
+        if(s.user!==user){gpv112Stop_();s.user=user;s.enabled=Boolean(user&&gpv112Read_('gpsEnabled',false)===true);s.blocked=false;}
+        if(!user||!s.enabled||s.blocked||document.hidden||!navigator.geolocation){if(s.watch!==null)gpv112Stop_();return;}
+        if(s.watch===null){const version=s.version;s.watch=navigator.geolocation.watchPosition(p=>{if(s.version===version)gpv112Position_(p);},err=>{s.local=null;s.basePeriod=null;if(err.code===1){s.blocked=true;gpv112Stop_();gpv112RenderDashboard_();}gpv112Suggestion_();},{enableHighAccuracy:true,maximumAge:0,timeout:20000});}
         // watchPosition pode emitir somente em movimento; amostra fresca adicional durante a permanência.
         if(!s.polling&&Date.now()-s.lastPoll>=25000){const version=s.version;s.polling=true;s.lastPoll=Date.now();navigator.geolocation.getCurrentPosition(p=>{if(s.version!==version)return;s.polling=false;gpv112Position_(p);},()=>{if(s.version===version)s.polling=false;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});}
       }
-      function gpv112Suggestion_(){
-        const btn=document.getElementById('gpv112UseGps'),p=gpv112State_().local;
-        if(!btn)return;
+      function gpv112GpsStatus_(){
+        const s=gpv112State_();
+        if(!s.enabled)return 'GPS desativado';
+        if(s.blocked)return 'GPS sem permissão';
+        if(!navigator.geolocation)return 'GPS indisponível';
+        if(document.hidden||s.watch===null)return 'GPS pausado';
+        return s.lastSample&&Date.now()-s.lastSample<=90000?'GPS ativo':'GPS buscando';
+      }
+      async function gpv112ConfigGps_(){
+        if(!gpv112Allowed_())return;
+        const user=String(authState.usuario.id),s=gpv112State_();
+        fecharMenuMais_();
+        const escolha=await escolherOpcaoGpv_(gpv112GpsStatus_()+'. A preferência é mantida neste aparelho. O GPS retoma automaticamente com a sessão ativa e o app visível; não transmite trajetos. Se a permissão foi negada, libere-a no navegador/Android e escolha ativar novamente.',[
+          {valor:'ativar',titulo:'Ativar / retomar GPS',subtitulo:'Manter ativado nas próximas aberturas do aplicativo'},
+          {valor:'desativar',titulo:'Desativar GPS',subtitulo:'Não iniciar o monitoramento automaticamente'}
+        ],'Configurações de localização');
+        if(!['ativar','desativar'].includes(escolha)||!gpv112Allowed_()||String(authState.usuario.id)!==user)return;
+        const ativar=escolha==='ativar';
+        try{gpv112Write_('gpsEnabled',ativar);}catch(e){await avisarGpv_('Não foi possível salvar a preferência neste aparelho. Confira o armazenamento do navegador.','Localização');return;}
+        s.enabled=ativar;s.blocked=false;
+        if(!ativar)gpv112Stop_();
+        gpv112Monitor_();gpv112Suggestion_();gpv112RenderDashboard_();
+      }
+      function gpv112Arrival_(){
+        const s=gpv112State_(),p=s.local;
         const lat=Number(value('localizacaoLatitude')),lon=Number(value('localizacaoLongitude'));
         const known=Boolean(value('localizacaoLatitude')&&value('localizacaoLongitude')&&Number.isFinite(lat)&&Number.isFinite(lon));
-        const ok=gpv112Allowed_()&&gpv112State_().enabled&&p&&p.last-p.first>=300000&&Date.now()-p.last<=90000&&(!known||gpv112Dist_(p.anchor,{lat,lon})<=50);
-        btn.hidden=!ok;btn.textContent=ok?'Usar chegada sugerida: '+gpv112Fmt_(gpv112Time_(p.first)):'';
+        return gpv112Allowed_()&&s.enabled&&!s.blocked&&!document.hidden&&p&&p.last-p.first>=300000&&Date.now()-p.last<=90000&&(!known||gpv112Dist_(p.anchor,{lat,lon})<=50)?gpv112Time_(p.first):'';
+      }
+      function gpv112Focus_(){
+        const el=document.getElementById('gpv112Inicio');
+        document.getElementById('gpv112Form')?.scrollIntoView({behavior:'auto',block:'center'});
+        el?.focus();
+      }
+      async function gpv112ConfirmStart_(){
+        if(!gpv112Allowed_())return true;
+        const user=String(authState.usuario.id),rid=currentRecordId;
+        const el=document.getElementById('gpv112Inicio'),end=document.getElementById('gpv112Termino');
+        if(!el||!end){await avisarGpv_('Os campos de horários não estão disponíveis. Reabra o formulário.','Horários da ocorrência');return false;}
+        const original={inicio:el.value,termino:end.value};
+        const sugestao=original.inicio?'':gpv112Arrival_();
+        const h={inicio:original.inicio||sugestao,termino:original.termino};
+        if(!h.inicio||!gpv112Valid_(h)){
+          await avisarGpv_(!h.inicio?'Informe o horário real de chegada ao estabelecimento. O GPS ainda não tem uma permanência válida. O término pode ficar em aberto.':'Confira as datas e horários de início e término (Brasília).','Horários da ocorrência');
+          gpv112Focus_();return false;
+        }
+        const ok=await confirmarGpv_((sugestao?'O GPS sugere a chegada abaixo. Confirme se corresponde ao local real.\n':'Confira o horário real de início da ocorrência.\n')+'Início: '+gpv112Fmt_(h.inicio)+'\nTérmino: '+(h.termino?gpv112Fmt_(h.termino):'Em aberto — confirmar posteriormente')+'\nSalvar a vistoria não encerra automaticamente a ocorrência.','Confirmar horários da ocorrência',{rotuloConfirmar:'Confirmar horários',rotuloCancelar:'Corrigir'});
+        if(!gpv112Allowed_()||String(authState.usuario.id)!==user||currentRecordId!==rid)return false;
+        if(!ok){gpv112Focus_();return false;}
+        if(el.value!==original.inicio||end.value!==original.termino){await avisarGpv_('Os horários mudaram durante a conferência. Confirme novamente.','Horários');return false;}
+        if(sugestao){el.value=sugestao;el.dispatchEvent(new Event('change',{bubbles:true}));}
+        return true;
+      }
+      function gpv112Suggestion_(){
+        const btn=document.getElementById('gpv112UseGps');if(!btn)return;
+        const time=gpv112Arrival_();btn.hidden=!time;btn.textContent=time?'Usar chegada sugerida: '+gpv112Fmt_(time):'';
+        const hint=document.getElementById('gpv112FormHint');if(hint)hint.textContent=time?'Chegada sugerida pelo GPS. Confira se corresponde ao local da vistoria.':'Informe o horário real de chegada. Se não houver sugestão GPS, preencha manualmente.';
       }
       function gpv112Entries_(){const a=gpv112Read_('entries',[]);return Array.isArray(a)?a:[];}
       function gpv112SaveEntries_(a){gpv112Write_('entries',a);gpv112RenderDashboard_();}
@@ -34618,10 +34667,19 @@ Deseja usar o endereço cadastral do CNPJ?`,
         }catch(e){showError('Horários: não foi possível guardar o controle complementar. Os horários da vistoria seguem na fila original.');}
       }
       function gpv112RenderDashboard_(){
-        const box=document.getElementById('gpv112Dashboard');if(!box)return;const allowed=gpv112Allowed_();box.hidden=!allowed;const formbox=document.getElementById('gpv112Form');if(formbox)formbox.hidden=!allowed;if(!allowed){document.getElementById('gpv112OpenList').replaceChildren();return;}
-        const s=gpv112State_(), entries=gpv112Entries_();document.getElementById('gpv112Toggle').textContent=s.enabled?'Desativar identificação GPS':'Ativar identificação GPS';
-        const base=gpv112Base_();document.getElementById('gpv112Status').textContent=(s.enabled?'GPS ativo com app visível. ':'GPS desativado. ')+(base?'Referência do Pelotão cadastrada.':'Pelotão ainda não confirmado neste aparelho.');
-        const list=document.getElementById('gpv112OpenList');if(!list)return;const user=String(authState.usuario.id);if(list.dataset.gpv112User!==user){list.replaceChildren();list.dataset.gpv112User=user;}if(list.contains(document.activeElement))return;
+        const box=document.getElementById('gpv112Dashboard');if(!box)return;
+        const allowed=gpv112Allowed_(),formbox=document.getElementById('gpv112Form'),list=document.getElementById('gpv112OpenList');
+        if(formbox)formbox.hidden=!allowed;
+        const toggle=document.getElementById('gpv112Toggle'),baseBtn=document.getElementById('gpv112Base'),indicator=document.getElementById('gpv112Indicator');
+        if(toggle)toggle.hidden=!allowed;if(baseBtn)baseBtn.hidden=!allowed;if(indicator)indicator.hidden=!allowed;
+        if(!allowed){box.hidden=true;if(list){list.replaceChildren();delete list.dataset.gpv112User;delete list.dataset.gpv112Signature;}return;}
+        const s=gpv112State_(),entries=gpv112Entries_(),status=gpv112GpsStatus_();
+        box.hidden=!entries.length;
+        const menuStatus=document.getElementById('gpv112Status');if(menuStatus)menuStatus.textContent=status+(s.enabled?' · retomada automática':' · ativação única');
+        if(indicator){indicator.textContent=status;indicator.dataset.active=String(status==='GPS ativo');indicator.title=status+' — Mais → Configurações de localização';}
+        if(!list)return;const user=String(authState.usuario.id);if(list.dataset.gpv112User!==user){list.replaceChildren();list.dataset.gpv112User=user;delete list.dataset.gpv112Signature;}
+        if(list.contains(document.activeElement))return;
+        const sig=JSON.stringify(entries);if(list.dataset.gpv112Signature===sig)return;list.dataset.gpv112Signature=sig;
         list.innerHTML=entries.map(e=>`<div class="gpv112-entry" data-gpv112-entry="${escapeHtml(e.id)}"><strong>${escapeHtml(e.titulo||'Vistoria')}</strong><small>Início: ${escapeHtml(gpv112Fmt_(e.inicio))}</small><small>${e.conflict?'Divergência: confira os horários na Ficha online.':e.pending?'Término informado: '+gpv112Fmt_(e.pending.novo.termino)+' — aguardando sincronização.':e.awaiting?'Registro aguardando confirmação da planilha.':e.termino?'Término: '+escapeHtml(gpv112Fmt_(e.termino)):'Ocorrência em aberto.'}</small>${e.conflict?'<button type="button" data-gpv112-discard>Descartar alteração local divergente</button>':''}${e.suggest&&!e.termino?`<small>${escapeHtml(e.why||'Sugestão')}: ${escapeHtml(gpv112Fmt_(e.suggest))}</small>`:''}${!e.termino&&!e.pending&&!e.conflict?`<label>Término (Brasília)<input type="datetime-local" data-gpv112-end value="${escapeHtml(e.suggest||'')}"></label><button type="button" data-gpv112-close>Confirmar encerramento</button>`:''}</div>`).join('')||'<small>Nenhuma ocorrência registrada neste aparelho aguardando encerramento.</small>';
       }
       async function gpv112Flush_(){
@@ -34644,9 +34702,9 @@ Deseja usar o endereço cadastral do CNPJ?`,
       }
       async function gpv112Click_(ev){
         const btn=ev.target.closest('button');if(!btn||!gpv112Allowed_())return;const s=gpv112State_(), userAtClick=String(authState.usuario.id), recordAtClick=currentRecordId;
-        if(btn.id==='gpv112Toggle'){s.enabled=!s.enabled;if(!s.enabled)gpv112Stop_();gpv112Monitor_();gpv112RenderDashboard_();return;}
-        if(btn.id==='gpv112Base'){void avisarGpv_('Referência operacional do Pelotão cadastrada e confirmada em campo. Raio de retorno: 100 m. O horário é sempre uma sugestão a confirmar.','Referência do Pelotão');return;}
-        if(btn.id==='gpv112UseGps'){const p=s.local;if(btn.hidden||!p||p.last-p.first<300000||Date.now()-p.last>90000)return;const time=gpv112Time_(p.first);if(await confirmarGpv_('Confirme que a permanência identificada corresponde ao estabelecimento desta vistoria.','Usar '+gpv112Fmt_(time)+'?')&&gpv112Allowed_()&&String(authState.usuario.id)===userAtClick&&currentRecordId===recordAtClick){const el=document.getElementById('gpv112Inicio');el.value=time;ativarInicioEfetivoVistoria_('horário confirmado');el.dispatchEvent(new Event('change',{bubbles:true}));gpv112SuggestEnd_(time,'Início da próxima vistoria',currentRecordId);}return;}
+        if(btn.id==='gpv112Toggle'){await gpv112ConfigGps_();return;}
+        if(btn.id==='gpv112Base'){fecharMenuMais_();void avisarGpv_('Referência operacional do Pelotão cadastrada e confirmada em campo. Raio de retorno: 100 m. O horário é sempre uma sugestão a confirmar.','Referência do Pelotão');return;}
+        if(btn.id==='gpv112UseGps'){const time=gpv112Arrival_();if(btn.hidden||!time)return;if(await confirmarGpv_('Confirme que a permanência identificada corresponde ao estabelecimento desta vistoria.','Usar '+gpv112Fmt_(time)+'?')&&gpv112Allowed_()&&String(authState.usuario.id)===userAtClick&&currentRecordId===recordAtClick){const el=document.getElementById('gpv112Inicio');el.value=time;ativarInicioEfetivoVistoria_('horário confirmado');el.dispatchEvent(new Event('change',{bubbles:true}));gpv112SuggestEnd_(time,'Início da próxima vistoria',currentRecordId);}return;}
         if(btn.id==='gpv112Now'){const el=document.getElementById('gpv112Inicio');el.value=gpv112Time_();ativarInicioEfetivoVistoria_('horário confirmado');el.dispatchEvent(new Event('change',{bubbles:true}));return;}
         if(btn.hasAttribute('data-gpv112-copy')){try{if(await copiarTextoClipboard_(btn.dataset.gpv112Copy))btn.textContent='Copiado';}catch(e){void avisarGpv_('Não foi possível copiar.','Horários');}return;}
         if(btn.hasAttribute('data-gpv112-discard')){const id=btn.closest('[data-gpv112-entry]').dataset.gpv112Entry;if(!await confirmarGpv_('A alteração local divergente será descartada. Confira e corrija os horários na Ficha online antes de confirmar.','Descartar alteração divergente?')||!gpv112Allowed_()||String(authState.usuario.id)!==userAtClick)return;try{gpv112SaveEntries_(gpv112Entries_().filter(e=>e.id!==id));btn.blur();gpv112RenderDashboard_();}catch(e){void avisarGpv_('Não foi possível remover a pendência.','Horários');}return;}
@@ -34655,7 +34713,11 @@ Deseja usar o endereço cadastral do CNPJ?`,
       }
       function gpv112Init_(){
         document.addEventListener('click',ev=>{void gpv112Click_(ev).catch(e=>console.warn('Horários:',e));});
-        document.getElementById('gpv112Inicio')?.addEventListener('change',ev=>{if(gpv112Allowed_()&&gpv112Valid_({inicio:ev.target.value,termino:''}))gpv112SuggestEnd_(ev.target.value,'Início da próxima vistoria',currentRecordId);});
+        // Menu Mais interrompe a propagação; ligação direta preserva os controles.
+        for(const id of ['gpv112Toggle','gpv112Base'])document.getElementById(id)?.addEventListener('click',ev=>{ev.stopPropagation();void gpv112Click_(ev).catch(e=>console.warn('Horários:',e));});
+        document.getElementById('gpv112Inicio')?.addEventListener('change',()=>{if(gpv112Allowed_()){ativarInicioEfetivoVistoria_('horário informado');scheduleDraftSave();}});
+        document.getElementById('gpv112Termino')?.addEventListener('change',()=>{if(gpv112Allowed_())scheduleDraftSave();});
+        window.addEventListener('pageshow',()=>{gpv112Monitor_();gpv112RenderDashboard_();});
         document.addEventListener('visibilitychange',()=>{gpv112Monitor_();gpv112Suggestion_();if(!document.hidden)void gpv112Flush_();});
         window.addEventListener('online',()=>void gpv112Flush_());
         window.addEventListener('pagehide',gpv112Stop_);
