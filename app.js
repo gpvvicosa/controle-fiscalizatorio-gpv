@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.6';
+      const APP_VERSION = '23.9.112.7';
       const APP_VERSION_DATE = '01/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1935,7 +1935,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.6', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.7', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3054,7 +3054,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.6';
+      const APP_REVISION_UI_ = '23.9.112.7';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -4603,7 +4603,7 @@
         const consulta = !usuarioPodeOperar_();
         gpv112Monitor_(); gpv112RenderDashboard_();
         document.body.classList.toggle('access-geral', consulta);
-        // V23.9.112.6 — somente perfil operacional identificado; o REDS controla sua própria autorização.
+        // V23.9.112.7 — somente perfil operacional identificado; o REDS controla sua própria autorização.
         const redsPermitido109 = Boolean(authState.usuario?.id && authState.usuario.perfil === 'GPV' && authState.sessionToken);
         document.querySelectorAll('[data-gpv109-reds-menu], #gpv109RedsInspection').forEach(el => { el.hidden = !redsPermitido109; });
         if (!redsPermitido109) ['gpv109RedsRecord','gpv109RedsRecordHint'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
@@ -6054,7 +6054,7 @@
         });
       }
 
-      // V23.9.112.6 — uma inscrição por escopo. O endereço legado continua válido
+      // V23.9.112.7 — uma inscrição por escopo. O endereço legado continua válido
       // e recebe o conteúdo atual de sw.js; não reinstalar só por mudar a query.
       let swRegistroPromise111_ = null;
       let swBuscaPromise111_ = null;
@@ -34538,7 +34538,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         });
       }
 
-      // V23.9.112.6 — preferência GPS persistente por usuário/aparelho; somente em primeiro plano. Backend 112.5 preservado.
+      // V23.9.112.7 — preferência GPS persistente por usuário/aparelho; somente em primeiro plano. Backend 112.5 preservado.
       function gpv112State_() {
         return gpv112State_.s || (gpv112State_.s={user:'',enabled:false,blocked:false,watch:null,local:null,basePeriod:null,outside:false,returnAt:0,returnResult:null,busy:false,lastTry:0,lastSample:0,lastPoll:0,polling:false,version:0});
       }
@@ -34623,29 +34623,34 @@ Deseja usar o endereço cadastral do CNPJ?`,
         document.getElementById('gpv112Form')?.scrollIntoView({behavior:'auto',block:'center'});
         el?.focus();
       }
+      // Horários complementares: nunca fabricar uma chegada nem exigir preenchimento sem GPS.
       async function gpv112ConfirmStart_(){
         if(!gpv112Allowed_())return true;
         const user=String(authState.usuario.id),rid=currentRecordId;
         const el=document.getElementById('gpv112Inicio'),end=document.getElementById('gpv112Termino');
         if(!el||!end){await avisarGpv_('Os campos de horários não estão disponíveis. Reabra o formulário.','Horários da ocorrência');return false;}
         const original={inicio:el.value,termino:end.value};
-        const sugestao=original.inicio?'':gpv112Arrival_();
+        const candidata=original.inicio?'':gpv112Arrival_();
+        const sugestao=candidata&&gpv112Valid_({inicio:candidata,termino:''})?candidata:'';
         const h={inicio:original.inicio||sugestao,termino:original.termino};
-        if(!h.inicio||!gpv112Valid_(h)){
-          await avisarGpv_(!h.inicio?'Informe o horário real de chegada ao estabelecimento. O GPS ainda não tem uma permanência válida. O término pode ficar em aberto.':'Confira as datas e horários de início e término (Brasília).','Horários da ocorrência');
-          gpv112Focus_();return false;
-        }
-        const ok=await confirmarGpv_((sugestao?'O GPS sugere a chegada abaixo. Confirme se corresponde ao local real.\n':'Confira o horário real de início da ocorrência.\n')+'Início: '+gpv112Fmt_(h.inicio)+'\nTérmino: '+(h.termino?gpv112Fmt_(h.termino):'Em aberto — confirmar posteriormente')+'\nSalvar a vistoria não encerra automaticamente a ocorrência.','Confirmar horários da ocorrência',{rotuloConfirmar:'Confirmar horários',rotuloCancelar:'Corrigir'});
+        // Sem horários complementares: o fluxo normal conserva o carimbo original de registro.
+        if(!h.inicio&&!h.termino)return true;
+        const valido=gpv112Valid_(h);
+        const opcoes=[];
+        if(valido)opcoes.push({valor:'confirmar',titulo:'Confirmar horários',subtitulo:'Registrar os horários da ocorrência'});
+        opcoes.push({valor:'sem_horarios',titulo:'Continuar sem horários da ocorrência',subtitulo:'Manter somente a data e hora normal do registro da vistoria'},{valor:'corrigir',titulo:'Revisar horários',subtitulo:'Voltar ao formulário; preenchimento opcional'});
+        const escolha=await escolherOpcaoGpv_(valido?((sugestao?'O GPS sugere a chegada abaixo. Confirme se corresponde ao local real.\n':'Confira os horários informados.\n')+'Início: '+gpv112Fmt_(h.inicio)+'\nTérmino: '+(h.termino?gpv112Fmt_(h.termino):'Em aberto')+'\nSalvar a vistoria não encerra automaticamente a ocorrência.'): 'Os horários complementares estão incompletos ou inválidos. Você pode corrigi-los ou registrar a vistoria normalmente sem esses horários.',opcoes,'Horários da ocorrência');
         if(!gpv112Allowed_()||String(authState.usuario.id)!==user||currentRecordId!==rid)return false;
-        if(!ok){gpv112Focus_();return false;}
-        if(el.value!==original.inicio||end.value!==original.termino){await avisarGpv_('Os horários mudaram durante a conferência. Confirme novamente.','Horários');return false;}
+        if(el.value!==original.inicio||end.value!==original.termino){await avisarGpv_('Os horários mudaram durante a conferência. Confira novamente.','Horários');return false;}
+        if(escolha==='sem_horarios'){el.value='';end.value='';scheduleDraftSave();return true;}
+        if(escolha!=='confirmar'||!valido){gpv112Focus_();return false;}
         if(sugestao){el.value=sugestao;el.dispatchEvent(new Event('change',{bubbles:true}));}
         return true;
       }
       function gpv112Suggestion_(){
         const btn=document.getElementById('gpv112UseGps');if(!btn)return;
         const time=gpv112Arrival_();btn.hidden=!time;btn.textContent=time?'Usar chegada sugerida: '+gpv112Fmt_(time):'';
-        const hint=document.getElementById('gpv112FormHint');if(hint)hint.textContent=time?'Chegada sugerida pelo GPS. Confira se corresponde ao local da vistoria.':'Informe o horário real de chegada. Se não houver sugestão GPS, preencha manualmente.';
+        const hint=document.getElementById('gpv112FormHint');if(hint)hint.textContent=time?'Chegada sugerida pelo GPS. Confira se corresponde ao local da vistoria.':'Sem sugestão GPS: os horários são opcionais. O registro normal mantém sua data e hora.';
       }
       function gpv112Entries_(){const a=gpv112Read_('entries',[]);return Array.isArray(a)?a:[];}
       function gpv112SaveEntries_(a){gpv112Write_('entries',a);gpv112RenderDashboard_();}
@@ -34697,7 +34702,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
       function gpv112MarkSent_(payload,r){if(!gpv112Allowed_()||!payload?._appHorarios112||String(payload._appUsuarioId||'')!==String(authState.usuario.id))return;try{const a=gpv112Entries_(),e=a.find(x=>x.id===payload._appRegistroId);if(!e)return;if(r?.horarios112Confirmados===true&&Number.isSafeInteger(r?.horarios112?.revisao)){e.awaiting=false;if(!e.pending){e.inicio=r.horarios112.inicio;e.termino=r.horarios112.termino;e.revisao=r.horarios112.revisao;}gpv112SaveEntries_(a.filter(x=>x.id!==e.id||!e.termino||e.pending));}void gpv112Flush_();}catch(e){}}
       function gpv112CardFicha_(r){
         if(!gpv112Allowed_())return '';const h=r?.horarios112;
-        if(!h?.id)return '<section class="gpv112-card"><strong>Horários da ocorrência</strong><small>Não registrados nesta vistoria.</small></section>';
+        if(!h?.id){const carimbo=valorCampoFicha_(r,'Data e hora','Carimbo de data/hora');return '<section class="gpv112-card"><strong>Horários da ocorrência</strong><small>Início e término não registrados.</small>'+(carimbo?'<small>Data e hora do registro da vistoria: '+escapeHtml(carimbo)+'</small>':'')+'<small>O horário de registro não representa necessariamente a chegada ou o encerramento da ocorrência.</small></section>';}
         return `<section class="gpv112-card" data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}"><strong>Horários da ocorrência</strong><div class="gpv112-pair"><div><small>Início</small><b>${escapeHtml(gpv112Fmt_(h.inicio))}</b><button type="button" data-gpv112-copy="${escapeHtml(h.inicio.slice(11))}">Copiar horário</button></div><div><small>Término</small><b>${h.termino?escapeHtml(gpv112Fmt_(h.termino)):'Em aberto'}</b>${h.termino?`<button type="button" data-gpv112-copy="${escapeHtml(h.termino.slice(11))}">Copiar horário</button>`:''}</div></div><details><summary>Confirmar ou corrigir horários</summary><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></section>`;
       }
       async function gpv112Click_(ev){
