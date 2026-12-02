@@ -78,9 +78,9 @@
 // V23.9.99hm — atualizações descobertas após a abertura ficam em segundo plano até a próxima abertura ou ação manual.
 // V23.9.99hl — shell da abertura confiável com saudação e continuidade visual dos registros recentes.
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
-const CACHE_NAME = 'gpv-vistorias-shell-20261201-v23-9-111-atualizacao-consolidada';
+const CACHE_NAME = 'gpv-vistorias-shell-20261202-v23-9-112-2-horarios-ocorrencias';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.111';
+const VERSION = '23.9.112.5';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
@@ -188,7 +188,7 @@ function ehDocumentoRuntime_(url) {
     path.startsWith('/manual/');
 }
 
-// V23.9.111: shell coerente por versão. Não misturar arquivos publicados
+// V23.9.112.5: shell coerente por versão. Não misturar arquivos publicados
 // durante uma instalação parcial; a versão anterior continua disponível.
 async function conferirVersaoShell111_(recurso, response) {
   const path = caminhoRelativoAoEscopo_(recurso);
@@ -358,7 +358,11 @@ self.addEventListener('fetch', event => {
       return;
     }
 
-    event.respondWith(shellFixo111_(request, './index.html'));
+    // Somente a raiz e index.html pertencem ao shell. Páginas auxiliares
+    // e endereços inexistentes recebem a resposta real do servidor.
+    if (['/', '/index.html'].includes(caminhoRelativoAoEscopo_(url))) {
+      event.respondWith(shellFixo111_(request, './index.html'));
+    }
     return;
   }
 
