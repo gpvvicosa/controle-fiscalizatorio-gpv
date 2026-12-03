@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.10';
+      const APP_VERSION = '23.9.112.11';
       const APP_VERSION_DATE = '02/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1935,7 +1935,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.10', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.11', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3054,7 +3054,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.10';
+      const APP_REVISION_UI_ = '23.9.112.11';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -7558,7 +7558,7 @@
         const linhas = ['🚒 *CORPO DE BOMBEIROS MILITAR DE MINAS GERAIS*','*Grupamento de Prevenção e Vistoria de Viçosa*','',titulo,'',nome ? `Olá, ${nome}!` : 'Olá, prezado(a) responsável!', '', introducao];
         // O resultado aparece na introdução; o primeiro URL continua institucional.
         const situacoes = {
-          liberado: parcial ? 'A área vistoriada foi aprovada na Vistoria de Liberação.' : 'A edificação foi aprovada na Vistoria de Liberação.',
+          liberado: parcial ? 'sendo constatado que as medidas de segurança contra incêndio e pânico da área vistoriada atendem às exigências verificadas para sua liberação parcial.' : 'sendo constatado que as medidas de segurança contra incêndio e pânico atendem às exigências verificadas para sua liberação.',
           notificado: 'Durante a vistoria, foram identificadas irregularidades na execução ou instalação das medidas de segurança contra incêndio, que impedem a liberação neste momento.',
           documental: 'Não foram constatadas irregularidades na execução das medidas de segurança que impedissem a liberação da área vistoriada. Entretanto, existem pendências na documentação que precisam ser resolvidas para concluir o processo e emitir o AVCB.',
           regularizado: !regularizacaoPosterior && nenhumaIrregularidade ? 'Foi constatado que a edificação se encontra regular quanto às exigências de segurança contra incêndio e pânico verificadas durante a vistoria.' : 'Conforme a situação atual registrada, a edificação encontra-se regularizada. Continue mantendo as medidas de segurança contra incêndio e pânico em dia.',
@@ -7569,14 +7569,16 @@
           liberacaoConferir: 'Confira nos documentos oficiais se há pendências e se o licenciamento foi emitido.',
           conferir: 'Confira o resultado nos documentos oficiais da vistoria.'
         };
-        linhas.push(situacoes[modelo], '', '🌐 *Informações e orientações oficiais:*', url);
+        if (modelo === 'liberado') linhas[linhas.length - 1] = introducao.replace(/\.$/, ', ') + situacoes[modelo];
+        else linhas.push(situacoes[modelo]);
+        linhas.push('', '🌐 *Informações e orientações oficiais:*', url);
         if (liberacao && parcial) {
           linhas.push('Liberação parcial: a análise se refere somente à área vistoriada.');
           if (campoWhatsApp1129_(p?.liberacaoParcialDescricao)) linhas.push(`Área/trecho: ${campoWhatsApp1129_(p.liberacaoParcialDescricao)}`);
           if (campoWhatsApp1129_(p?.liberacaoParcialArea)) linhas.push(`Área indicada: ${campoWhatsApp1129_(p.liberacaoParcialArea)} m²`);
         }
         const manutencao = () => linhas.push('', '🧯 *MANUTENÇÃO PREVENTIVA*', 'Realize periodicamente a manutenção de todos os sistemas e equipamentos de segurança contra incêndio existentes na edificação, como extintores, iluminação de emergência, alarmes, hidrantes e bombas de incêndio.', 'Mantenha as saídas de emergência sempre livres e guarde os comprovantes das manutenções realizadas.', '', '👨‍🚒 *BRIGADA DE INCÊNDIO*', 'Caso a edificação possua brigada de incêndio orgânica, formada por pessoas da própria edificação, mantenha os certificados atualizados e providencie a reciclagem dos brigadistas, no máximo, a cada 2 anos.', '', '🏢 *ALTERAÇÕES NA EDIFICAÇÃO*', 'Antes de realizar reformas, ampliações ou mudanças na atividade desenvolvida no imóvel, consulte um profissional habilitado para verificar a necessidade de adequação das medidas de segurança.');
-        const renovacao = () => linhas.push('', '📅 *VALIDADE E RENOVAÇÃO*', temporario ? 'Confira a validade indicada no documento de licenciamento do evento ou da estrutura provisória. O prazo é específico para cada caso.' : 'O AVCB (Auto de Vistoria do Corpo de Bombeiros) das edificações permanentes tem validade de 5 anos, contados da emissão. Eventos temporários e construções provisórias têm prazo próprio. Confira a data indicada no documento.', 'Providencie a renovação antes do vencimento, com auxílio de profissional habilitado quando necessário.');
+        const renovacao = () => linhas.push('', '📅 *VALIDADE E RENOVAÇÃO*', temporario ? 'Confira a validade indicada no documento de licenciamento do evento ou da estrutura provisória. O prazo é específico para cada caso.' : 'O AVCB (Auto de Vistoria do Corpo de Bombeiros) das edificações permanentes tem validade de 5 anos, contados da emissão. Eventos temporários e construções provisórias têm prazo próprio. Confira a data indicada no documento.', temporario ? 'Se for necessário renovar ou prorrogar o licenciamento, procure um profissional habilitado antes do vencimento.' : 'Antes do vencimento do AVCB, procure um profissional habilitado para verificar as condições dos sistemas de segurança contra incêndio e providenciar a renovação do documento.');
         if (modelo === 'liberado') {
           linhas.push('', 'Acompanhe a emissão do AVCB no INFOSCIP. A aprovação da vistoria não substitui o documento oficial.');
           renovacao(); manutencao();
