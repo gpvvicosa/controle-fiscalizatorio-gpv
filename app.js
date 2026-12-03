@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.9';
+      const APP_VERSION = '23.9.112.10';
       const APP_VERSION_DATE = '02/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1935,7 +1935,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.9', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.10', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3054,7 +3054,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.9';
+      const APP_REVISION_UI_ = '23.9.112.10';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -7537,43 +7537,61 @@
         const modelo = modeloWhatsApp1129_(p);
         const liberacao = ehMensagemLiberacao_(p);
         const url = 'https://www.bombeiros.mg.gov.br/' + (liberacao ? 'infoscip' : 'fiscalizacao');
-        const nome = campoWhatsApp1129_(p?.nomeResponsavel);
-        const local = campoWhatsApp1129_(p?.nomeFantasia) || campoWhatsApp1129_(p?.razaoSocial);
-        const data = p?._appCriadoEm ? dataOrientacao_(p._appCriadoEm) : '';
-        const pscip = campoWhatsApp1129_(p?.pscip || p?.projeto);
-        const pf = campoWhatsApp1129_(p?.pf);
+        // V23.9.112.10 — dados da saudação são texto, não links nem formatação livre.
+        const textoIdentificacao = v => campoWhatsApp1129_(v).replace(/(?:https?:\/\/|www\.)\S+/gi, '').replace(/[*_~`\r\n]/g, ' ').replace(/\s+/g, ' ').trim();
+        const nome = textoIdentificacao(p?.nomeResponsavel);
+        const local = textoIdentificacao(p?.nomeFantasia) || textoIdentificacao(p?.razaoSocial);
+        const dataBruta = campoWhatsApp1129_(p?._appCriadoEm);
+        const data = dataBruta ? dataOrientacao_(dataBruta) : '';
+        const tipo = normalize(p?.tipoVistoria);
+        const acessoria = tipo.includes('acessoria') || normalize(p?.demanda).split('|').some(x=>x.trim()==='vistoria acessoria');
+        const nomeVistoria = liberacao ? 'Vistoria de Liberação' : acessoria ? 'Vistoria Acessória' : tipo.includes('fiscalizacao') ? 'Vistoria de Fiscalização' : 'vistoria';
+        const original = normalize(p?.resultadoOriginalVistoria);
+        const regularizacaoPosterior = Boolean(campoWhatsApp1129_(p?.regularizacaoDocumentalEm)) || (Boolean(original) && original !== 'regularizado');
+        const condicao = normalize(p?.irregularidadesFiscalizacaoStatus);
+        const nenhumaIrregularidade = ['nenhuma','nao','nenhuma irregularidade constatada'].includes(condicao);
         const parcial = normalize(p?.tipoLiberacao) === 'parcial';
         const temporario = Boolean(campoWhatsApp1129_(p?.eventoDeclaracao)) || /evento|temporari|provisori|\bpet\b|\bf[- ]?7\b/.test(normalize([p?.tipoVistoria,p?.demanda,p?.demandaPrincipal,p?.ocupacao,p?.eventoTipo].filter(Boolean).join(' '))) || Boolean(p?._appEventoTemporario === true);
         const titulos = {liberado:'✅ *VISTORIA DE LIBERAÇÃO — LIBERADO*',documental:'🟡 *VISTORIA DE LIBERAÇÃO — LIBERADO COM PENDÊNCIA DOCUMENTAL*',notificado:'⚠️ *VISTORIA DE LIBERAÇÃO — NOTIFICADO*',liberacaoConferir:'📋 *VISTORIA DE LIBERAÇÃO — ORIENTAÇÕES*',regularizado:'✅ *VISTORIA — REGULARIZADO*',autuado:'⚠️ *FISCALIZAÇÃO — AUTUADO*',advertencia:'⚠️ *FISCALIZAÇÃO — ADVERTÊNCIA*',multa:'📋 *FISCALIZAÇÃO — MULTA PENDENTE*',conferirMulta:'📋 *FISCALIZAÇÃO — CONFERIR SITUAÇÃO DA MULTA*',conferir:'📋 *ORIENTAÇÕES SOBRE A VISTORIA*'};
-        // Link institucional antes de qualquer dado livre e de todos os demais links.
-        const linhas = ['🚒 *CORPO DE BOMBEIROS MILITAR DE MINAS GERAIS*','*Grupamento de Prevenção e Vistoria de Viçosa*','',titulos[modelo],'','🌐 *Informações e orientações oficiais:*',url,'',nome ? `Olá, ${nome}.` : 'Olá, prezado(a) responsável.'];
-        if (local) linhas.push(`Edificação: ${local}`);
-        if (data) linhas.push(`Data da vistoria: ${data}`);
-        if (pscip) linhas.push(`Nº do projeto de segurança contra incêndio (PSCIP): ${pscip}`);
-        if (pf) linhas.push(`Nº do processo de fiscalização (PF): ${pf}`);
+        const introducao = `${data ? `No dia ${data}, foi realizada` : 'Foi realizada'} uma ${nomeVistoria.toLowerCase()} ${local ? `na edificação *${local}*` : 'na edificação sob sua responsabilidade'}.`;
+        const titulo = modelo === 'regularizado' ? `✅ *${nomeVistoria.toUpperCase()} — REGULARIZADO*` : titulos[modelo];
+        const linhas = ['🚒 *CORPO DE BOMBEIROS MILITAR DE MINAS GERAIS*','*Grupamento de Prevenção e Vistoria de Viçosa*','',titulo,'',nome ? `Olá, ${nome}!` : 'Olá, prezado(a) responsável!', '', introducao];
+        // O resultado aparece na introdução; o primeiro URL continua institucional.
+        const situacoes = {
+          liberado: parcial ? 'A área vistoriada foi aprovada na Vistoria de Liberação.' : 'A edificação foi aprovada na Vistoria de Liberação.',
+          notificado: 'Durante a vistoria, foram identificadas irregularidades na execução ou instalação das medidas de segurança contra incêndio, que impedem a liberação neste momento.',
+          documental: 'Não foram constatadas irregularidades na execução das medidas de segurança que impedissem a liberação da área vistoriada. Entretanto, existem pendências na documentação que precisam ser resolvidas para concluir o processo e emitir o AVCB.',
+          regularizado: !regularizacaoPosterior && nenhumaIrregularidade ? 'Foi constatado que a edificação se encontra regular quanto às exigências de segurança contra incêndio e pânico verificadas durante a vistoria.' : 'Conforme a situação atual registrada, a edificação encontra-se regularizada. Continue mantendo as medidas de segurança contra incêndio e pânico em dia.',
+          autuado: 'A situação registrada é de autuação. Consulte a comunicação oficial para saber quais exigências devem ser atendidas.',
+          advertencia: 'A situação atual é de advertência. Consulte a comunicação oficial e observe as providências e os prazos indicados.',
+          multa: 'Há indicação de multa pendente. Confira o valor, o prazo e as formas de regularização no INFOSCIP Fiscalização.',
+          conferirMulta: 'É necessário conferir a situação da multa no INFOSCIP Fiscalização. Esta mensagem não confirma a existência de multa em aberto.',
+          liberacaoConferir: 'Confira nos documentos oficiais se há pendências e se o licenciamento foi emitido.',
+          conferir: 'Confira o resultado nos documentos oficiais da vistoria.'
+        };
+        linhas.push(situacoes[modelo], '', '🌐 *Informações e orientações oficiais:*', url);
         if (liberacao && parcial) {
           linhas.push('Liberação parcial: a análise se refere somente à área vistoriada.');
           if (campoWhatsApp1129_(p?.liberacaoParcialDescricao)) linhas.push(`Área/trecho: ${campoWhatsApp1129_(p.liberacaoParcialDescricao)}`);
           if (campoWhatsApp1129_(p?.liberacaoParcialArea)) linhas.push(`Área indicada: ${campoWhatsApp1129_(p.liberacaoParcialArea)} m²`);
         }
-        const manutencao = () => linhas.push('', '🧯 *MANTENHA A SEGURANÇA EM DIA*', 'Faça a manutenção preventiva de todos os sistemas e equipamentos de segurança contra incêndio existentes: extintores, iluminação de emergência, alarmes, hidrantes, bombas e outros. Mantenha as saídas de emergência livres e guarde os comprovantes das manutenções.', 'Se houver brigada de incêndio formada por pessoas que trabalham ou permanecem na edificação (brigada orgânica), providencie a reciclagem dos brigadistas no máximo a cada 2 anos.', 'Antes de ampliar, reformar ou mudar a atividade do imóvel, consulte um profissional habilitado.');
+        const manutencao = () => linhas.push('', '🧯 *MANUTENÇÃO PREVENTIVA*', 'Realize periodicamente a manutenção de todos os sistemas e equipamentos de segurança contra incêndio existentes na edificação, como extintores, iluminação de emergência, alarmes, hidrantes e bombas de incêndio.', 'Mantenha as saídas de emergência sempre livres e guarde os comprovantes das manutenções realizadas.', '', '👨‍🚒 *BRIGADA DE INCÊNDIO*', 'Caso a edificação possua brigada de incêndio orgânica, formada por pessoas da própria edificação, mantenha os certificados atualizados e providencie a reciclagem dos brigadistas, no máximo, a cada 2 anos.', '', '🏢 *ALTERAÇÕES NA EDIFICAÇÃO*', 'Antes de realizar reformas, ampliações ou mudanças na atividade desenvolvida no imóvel, consulte um profissional habilitado para verificar a necessidade de adequação das medidas de segurança.');
         const renovacao = () => linhas.push('', '📅 *VALIDADE E RENOVAÇÃO*', temporario ? 'Confira a validade indicada no documento de licenciamento do evento ou da estrutura provisória. O prazo é específico para cada caso.' : 'O AVCB (Auto de Vistoria do Corpo de Bombeiros) das edificações permanentes tem validade de 5 anos, contados da emissão. Eventos temporários e construções provisórias têm prazo próprio. Confira a data indicada no documento.', 'Providencie a renovação antes do vencimento, com auxílio de profissional habilitado quando necessário.');
         if (modelo === 'liberado') {
-          linhas.push('', parcial ? 'A área vistoriada foi aprovada na Vistoria de Liberação.' : 'A edificação foi aprovada na Vistoria de Liberação.', 'Acompanhe a emissão do AVCB no INFOSCIP. A aprovação da vistoria não substitui o documento oficial.');
+          linhas.push('', 'Acompanhe a emissão do AVCB no INFOSCIP. A aprovação da vistoria não substitui o documento oficial.');
           renovacao(); manutencao();
         } else if (modelo === 'notificado') {
-          linhas.push('', 'Foram encontradas irregularidades na execução ou instalação das medidas de segurança contra incêndio. Por isso, a liberação não foi concluída.', '', '📋 *O QUE VOCÊ DEVE FAZER?*', '• Consulte a notificação oficial do Corpo de Bombeiros.', '• Entre em contato com o responsável técnico pelo Projeto de Segurança Contra Incêndio e Pânico (PSCIP) e peça que ele oriente e providencie as adequações das instalações e equipamentos.', '• Após corrigir as irregularidades, solicite uma nova vistoria, seguindo os procedimentos e taxas aplicáveis.', '• Caso discorde da notificação, consulte as orientações oficiais sobre pedido de reconsideração e recurso.', 'O AVCB somente poderá ser emitido após o atendimento das exigências aplicáveis.');
+          linhas.push('', '📋 *O QUE VOCÊ DEVE FAZER?*', '• Consulte a notificação oficial do Corpo de Bombeiros.', '• Entre em contato com o responsável técnico pelo Projeto de Segurança Contra Incêndio e Pânico (PSCIP) e peça que ele oriente e providencie as adequações das instalações e equipamentos.', '• Após corrigir as irregularidades, solicite uma nova vistoria, seguindo os procedimentos e taxas aplicáveis.', '• Caso discorde da notificação, consulte as orientações oficiais sobre pedido de reconsideração e recurso.', 'O AVCB somente poderá ser emitido após o atendimento das exigências aplicáveis.');
         } else if (modelo === 'documental') {
-          linhas.push('', 'A vistoria não identificou problemas na execução das medidas de segurança que impedissem a liberação da área vistoriada. No entanto, falta resolver a parte documental para concluir o processo e emitir o AVCB.', '', '📋 *O QUE VOCÊ DEVE FAZER?*', '• Entre em contato com o responsável técnico pelo Projeto de Segurança Contra Incêndio e Pânico (PSCIP).', '• Peça que ele confira a pendência apontada pelo Corpo de Bombeiros e providencie os documentos solicitados.', '• Acompanhe a conclusão do processo e a emissão do AVCB no INFOSCIP.', 'A aprovação das instalações não dispensa a entrega dos documentos solicitados.');
+          linhas.push('', '📋 *O QUE VOCÊ DEVE FAZER?*', '• Entre em contato com o responsável técnico pelo Projeto de Segurança Contra Incêndio e Pânico (PSCIP).', '• Peça que ele confira a pendência apontada pelo Corpo de Bombeiros e providencie os documentos solicitados.', '• Acompanhe a conclusão do processo e a emissão do AVCB no INFOSCIP.', 'A aprovação das instalações não dispensa a entrega dos documentos solicitados.');
           renovacao(); manutencao();
         } else if (modelo === 'regularizado') {
-          linhas.push('', 'A situação atual registrada da vistoria é *REGULARIZADO*. Continue mantendo a segurança da edificação em dia.');
+          linhas.push('', 'Para que a edificação permaneça regularizada e segura, fique atento às seguintes orientações:');
           const lic = normalize(p?.situacaoLicenciamento || p?._appLicenciamento);
           if (/dispensad/.test(lic)) linhas.push('A dispensa de licenciamento não elimina a necessidade de manter as medidas de segurança aplicáveis.');
-          else linhas.push('Caso a edificação possua AVCB ou CLCB, confira a validade do documento e providencie a renovação antes do vencimento.');
+          else linhas.push('', '📅 *VALIDADE DO LICENCIAMENTO*', 'Caso a edificação possua AVCB ou CLCB, fique atento à validade do documento e providencie sua renovação antes do vencimento.');
           manutencao();
         } else if (['autuado','advertencia','multa','conferirMulta'].includes(modelo)) {
-          linhas.push('', modelo === 'autuado' ? 'A situação registrada é *AUTUADO*. Consulte a comunicação oficial da autuação e acompanhe o processo.' : modelo === 'advertencia' ? 'A situação registrada é *ADVERTÊNCIA*. Consulte a advertência oficial e cumpra as providências e os prazos indicados.' : modelo === 'multa' ? 'Há indicação de multa pendente no processo. Confira o valor, o prazo e as opções de regularização no INFOSCIP Fiscalização.' : 'É necessário conferir a situação da multa no INFOSCIP Fiscalização. Esta mensagem não confirma que existe multa em aberto.');
           // Somente itens efetivamente registrados. Condição "nenhuma" prevalece sobre texto legado.
           const semIrregularidade = ['nenhuma','nao','nenhuma irregularidade constatada'].includes(normalize(p?.irregularidadesFiscalizacaoStatus));
           const itens = semIrregularidade ? [] : String(p?.irregularidadesFiscalizacao ?? '').split('|').map(campoWhatsApp1129_).filter(x => x && !/^nenhuma irregularidade/i.test(x));
@@ -7597,7 +7615,7 @@
         } else {
           linhas.push('', 'Confira o resultado e as orientações nos documentos oficiais da vistoria. Entre em contato com o Corpo de Bombeiros para esclarecer as providências necessárias.');
         }
-        linhas.push('', '📲 Dúvidas: (31) 3612-3894', '', 'Esta mensagem é orientativa e não substitui os documentos ou comunicações oficiais do Corpo de Bombeiros.', '', '*Prevenir incêndios é proteger vidas!*', '', '*Corpo de Bombeiros Militar de Minas Gerais*', '*Grupamento de Prevenção e Vistoria de Viçosa*');
+        linhas.push('', '📲 *Em caso de dúvidas, entre em contato:*', '(31) 3612-3894', '', 'Esta mensagem é orientativa e não substitui os documentos ou comunicações oficiais do Corpo de Bombeiros.', '', '*Prevenir incêndios é proteger vidas!*', '', 'Atenciosamente,', '', '*Corpo de Bombeiros Militar de Minas Gerais*', '*Grupamento de Prevenção e Vistoria de Viçosa*');
         // Dados livres podem conter o mesmo URL: mantenha somente o primeiro link institucional.
         const texto = linhas.join('\n');
         const primeiro = texto.indexOf(url) + url.length;
@@ -12217,6 +12235,8 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
           ocupacao: valorCampoFicha_(registro, 'Ocupação'),
           eventoDeclaracao: valorCampoFicha_(registro, 'Nº da declaração INFOSCIP'),
           sancao: String(registro?.situacaoAtual || valorCampoFicha_(registro, 'Sanção') || '').trim(),
+          resultadoOriginalVistoria: valorCampoFicha_(registro, 'Resultado original da vistoria'),
+          regularizacaoDocumentalEm: valorCampoFicha_(registro, 'Regularização documental em'),
           pscip: valorPscipOperacionalFicha_(registro) || valorCampoFicha_(registro, 'Nº do PSCIP', 'Nº do PSCIP / Projeto'),
           irregularidadesFiscalizacaoStatus: valorCampoFicha_(registro, 'Condição constatada na fiscalização', 'Condição constatada em campo'),
           irregularidadesFiscalizacao: valorCampoFicha_(registro, 'Irregularidades constatadas'),
