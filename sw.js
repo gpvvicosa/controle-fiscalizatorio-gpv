@@ -78,9 +78,9 @@
 // V23.9.99hm — atualizações descobertas após a abertura ficam em segundo plano até a próxima abertura ou ação manual.
 // V23.9.99hl — shell da abertura confiável com saudação e continuidade visual dos registros recentes.
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
-const CACHE_NAME = 'gpv-vistorias-shell-20261202-v23-9-112-2-horarios-ocorrencias';
+const CACHE_NAME = 'gpv-vistorias-shell-20261202-v23-9-112-8-fluxo-fiscal';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.112.7';
+const VERSION = '23.9.112.8';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
@@ -188,7 +188,7 @@ function ehDocumentoRuntime_(url) {
     path.startsWith('/manual/');
 }
 
-// V23.9.112.7: shell coerente por versão. Não misturar arquivos publicados
+// V23.9.112.8: shell coerente por versão. Não misturar arquivos publicados
 // durante uma instalação parcial; a versão anterior continua disponível.
 async function conferirVersaoShell111_(recurso, response) {
   const path = caminhoRelativoAoEscopo_(recurso);

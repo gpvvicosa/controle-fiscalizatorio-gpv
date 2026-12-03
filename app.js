@@ -107,8 +107,8 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.7';
-      const APP_VERSION_DATE = '01/12/2026';
+      const APP_VERSION = '23.9.112.8';
+      const APP_VERSION_DATE = '02/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
       // V23.9.99gw — estabilização: retomada menos agressiva, configuração sincronizada por janela e cache documental sob demanda.
@@ -1935,7 +1935,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.7', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.8', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3054,7 +3054,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.7';
+      const APP_REVISION_UI_ = '23.9.112.8';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -4603,7 +4603,7 @@
         const consulta = !usuarioPodeOperar_();
         gpv112Monitor_(); gpv112RenderDashboard_();
         document.body.classList.toggle('access-geral', consulta);
-        // V23.9.112.7 — somente perfil operacional identificado; o REDS controla sua própria autorização.
+        // V23.9.112.8 — somente perfil operacional identificado; o REDS controla sua própria autorização.
         const redsPermitido109 = Boolean(authState.usuario?.id && authState.usuario.perfil === 'GPV' && authState.sessionToken);
         document.querySelectorAll('[data-gpv109-reds-menu], #gpv109RedsInspection').forEach(el => { el.hidden = !redsPermitido109; });
         if (!redsPermitido109) ['gpv109RedsRecord','gpv109RedsRecordHint'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
@@ -6054,7 +6054,7 @@
         });
       }
 
-      // V23.9.112.7 — uma inscrição por escopo. O endereço legado continua válido
+      // V23.9.112.8 — uma inscrição por escopo. O endereço legado continua válido
       // e recebe o conteúdo atual de sw.js; não reinstalar só por mudar a query.
       let swRegistroPromise111_ = null;
       let swBuscaPromise111_ = null;
@@ -7983,9 +7983,19 @@
         if (irregularidadeBrigadaFiscalizacaoNoPayload_(p)) {
           return montarMensagemBrigadaFiscalizacaoWhatsApp_(p);
         }
+        if (normalize(p?.sancao || p?.situacaoAtual || '') === normalize('Regularizado')) {
+          const nome = String(p?.nomeResponsavel || '').trim();
+          const estabelecimento = String(p?.nomeFantasia || p?.razaoSocial || '').trim();
+          return [nome ? `Olá, ${nome}.` : 'Olá.', `O Corpo de Bombeiros Militar de Minas Gerais (CBMMG), por meio do Grupamento de Prevenção e Vistoria de Viçosa, informa que a vistoria${estabelecimento ? ` no estabelecimento *${estabelecimento}*` : ''} possui resultado registrado como *Regularizado*.`, 'A informação é orientativa e não substitui documentos, decisões ou comunicações oficiais do INFOSCIP.', 'Grupamento de Prevenção e Vistoria de Viçosa'].join('\n\n');
+        }
         return montarMensagemOrientacoesAutuado_(p);
       }
 
+      function incluirLinkFiscalizacao1128_(mensagem) {
+        const url = 'https://www.bombeiros.mg.gov.br/fiscalizacao';
+        const texto = String(mensagem || '').trim();
+        return texto.includes(url) ? texto : `${texto}\n\nPara mais informações e orientações sobre a fiscalização do Corpo de Bombeiros Militar de Minas Gerais, acesse:\n${url}`;
+      }
       function abrirMensagemWhatsAppResponsavel_(payload = ultimoRegistroParaOrientacoes, telefoneAlternativo = '') {
         if (!navigator.onLine) {
           avisarGpv_('A mensagem poderá ser aberta no WhatsApp quando a conexão voltar.', 'Sem internet', { tom: 'warning' });
@@ -8002,7 +8012,7 @@
         // V23.9.47: preserva integralmente o padrão atual da mensagem, mas evita o
         // redirecionamento wa.me no desktop. O WhatsApp Web recebe o texto UTF-8
         // diretamente, reduzindo perda de emojis/caracteres durante redirecionamentos.
-        const mensagem = montarMensagemOrientacoes_(dados).normalize('NFC');
+        const mensagem = incluirLinkFiscalizacao1128_(montarMensagemOrientacoes_(dados)).normalize('NFC');
         const textoCodificado = encodeURIComponent(mensagem);
         const ehDesktop = !/Android|iPhone|iPad|iPod|Mobile/i.test(String(navigator.userAgent || ''));
         const urlPrimaria = ehDesktop
@@ -13495,8 +13505,16 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
           return;
         }
 
+        const r1128=recordResultRegistroAtual;
+        if (!registroEhLiberacao_(r1128) && !registroEhAcessoria_(r1128) && !registroEhEventoDeclaratorio_(r1128) && !registroEhPetCorrecao_(r1128)) {
+          const previsto=resultadoFiscalizacao1128_(valorCampoFicha_(r1128,'Situação do licenciamento'),valorCampoFicha_(r1128,'Condição constatada na fiscalização'),valorCampoFicha_(r1128,'Irregularidades constatadas'),valorCampoFicha_(r1128,'Tipo do licenciamento'),valorCampoFicha_(r1128,'Irregularidade documental no CLCB'));
+          if (previsto && normalize(novoResultado)!==normalize(previsto)) {
+            if (recordResultCorrectionMessage) {recordResultCorrectionMessage.textContent=`Os dados da fiscalização indicam ${previsto}. Corrija primeiro as informações constatadas, se necessário.`;recordResultCorrectionMessage.className='record-status-update-message error';}
+            return;
+          }
+        }
         const confirmar = await confirmarGpv_(
-          `Resultado atual: ${atualVisual || '—'}\nNovo resultado: ${novoResultadoVisual}\n${novaPendenciaDocumental ? `Pendência documental: ${novaPendenciaDocumental}\n` : ''}\nMotivo: ${motivo}`,
+          `Esta correção não altera nem cancela atos no INFOSCIP. Confira a situação oficial antes de confirmar.\n\nResultado atual: ${atualVisual || '—'}\nNovo resultado: ${novoResultadoVisual}\n${novaPendenciaDocumental ? `Pendência documental: ${novaPendenciaDocumental}\n` : ''}\nMotivo: ${motivo}`,
           'Confirmar correção do resultado',
           { rotuloConfirmar: 'Salvar correção', rotuloCancelar: 'Voltar e revisar' }
         );
@@ -13633,7 +13651,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
             tipo: 'select',
             opcoes: ['Vistoria de Fiscalização', 'Vistoria de Liberação']
           }),
-          campo('demanda', 'gerais', 'Demanda', ['Demanda']),
+          campo('demanda', 'gerais', 'Demanda e metas', ['Demanda'], { tipo: 'demanda1128', wide: true }),
           campo('vistoriadorResponsavel', 'gerais', 'Vistoriador responsável', ['Vistoriador responsável']),
           campo('enviadoPor', 'gerais', 'Enviado por', ['Enviado por']),
           campo('reds', 'gerais', 'REDS', ['REDS']),
@@ -13827,6 +13845,14 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         const id = `record-correction-${campo.id}`;
         const comum = `data-correction-id="${escapeAttr(campo.id)}" data-correction-label="${escapeAttr(campo.rotulo)}"`;
         const classe = `record-correction-field${campo.wide ? ' wide' : ''}`;
+        if (campo.tipo === 'demanda1128') {
+          const metas = ['Brigada','CLCB','Renovação AVCB'];
+          const partes = String(valorAtual || '').split(/\s*\|\s*|\s*;\s*/).filter(Boolean);
+          const base = partes.filter(v => !metas.some(m => normalize(m) === normalize(v)));
+          const somenteMetas = String(recordCorrectionModal?.dataset.correctionSection || '') === 'demanda';
+          const checks = metas.map(v => `<label><input type="checkbox" data-correction-meta1128 value="${escapeAttr(v)}"${partes.some(x => normalize(x) === normalize(v)) ? ' checked' : ''}> ${escapeHtml(v)}</label>`).join('');
+          return `<div class="${classe}" data-correction-demanda1128><span>${escapeHtml(campo.rotulo)}</span><label>Demanda principal / demais classificações<input type="text" data-correction-demanda-base1128 value="${escapeAttr(base.join(' | '))}"${somenteMetas ? ' readonly' : ''}></label><div class="prepare-measures-grid">${checks}</div><small>Marque as metas efetivamente atendidas. Nível III e classificações especiais permanecem conforme o registro; use a ação própria para corrigi-los.</small><textarea id="${escapeAttr(id)}" ${comum} hidden>${escapeHtml(valorAtual)}</textarea></div>`;
+        }
         if (campo.tipo === 'irregularidades') {
           const selecionadas = parseIrregularidadesFiscalizacaoCorrecao_(valorAtual);
           const itens = catalogoIrregularidadesFiscalizacaoCorrecao_().map(tipo => {
@@ -13942,6 +13968,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
       }
 
       const RECORD_CORRECTION_SECTION_CONFIG_ = Object.freeze({
+        demanda: { titulo:'Editar demanda e metas', descricao:'Ajuste as categorias da meta sem criar outra vistoria. A classificação operacional permanece preservada.', grupos:[], ids:['demanda'] },
         local: {
           titulo: 'Editar dados do Local',
           descricao: 'Altere somente os dados de identificação, endereço, cidade e características do local exibidos nesta aba.',
@@ -14135,6 +14162,8 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         const permitido = usuarioPodeOperar_() && !historico;
         if (recordCorrectionPanel) recordCorrectionPanel.hidden = !permitido;
         if (recordCorrectionBtn) recordCorrectionBtn.disabled = !permitido;
+        const demandaPanel = document.getElementById('recordDemandCorrectionPanel1128');
+        if (demandaPanel) demandaPanel.hidden = !permitido || registroEhEventoDeclaratorio_(registro) || registroEhPetCorrecao_(registro);
         const classificacaoPermitida = permitido && !registroEhEventoDeclaratorio_(registro) && !registroEhPetCorrecao_(registro);
         if (recordClassificationCorrectionPanel) recordClassificationCorrectionPanel.hidden = !classificacaoPermitida;
         if (recordClassificationCorrectionBtn) recordClassificationCorrectionBtn.disabled = !classificacaoPermitida;
@@ -14269,6 +14298,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         }
         const secao = String(opcoes?.secao || '');
         const configSecao = RECORD_CORRECTION_SECTION_CONFIG_[secao] || null;
+        recordCorrectionModal.dataset.correctionSection = secao;
         renderizarCamposCorrecao_(recordCorrectionRegistroAtual, { secao });
         const titulo = document.getElementById('recordCorrectionTitle');
         const intro = document.getElementById('recordCorrectionIntro');
@@ -14450,6 +14480,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           }
         }
 
+        if (alteracoes.some(a=>a.id==='demanda' && !String(a.novo || '').trim())) return { mensagem:'Informe a demanda da vistoria.', campoId:'demanda' };
         const statusIrregularidadesEl = recordCorrectionFields?.querySelector('[data-correction-id="irregularidadesFiscalizacaoStatus"]');
         const resumoIrregularidadesEl = recordCorrectionFields?.querySelector('[data-correction-id="irregularidadesFiscalizacao"]');
         if (statusIrregularidadesEl && resumoIrregularidadesEl) {
@@ -14545,6 +14576,14 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         return { confirmada:false, registro:ultimoRegistro };
       }
 
+      function avisoResultadoCorrecao1128_(alteracoes) {
+        const r=recordCorrectionRegistroAtual;
+        if (!r || registroEhEventoDeclaratorio_(r) || registroEhLiberacao_(r) || registroEhAcessoria_(r) || registroEhPetCorrecao_(r) || !alteracoes.some(a=>['situacaoLicenciamento','irregularidadesFiscalizacao','irregularidadesFiscalizacaoStatus','tipoLicenciamentoFiscalizacao','clcbIrregularidadeDocumental'].includes(a.id))) return '';
+        const v=(id,rotulo)=>alteracoes.find(a=>a.id===id)?.novo ?? valorCampoFicha_(r,rotulo);
+        const resultado=resultadoFiscalizacao1128_(v('situacaoLicenciamento','Situação do licenciamento'),v('irregularidadesFiscalizacaoStatus','Condição constatada na fiscalização'),v('irregularidadesFiscalizacao','Irregularidades constatadas'),v('tipoLicenciamentoFiscalizacao','Tipo do licenciamento'),v('clcbIrregularidadeDocumental','Irregularidade documental no CLCB'));
+        const atual=String(r.situacaoAtual || valorCampoFicha_(r,'Sanção') || '');
+        return resultado && normalize(atual)!==normalize(resultado) ? `\n\nResultado sugerido pelas informações corrigidas: ${resultado}. Após salvar, confira o INFOSCIP e use Corrigir resultado, se cabível. Nenhuma sanção oficial será cancelada por esta edição.` : '';
+      }
       function mensagemSucessoCorrecao_(alteracoes) {
         if (alteracoes.length === 1) {
           const item = alteracoes[0];
@@ -14559,7 +14598,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         limparCachesConsulta_();
         const novaChave = String(resposta?.chave || chaveAnterior);
         const novaLinha = Number(resposta?.linha || resposta?.linhaAtual || linhaHint || 0);
-        const mensagem = mensagemSucessoCorrecao_(alteracoes);
+        const mensagem = mensagemSucessoCorrecao_(alteracoes) + avisoResultadoCorrecao1128_(alteracoes) + (resposta?.aviso ? ' ' + resposta.aviso : '');
         appStatus.textContent = mensagem;
         mostrarFeedbackPremium_(mensagem, 'success');
         await abrirDetalheRegistro_(novaChave, novaLinha);
@@ -14616,7 +14655,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           // IO: o diálogo de confirmação fica acima da tela de edição. O botão já respondeu
           // visualmente antes desta etapa, evitando a impressão de travamento.
           const confirmar = await confirmarGpv_(
-            resumoAlteracoesCorrecao_(alteracoes, motivo),
+            resumoAlteracoesCorrecao_(alteracoes, motivo) + avisoResultadoCorrecao1128_(alteracoes),
             'Confirmar correção da vistoria',
             { rotuloConfirmar: 'Salvar correção', rotuloCancelar: 'Voltar e revisar' }
           );
@@ -16684,7 +16723,15 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         atualizarOpcoesDemandaPorFluxo_();
         atualizarOpcoesSancaoPorFluxo_();
         fillDatalist('dlNatureza', op.natureza);
-        fillSelect('categoriaMeta', (op.categoriaMeta || []).filter(Boolean), 'Nenhuma / não se aplica');
+        const categorias1128 = (op.categoriaMeta || []).filter(Boolean);
+        const combinaveis1128 = ['Brigada','CLCB','Renovação AVCB'].filter(v => categorias1128.some(c => normalize(c) === normalize(v)));
+        for (let mask=1; mask < (1 << combinaveis1128.length); mask++) {
+          const partes = combinaveis1128.filter((v,i) => mask & (1 << i));
+          if (partes.length > 1) categorias1128.push(partes.join(' | '));
+        }
+        const atualMeta1128 = String(categoriaMetaSelect?.value || '').trim();
+        if (atualMeta1128.includes('|') && atualMeta1128.split(/\s*\|\s*/).every(v=>combinaveis1128.some(m=>normalize(m)===normalize(v))) && !categorias1128.includes(atualMeta1128)) categorias1128.push(atualMeta1128);
+        fillSelect('categoriaMeta', categorias1128, 'Nenhuma / não se aplica');
         atualizarVerificacaoMetasFiscalizacao_();
         ocupacoesExistentes = Array.from(new Set(
           (op.ocupacao || [])
@@ -19300,7 +19347,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const pet = ehPet_();
         const eventoTemporario = eventoDeclaratorio || pet;
         const acessoria = ehVistoriaAcessoria_();
-        let sancaoPretendida = value('sancao');
+        let sancaoPretendida = resultadoFormulario1128_() || value('sancao');
         // V23.9.75 — defesa adicional para rascunhos/estados antigos do navegador:
         // no fluxo de Liberação, resultados próprios da Fiscalização nunca podem ser enviados.
         if (ehFluxoLiberacao_()) {
@@ -19714,6 +19761,12 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
               first = first || clcbSeraAnuladoInfoscipSelect;
             }
           }
+        }
+        if (ehFluxoFiscalizacao_() && !ehVistoriaAcessoria_() && !ehEventoDeclaratorio_() && !ehPet_() && !['possui','nao_possui','vencido','dispensado'].includes(value('licenciamento'))) {
+          return mostrarPendenciaValidacaoGuiada_(licenciamentoSelect, 'Informe a situação do licenciamento.', 1, showMessage);
+        }
+        if (ehFluxoFiscalizacao_() && !ehVistoriaAcessoria_() && !ehEventoDeclaratorio_() && !ehPet_() && !statusIrregularidadesFiscalizacaoNormalizado_()) {
+          return mostrarPendenciaValidacaoGuiada_(irregularidadesFiscalizacaoStatus, 'Informe se foram constatadas irregularidades em campo.', 1, showMessage, irregularidadesFiscalizacaoSecao);
         }
         if (ehFluxoFiscalizacao_() && !ehVistoriaAcessoria_() && statusIrregularidadesFiscalizacaoNormalizado_() === 'sim' && tiposIrregularidadesFiscalizacaoSelecionados_().length === 0) {
           irregularidadesFiscalizacaoStatus?.classList.add('invalid');
@@ -20452,6 +20505,19 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         atualizarIrregularidadesFiscalizacaoUi_({ preservarSelecao: true });
       }
 
+      // V112.8: resultado da fiscalização comum; ausência de informação não é regularidade.
+      function resultadoFiscalizacao1128_(lic, condicao, resumo, tipo, doc) {
+        const n = normalize(lic), c = normalize(condicao);
+        if (['nao_possui','Não possui','vencido','AVCB/CLCB vencido'].some(v => n === normalize(v))) return 'Autuado';
+        if (String(resumo || '').trim()) return 'Autuado';
+        if (['possui','Possui AVCB ou CLCB'].some(v=>n===normalize(v)) && String(tipo || '').toUpperCase() === 'CLCB' && normalize(doc) !== normalize('nao')) return '';
+        if (['possui','Possui AVCB ou CLCB','dispensado','Dispensado de licenciamento'].some(v => n === normalize(v)) && ['nenhuma','Nenhuma irregularidade constatada'].some(v => c === normalize(v))) return 'Regularizado';
+        return '';
+      }
+      function resultadoFormulario1128_() {
+        if (!ehFluxoFiscalizacao_() || ehVistoriaAcessoria_() || ehEventoDeclaratorio_() || ehPet_()) return '';
+        return resultadoFiscalizacao1128_(value('licenciamento'), statusIrregularidadesFiscalizacaoNormalizado_(), serializarIrregularidadesFiscalizacao_(), value('tipoLicenciamentoFiscalizacao'), value('clcbIrregularidadeDocumental'));
+      }
       function syncLicenciamento() {
         const situacao = value('licenciamento');
         const naoPossui = situacao === 'nao_possui';
@@ -20483,18 +20549,19 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           sancaoAntesDoAutomatico = '';
           if (sancaoAutomaticaHint) sancaoAutomaticaHint.hidden = true;
           sincronizarVistoriaAcessoria_();
-        } else if (naoPossui || vencido) {
+        } else if (naoPossui || vencido || resultadoFormulario1128_()) {
+          const resultado = naoPossui || vencido ? 'Autuado' : resultadoFormulario1128_();
           if (!sancaoDefinidaAutomaticamente) sancaoAntesDoAutomatico = value('sancao');
           sancaoDefinidaAutomaticamente = true;
           if (sancaoSelect) {
-            sancaoSelect.value = 'Autuado';
+            sancaoSelect.value = resultado;
             sancaoSelect.disabled = true;
           }
           if (sancaoAutomaticaHint) {
             sancaoAutomaticaHint.hidden = false;
             sancaoAutomaticaHint.textContent = vencido
               ? 'Autuado definido automaticamente porque foi informado que o AVCB/CLCB está vencido.'
-              : 'Autuado definido automaticamente porque foi informado que o local não possui AVCB ou CLCB.';
+              : naoPossui ? 'Autuado definido automaticamente pela ausência de licenciamento exigível.' : resultado === 'Autuado' ? 'Autuado definido automaticamente pelas irregularidades constatadas.' : 'Regularizado definido automaticamente: licenciamento válido ou dispensado e nenhuma irregularidade constatada.';
           }
         } else {
           if (sancaoSelect) sancaoSelect.disabled = false;
@@ -25115,7 +25182,11 @@ Deseja usar o endereço cadastral do CNPJ?`,
         else if (p.cidade) { citySelect.value = 'Outro'; otherCity.value = p.cidade; }
         Object.entries(p).forEach(([key, val]) => {
           if (key === 'cidade' || key === 'ocupacao' || key === 'notificacoesLiberacao' || key === 'fotosGerais' || key === 'irregularidadesFiscalizacaoStatus' || key === 'irregularidadesFiscalizacao' || key === 'responsavelUsoMesmoProprietario' || key.startsWith('_app')) return;
-          const el = document.getElementById(key); if (el) el.value = val == null ? '' : val;
+          const el = document.getElementById(key);
+          if (el && key === 'categoriaMeta' && val && !Array.from(el.options).some(o => o.value === String(val))) {
+            el.add(new Option(String(val), String(val)));
+          }
+          if (el) el.value = val == null ? '' : val;
         });
         if (responsavelUsoMesmoProprietarioCheck) {
           responsavelUsoMesmoProprietarioCheck.checked = normalize(p.responsavelUsoMesmoProprietario || '') === normalize('sim');
@@ -33177,12 +33248,13 @@ Deseja usar o endereço cadastral do CNPJ?`,
       [responsavelUsoInput, responsavelUsoDocumentoInput, responsavelUsoTelefoneInput].forEach(el => el?.addEventListener('input', scheduleDraftSave));
       licenciamentoSelect?.addEventListener('change', () => { syncLicenciamento(); scheduleDraftSave(); });
       licenciamentoSelect?.addEventListener('input', () => { syncLicenciamento(); scheduleDraftSave(); });
-      tipoLicenciamentoFiscalizacaoSelect?.addEventListener('change', () => { sincronizarClcbFiscalizacao_(); scheduleDraftSave(); });
-      clcbIrregularidadeDocumentalSelect?.addEventListener('change', () => { sincronizarClcbFiscalizacao_(); scheduleDraftSave(); });
+      tipoLicenciamentoFiscalizacaoSelect?.addEventListener('change', () => { syncLicenciamento(); scheduleDraftSave(); });
+      clcbIrregularidadeDocumentalSelect?.addEventListener('change', () => { syncLicenciamento(); scheduleDraftSave(); });
       clcbMotivoIrregularidadeDocumentalInput?.addEventListener('input', scheduleDraftSave);
       clcbSeraAnuladoInfoscipSelect?.addEventListener('change', scheduleDraftSave);
       irregularidadesFiscalizacaoStatus?.addEventListener('change', () => {
         atualizarIrregularidadesFiscalizacaoUi_();
+        syncLicenciamento();
         scheduleDraftSave();
       });
       irregularidadesFiscalizacaoLista?.addEventListener('change', event => {
@@ -33190,7 +33262,9 @@ Deseja usar o endereço cadastral do CNPJ?`,
         if (!check) return;
         const tipo = String(check.value || '').trim();
         if (!check.checked) irregularidadesFiscalizacaoDetalhesMap_.delete(tipo);
-        renderizarDetalhesIrregularidadesFiscalizacao_();
+        if (!tiposIrregularidadesFiscalizacaoSelecionados_().length && irregularidadesFiscalizacaoStatus) irregularidadesFiscalizacaoStatus.value = 'nenhuma';
+        atualizarIrregularidadesFiscalizacaoUi_();
+        syncLicenciamento();
         if (brigadaIrregularidadeRelatoriosAviso) brigadaIrregularidadeRelatoriosAviso.hidden = !irregularidadeBrigadaFiscalizacaoSelecionada_();
         scheduleDraftSave();
       });
@@ -33795,6 +33869,17 @@ Deseja usar o endereço cadastral do CNPJ?`,
       recordQuickNewPetBtn?.addEventListener('click', () => { void iniciarNovaVistoriaDaFicha_({ pet: true }); });
       recordDetailBackdrop?.addEventListener('click', fecharDetalheRegistro_);
       recordCorrectionBtn?.addEventListener('click', () => abrirCorrecaoRegistro_());
+      document.getElementById('recordDemandCorrectionBtn1128')?.addEventListener('click', () => abrirCorrecaoRegistro_({secao:'demanda'}));
+      function atualizarDemandaCorrecao1128_(event) {
+        const root = event.target?.closest?.('[data-correction-demanda1128]');
+        if (!root) return;
+        const valores = String(root.querySelector('[data-correction-demanda-base1128]')?.value || '').split(/\s*\|\s*|\s*;\s*/).concat(Array.from(root.querySelectorAll('[data-correction-meta1128]:checked')).map(el=>el.value));
+        const unicos = []; valores.map(v=>v.trim()).filter(Boolean).forEach(v=>{if(!unicos.some(x=>normalize(x)===normalize(v))) unicos.push(v);});
+        const campo = root.querySelector('[data-correction-id="demanda"]');
+        if (campo) {campo.value=unicos.join(' | ');campo.dataset.correctionTouched='1';}
+      }
+      recordCorrectionFields?.addEventListener('change', atualizarDemandaCorrecao1128_);
+      recordCorrectionFields?.addEventListener('input', atualizarDemandaCorrecao1128_);
       recordClassificationCorrectionBtn?.addEventListener('click', () => { void corrigirClassificacaoVistoria_(); });
       recordIrregularitiesCorrectionBtn?.addEventListener('click', () => abrirCorrecaoRegistro_({ secao: 'irregularidades' }));
       recordResultCorrectionBtn?.addEventListener('click', abrirCorrecaoResultadoVistoria_);
@@ -33833,8 +33918,8 @@ Deseja usar o endereço cadastral do CNPJ?`,
           const detalhe = Array.from(root?.querySelectorAll('[data-correction-irregularidade-detalhe]') || []).find(el => String(el.dataset.correctionIrregularidadeDetalhe || '') === tipo);
           if (detalhe) detalhe.hidden = !checkIrregularidade.checked;
           const status = recordCorrectionFields.querySelector('[data-correction-id="irregularidadesFiscalizacaoStatus"]');
-          if (checkIrregularidade.checked && status) {
-            status.value = 'Irregularidades constatadas';
+          if (status) {
+            status.value = root?.querySelector('[data-correction-irregularidade]:checked') ? 'Irregularidades constatadas' : 'Nenhuma irregularidade constatada';
             status.dataset.correctionTouched = '1';
           }
           atualizarValorIrregularidadesFiscalizacaoCorrecao_(root);
@@ -34538,7 +34623,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         });
       }
 
-      // V23.9.112.7 — preferência GPS persistente por usuário/aparelho; somente em primeiro plano. Backend 112.5 preservado.
+      // V23.9.112.8 — preferência GPS persistente por usuário/aparelho; somente em primeiro plano. Backend 112.5 preservado.
       function gpv112State_() {
         return gpv112State_.s || (gpv112State_.s={user:'',enabled:false,blocked:false,watch:null,local:null,basePeriod:null,outside:false,returnAt:0,returnResult:null,busy:false,lastTry:0,lastSample:0,lastPoll:0,polling:false,version:0});
       }
