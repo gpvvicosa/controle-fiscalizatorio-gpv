@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.13';
+      const APP_VERSION = '23.9.112.14';
       const APP_VERSION_DATE = '02/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1935,7 +1935,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.13', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.14', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3054,7 +3054,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.13';
+      const APP_REVISION_UI_ = '23.9.112.14';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -6304,7 +6304,7 @@
 
       function sincronizarResponsavelUsoComProprietario_(salvar = false) {
         const mesmo = Boolean(responsavelUsoMesmoProprietarioCheck?.checked);
-        [responsavelUsoInput, responsavelUsoDocumentoInput, responsavelUsoTelefoneInput].forEach(el => {
+        [responsavelUsoInput, responsavelUsoDocumentoInput, document.getElementById('responsavelUsoNomeFantasia')].forEach(el => {
           if (!el) return;
           el.readOnly = mesmo;
           el.classList.toggle('is-derived', mesmo);
@@ -6312,7 +6312,8 @@
         if (mesmo) {
           if (responsavelUsoInput) responsavelUsoInput.value = value('proprietarioEdificacao');
           if (responsavelUsoDocumentoInput) responsavelUsoDocumentoInput.value = value('proprietarioDocumento');
-          if (responsavelUsoTelefoneInput) responsavelUsoTelefoneInput.value = value('proprietarioTelefone');
+          const fantasiaUso = document.getElementById('responsavelUsoNomeFantasia');
+          if (fantasiaUso) fantasiaUso.value = value('proprietarioNomeFantasia');
         }
         if (salvar) scheduleDraftSave();
       }
@@ -13076,7 +13077,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
             .concat(opcoes.map(v => `<option value="${escapeAttr(v)}"${normalize(v) === normalize(atualVisual) ? ' selected' : ''}>${escapeHtml(v)}</option>`))
             .join('');
         }
-        if (recordResultCorrectionReason) recordResultCorrectionReason.value = '';
+        if (recordResultCorrectionReason) { recordResultCorrectionReason.value = ''; if (recordResultCorrectionReason.closest('details')) recordResultCorrectionReason.closest('details').open = false; }
         if (recordResultCorrectionMessage) {
           recordResultCorrectionMessage.textContent = '';
           recordResultCorrectionMessage.className = 'record-status-update-message';
@@ -13115,14 +13116,6 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
             recordResultCorrectionMessage.textContent = 'O resultado selecionado já é o resultado atual.';
             recordResultCorrectionMessage.className = 'record-status-update-message error';
           }
-          return;
-        }
-        if (motivo.length < 5) {
-          if (recordResultCorrectionMessage) {
-            recordResultCorrectionMessage.textContent = 'Informe o motivo da correção com pelo menos 5 caracteres.';
-            recordResultCorrectionMessage.className = 'record-status-update-message error';
-          }
-          recordResultCorrectionReason?.focus();
           return;
         }
         if (!navigator.onLine) {
@@ -13341,10 +13334,14 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
           campo('ocupacao', 'local', 'Ocupação / Divisão', ['Ocupação', 'Ocupação / Divisão', 'Divisão'], { mostrar: !evento }),
           campo('proprietarioEdificacao', 'local', 'Proprietário da edificação', ['Proprietário da edificação'], { mostrar: !evento }),
           campo('proprietarioDocumento', 'local', 'CPF/CNPJ do proprietário', ['CPF/CNPJ do proprietário'], { mostrar: !evento, inputmode: 'numeric' }),
-          campo('proprietarioTelefone', 'local', 'Telefone do proprietário', ['Telefone do proprietário'], { mostrar: !evento, inputmode: 'tel' }),
+          campo('proprietarioNomeFantasia', 'local', 'Nome Fantasia do proprietário', ['Nome Fantasia do proprietário'], { mostrar: !evento }),
+          // campo legado ocultado: proprietarioTelefone
+          // campo('proprietarioTelefone', 'local', 'Telefone do proprietário', ['Telefone do proprietário'], { mostrar: !evento, inputmode: 'tel' }),
           campo('responsavelUso', 'local', 'Responsável pelo uso', ['Responsável pelo uso'], { mostrar: !evento }),
           campo('responsavelUsoDocumento', 'local', 'CPF/CNPJ do responsável pelo uso', ['CPF/CNPJ do responsável pelo uso'], { mostrar: !evento, inputmode: 'numeric' }),
-          campo('responsavelUsoTelefone', 'local', 'Telefone do responsável pelo uso', ['Telefone do responsável pelo uso'], { mostrar: !evento, inputmode: 'tel' }),
+          campo('responsavelUsoNomeFantasia', 'local', 'Nome Fantasia do responsável pelo uso', ['Nome Fantasia do responsável pelo uso'], { mostrar: !evento }),
+          // campo legado ocultado: responsavelUsoTelefone
+          // campo('responsavelUsoTelefone', 'local', 'Telefone do responsável pelo uso', ['Telefone do responsável pelo uso'], { mostrar: !evento, inputmode: 'tel' }),
 
           campo('responsavel', 'responsavel', evento ? 'Vínculo / função' : 'Responsável / vínculo', ['Responsável']),
           campo('nomeResponsavel', 'responsavel', 'Nome', ['Nome']),
@@ -13473,6 +13470,9 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         const id = `record-correction-${campo.id}`;
         const comum = `data-correction-id="${escapeAttr(campo.id)}" data-correction-label="${escapeAttr(campo.rotulo)}"`;
         const classe = `record-correction-field${campo.wide ? ' wide' : ''}`;
+        if (['documentoEstabelecimento','proprietarioDocumento','responsavelUsoDocumento','eventoOrganizadorDocumento'].includes(campo.id)) {
+          return `<div class="${classe}"><label for="${escapeAttr(id)}">${escapeHtml(campo.rotulo)}</label><div class="gpv11214-lookup"><input id="${escapeAttr(id)}" type="text" ${comum} inputmode="numeric" maxlength="18" value="${escapeAttr(valorAtual)}"><button type="button" data-gpv11214-cnpj="${escapeAttr(campo.id)}" data-gpv11214-correcao>Consultar CNPJ</button></div><small class="lookup-status" data-gpv11214-status="${escapeAttr(campo.id)}" role="status" aria-live="polite"></small></div>`;
+        }
         if (campo.id === 'ocupacao') {
           return `<div class="${classe}"><label for="${escapeAttr(id)}">${escapeHtml(campo.rotulo)}</label><input id="${escapeAttr(id)}" type="text" ${comum} value="${escapeAttr(valorAtual)}"><button type="button" class="btn btn-secondary" data-correction-ocupacao11212>Selecionar divisões</button><small>Especificação opcional; dados anteriores são preservados ao abrir o seletor.</small></div>`;
         }
@@ -13857,16 +13857,12 @@ Selecione a classificação correta. Nenhum dado será alterado antes da confirm
         }
 
         const motivo = await solicitarTextoGpv_(
-          'Informe o motivo da correção. Essa justificativa ficará registrada na auditoria.',
+          'Se desejar, informe um motivo. Você pode continuar sem preencher; a alteração ficará registrada na auditoria.',
           'Motivo da correção',
           { placeholder:'Ex.: Vistoria cadastrada como Fiscalização, mas realizada como Vistoria Acessória.', maxLength:500, rotuloConfirmar:'Continuar' }
         );
         if (motivo == null) return;
         const motivoLimpo = String(motivo).replace(/\s+/g,' ').trim();
-        if (motivoLimpo.length < 5) {
-          await avisarGpv_('Informe um motivo com pelo menos 5 caracteres.', 'Motivo obrigatório', { tom:'warning' });
-          return;
-        }
 
         const rotuloNovo = escolha === 'acessoria' ? 'Vistoria Acessória' : (escolha === 'liberacao' ? 'Vistoria de Liberação' : 'Vistoria de Fiscalização');
         const confirmou = await confirmarGpv_(
@@ -13939,6 +13935,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         recordCorrectionPendingOperation_ = null;
         if (recordCorrectionReason) {
           recordCorrectionReason.value = '';
+          if (recordCorrectionReason.closest('details')) recordCorrectionReason.closest('details').open = false;
           recordCorrectionReason.placeholder = configSecao
             ? (secao === 'irregularidades'
                 ? 'Ex.: Inclusão posterior de irregularidade efetivamente constatada durante a fiscalização.'
@@ -14073,6 +14070,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           if (item.id === 'cpfResponsavel' && valor && digits(valor).length !== 11) {
             return { mensagem:'O CPF do responsável deve conter 11 dígitos.', campoId:item.id };
           }
+          if (['proprietarioDocumento','responsavelUsoDocumento'].includes(item.id) && valor && ![11,14].includes(digits(valor).length)) {
+            return { mensagem:'Informe CPF com 11 ou CNPJ com 14 dígitos, ou deixe em branco.', campoId:item.id };
+          }
           if (item.id === 'eventoOrganizadorDocumento' && valor && ![11,14].includes(digits(valor).length)) {
             return { mensagem:'O CPF/CNPJ do organizador deve conter 11 ou 14 dígitos.', campoId:item.id };
           }
@@ -14152,7 +14152,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           return `• ${item.rotulo}: ${anterior} → ${novo}`;
         });
         if (alteracoes.length > max) linhas.push(`• + ${alteracoes.length - max} outra(s) alteração(ões)`);
-        linhas.push('', `Motivo: ${motivo}`);
+        linhas.push('', `Motivo: ${motivo || "Não informado"}`);
         return linhas.join('\n');
       }
 
@@ -14256,10 +14256,6 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         let iniciouGravacao = false;
         try {
           const motivo = String(recordCorrectionReason?.value || '').replace(/\s+/g, ' ').trim();
-          if (motivo.length < 5) {
-            mostrarMensagemCorrecao_('Informe o motivo da correção com pelo menos 5 caracteres.', 'error', 'recordCorrectionReason');
-            return;
-          }
 
           const erroContextual = validarEstadoContextualCorrecao_();
           if (erroContextual) {
@@ -14900,10 +14896,10 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           ['Ocupação / Divisão', valorCampoFicha_(registro, 'Ocupação', 'Ocupação / Divisão', 'Divisão')],
           ['Proprietário da edificação', valorCampoFicha_(registro, 'Proprietário da edificação')],
           ['CPF/CNPJ do proprietário', valorCampoFicha_(registro, 'CPF/CNPJ do proprietário')],
-          ['Telefone do proprietário', valorCampoFicha_(registro, 'Telefone do proprietário')],
+          ['Nome Fantasia do proprietário', valorCampoFicha_(registro, 'Nome Fantasia do proprietário')],
           ['Responsável pelo uso', valorCampoFicha_(registro, 'Responsável pelo uso')],
           ['CPF/CNPJ do responsável pelo uso', valorCampoFicha_(registro, 'CPF/CNPJ do responsável pelo uso')],
-          ['Telefone do responsável pelo uso', valorCampoFicha_(registro, 'Telefone do responsável pelo uso')]
+          ['Nome Fantasia do responsável pelo uso', valorCampoFicha_(registro, 'Nome Fantasia do responsável pelo uso')]
         ];
         const localizacaoBruta = String(registro?.localizacao?.coordenadas || '').trim();
         const coordenadasFicha = extrairCoordenadasMapa_(
@@ -15014,8 +15010,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
                    <option value="III" ${riscoAutomaticoFicha || riscoCampoAtualFicha === 'III' ? 'selected' : ''}>Nível III</option>
                  </select>
                  ${riscoAutomaticoFicha ? '<small>Área superior a 930 m²: o Nível III é obrigatório.</small>' : ''}
-                 <label for="gpvLtMotivoRisco">Motivo da alteração</label>
-                 <textarea id="gpvLtMotivoRisco" data-gpv-lt-risk-reason rows="2" minlength="5" maxlength="500" required placeholder="Descreva brevemente a conferência realizada"></textarea>
+                 <label for="gpvLtMotivoRisco">Motivo da alteração (opcional)</label>
+                 <textarea id="gpvLtMotivoRisco" data-gpv-lt-risk-reason rows="2" maxlength="500" placeholder="Descreva brevemente a conferência realizada"></textarea>
                  <p data-gpv-lt-risk-message aria-live="polite"></p>
                  <div class="gpv-lt-risk-actions"><button type="submit">Salvar classificação</button><button type="button" data-gpv-lt-risk-cancel>Cancelar</button></div>
                </form>` : ''}
@@ -19007,10 +19003,12 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           ocupacao: eventoDeclaratorio ? '' : ocupacaoTextoFinal(),
           proprietarioEdificacao: eventoTemporario ? '' : padronizarTextoCadastroCliente_(value('proprietarioEdificacao')),
           proprietarioDocumento: eventoTemporario ? '' : value('proprietarioDocumento'),
+          proprietarioNomeFantasia: eventoTemporario ? '' : value('proprietarioNomeFantasia'),
           proprietarioTelefone: eventoTemporario ? '' : value('proprietarioTelefone'),
           responsavelUsoMesmoProprietario: eventoTemporario ? 'nao' : (responsavelUsoMesmoProprietarioCheck?.checked ? 'sim' : 'nao'),
           responsavelUso: eventoTemporario ? '' : padronizarTextoCadastroCliente_(value('responsavelUso')),
           responsavelUsoDocumento: eventoTemporario ? '' : value('responsavelUsoDocumento'),
+          responsavelUsoNomeFantasia: eventoTemporario ? '' : value('responsavelUsoNomeFantasia'),
           responsavelUsoTelefone: eventoTemporario ? '' : value('responsavelUsoTelefone'),
           responsavel: value('responsavel'),
           nomeResponsavel: padronizarTextoCadastroCliente_(value('nomeResponsavel')),
@@ -21987,6 +21985,54 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         };
       }
 
+      const GPV11214_VINCULOS_ = Object.freeze({
+        proprietarioDocumento: ['proprietarioEdificacao','proprietarioNomeFantasia'],
+        responsavelUsoDocumento: ['responsavelUso','responsavelUsoNomeFantasia'],
+        documentoEstabelecimento: ['razaoSocial','nomeFantasia'],
+        eventoOrganizadorDocumento: ['eventoOrganizador','']
+      });
+      async function consultarCnpjVinculo11214_(btn) {
+        const id = btn.dataset.gpv11214Cnpj;
+        const correcao = btn.hasAttribute('data-gpv11214-correcao');
+        const campos = GPV11214_VINCULOS_[id];
+        if (!campos) return;
+        const scope = correcao ? recordCorrectionFields : document;
+        const get = key => key ? (correcao ? scope.querySelector(`[data-correction-id="${key}"]`) : document.getElementById(key)) : null;
+        const doc = get(id), nome = get(campos[0]), fantasia = get(campos[1]);
+        const status = scope.querySelector(`[data-gpv11214-status="${id}"]`);
+        if (!doc || !nome || !status) return;
+        const informar = msg => { status.textContent = msg; };
+        const cnpj = digits(doc.value);
+        if (doc.readOnly) { informar('Desmarque a opção de mesmo proprietário para consultar outro CNPJ.'); return; }
+        if (cnpj.length !== 14) { informar('Informe um CNPJ com 14 dígitos. Para CPF, preencha o nome manualmente.'); return; }
+        if (!navigator.onLine) { informar('Sem internet. Preencha os nomes manualmente.'); return; }
+        const antes = [nome.value, fantasia?.value];
+        const registro = correcao ? recordCorrectionRegistroAtual : null;
+        const draft = correcao ? null : doc.closest('form');
+        const idRascunho = correcao ? '' : currentRecordId;
+        const vigente = () => btn.isConnected && doc.isConnected && get(id) === doc && !doc.readOnly && digits(doc.value) === cnpj && (!correcao || (!recordCorrectionModal.hidden && registro === recordCorrectionRegistroAtual)) && (correcao || (currentRecordId === idRascunho && (!draft || draft.isConnected)));
+        btn.disabled = true; informar('Consultando CNPJ...');
+        try {
+          const dados = normalizarRespostaCnpjCliente_(await apiRequest('cnpj', {cnpj}, 30000));
+          if (!vigente()) return;
+          if (!dados.razaoSocial && !dados.nomeFantasia) { informar('Consulta sem identificação empresarial. Preencha manualmente.'); return; }
+          if (nome.value !== antes[0] || fantasia?.value !== antes[1]) { informar('Os nomes foram alterados durante a consulta. Consulte novamente se desejar.'); return; }
+          const valores = [[nome,dados.razaoSocial],[fantasia,dados.nomeFantasia]].filter(([el,v])=>el && v);
+          if (valores.some(([el,v])=>el.value.trim() && normalize(el.value)!==normalize(v))) {
+            if (!await confirmarGpv_('Substituir os nomes já preenchidos pelos nomes retornados para este CNPJ? Os demais dados serão mantidos.','Confirmar dados do CNPJ',{rotuloConfirmar:'Usar nomes',rotuloCancelar:'Manter atuais'})) { informar('Nomes atuais mantidos.'); return; }
+          }
+          if (!vigente() || nome.value !== antes[0] || fantasia?.value !== antes[1]) return;
+          for (const [el,v] of valores) { el.value = String(v).slice(0,260); el.dispatchEvent(new Event('input',{bubbles:true})); el.dispatchEvent(new Event('change',{bubbles:true})); }
+          informar('Consulta concluída. Confira os nomes; nenhum endereço ou telefone foi alterado.' + (fantasia && !dados.nomeFantasia ? ' Nome Fantasia não retornado pela fonte.' : ''));
+        } catch (erro) { if (vigente()) informar('Não foi possível consultar o CNPJ. Preencha manualmente.'); }
+        finally { if (btn.isConnected) btn.disabled = false; }
+      }
+      document.addEventListener('click', event => {
+        const btn = event.target.closest?.('[data-gpv11214-cnpj]');
+        if (!btn) return;
+        event.preventDefault(); void consultarCnpjVinculo11214_(btn);
+      });
+
       async function completarEnderecoCnpjPorCep_(result) {
         const base = { ...(result || {}) };
         const cep = normalizarCepCliente_(base.cep || '');
@@ -24746,6 +24792,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         const cityOptions = Array.from(citySelect.options).map(o => o.value);
         if (cityOptions.includes(p.cidade)) citySelect.value = p.cidade;
         else if (p.cidade) { citySelect.value = 'Outro'; otherCity.value = p.cidade; }
+        for (const id of ['proprietarioTelefone','responsavelUsoTelefone','proprietarioNomeFantasia','responsavelUsoNomeFantasia']) { const el=document.getElementById(id); if(el) el.value=''; }
         Object.entries(p).forEach(([key, val]) => {
           if (key === 'cidade' || key === 'ocupacao' || key === 'notificacoesLiberacao' || key === 'fotosGerais' || key === 'irregularidadesFiscalizacaoStatus' || key === 'irregularidadesFiscalizacao' || key === 'responsavelUsoMesmoProprietario' || key.startsWith('_app')) return;
           const el = document.getElementById(key);
@@ -24908,6 +24955,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         dduEmUsoNumero = '';
         processoAcessoriaVinculado = null;
         form.reset();
+        for (const id of ['proprietarioTelefone','responsavelUsoTelefone','proprietarioNomeFantasia','responsavelUsoNomeFantasia']) { const el=document.getElementById(id); if(el) el.value=''; }
         if (nivelRiscoManualSelect) {
           nivelRiscoManualSelect.disabled = false;
           nivelRiscoManualSelect.value = '';
@@ -32573,7 +32621,6 @@ Deseja usar o endereço cadastral do CNPJ?`,
           if (mensagem) mensagem.textContent = 'Selecione um nível válido. Acima de 930 m², somente o Nível III é permitido.';
           return;
         }
-        if (motivo.length < 5) { if (mensagem) mensagem.textContent = 'Informe um motivo com pelo menos 5 caracteres.'; return; }
         if (!navigator.onLine) { if (mensagem) mensagem.textContent = 'A alteração exige conexão com a internet.'; return; }
         const confirmou = await confirmarGpv_(`Classificação selecionada: Nível ${nivelRisco}\nMotivo: ${motivo}`, 'Confirmar classificação de risco',
           { rotuloConfirmar:'Salvar classificação', rotuloCancelar:'Revisar' });
@@ -32808,10 +32855,10 @@ Deseja usar o endereço cadastral do CNPJ?`,
         }
       });
       responsavelUsoMesmoProprietarioCheck?.addEventListener('change', () => sincronizarResponsavelUsoComProprietario_(true));
-      [proprietarioEdificacaoInput, proprietarioDocumentoInput, proprietarioTelefoneInput].forEach(el => {
+      [proprietarioEdificacaoInput, proprietarioDocumentoInput, document.getElementById('proprietarioNomeFantasia')].forEach(el => {
         el?.addEventListener('input', () => { if (responsavelUsoMesmoProprietarioCheck?.checked) sincronizarResponsavelUsoComProprietario_(false); scheduleDraftSave(); });
       });
-      [responsavelUsoInput, responsavelUsoDocumentoInput, responsavelUsoTelefoneInput].forEach(el => el?.addEventListener('input', scheduleDraftSave));
+      [responsavelUsoInput, responsavelUsoDocumentoInput, document.getElementById('responsavelUsoNomeFantasia')].forEach(el => el?.addEventListener('input', scheduleDraftSave));
       licenciamentoSelect?.addEventListener('change', () => { syncLicenciamento(); scheduleDraftSave(); });
       licenciamentoSelect?.addEventListener('input', () => { syncLicenciamento(); scheduleDraftSave(); });
       tipoLicenciamentoFiscalizacaoSelect?.addEventListener('change', () => { syncLicenciamento(); scheduleDraftSave(); });
