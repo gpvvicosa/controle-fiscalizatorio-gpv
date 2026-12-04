@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.12';
+      const APP_VERSION = '23.9.112.13';
       const APP_VERSION_DATE = '02/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1935,7 +1935,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.12', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.13', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3054,7 +3054,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.12';
+      const APP_REVISION_UI_ = '23.9.112.13';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';

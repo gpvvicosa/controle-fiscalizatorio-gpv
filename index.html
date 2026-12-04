@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="App do Vistoriador">
   <meta name="description" content="App do Vistoriador — aplicativo de apoio a vistoria, com suporte offline.">
   <meta name="application-name" content="App do Vistoriador">
-  <meta name="gpv-release" content="23.9.112.12">
+  <meta name="gpv-release" content="23.9.112.13">
 
   <!-- Miniatura ao compartilhar em WhatsApp, Facebook, LinkedIn e similares -->
   <meta property="og:type" content="website">
@@ -3023,6 +3023,78 @@
 <style>
 .gpv112-gps-indicator{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;font-size:10px;line-height:1.2;font-weight:700;color:#f6e4d0;white-space:nowrap;border:1px solid currentColor;border-radius:999px;padding:4px 6px}.gpv112-gps-indicator[hidden]{display:none!important}.gpv112-gps-indicator[data-active="true"]{color:#a7f3c1}.gpv112-gps-indicator:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}#gpv112Form{grid-column:1/-1}#gpv112Dashboard{padding:10px 14px}#gpv112Dashboard .gpv112-entry{padding:6px 0}@media(max-width:420px){.gpv112-gps-indicator{font-size:9px;padding:3px 4px}}
 </style>
+<style id="gpv11213-refino-cadastro">
+/* V23.9.112.13 — contraste e hierarquia visual do cadastro e do seletor de ocupações. */
+#prepareInspectionModal .prepare-modal-card{background:#fff;color:#172638;border:1px solid #c5cdd7;box-shadow:0 18px 60px #10182740}
+#prepareInspectionModal .review-head{background:#fff;border-bottom:2px solid #d7a06d!important;padding:20px 22px 16px;gap:12px}
+#prepareInspectionModal .review-head h2,#ocupacaoSelectorModal .review-header h2{color:#172638!important;font-size:clamp(20px,3vw,25px);font-weight:800;line-height:1.25;margin:0 0 5px}
+#prepareInspectionModal .review-head p,#ocupacaoSelectorModal .review-subtitle{color:#405165!important;font-size:13px;line-height:1.5;opacity:1;margin:0}
+#prepareInspectionModal .review-body{background:#f5f7fa;padding:18px 22px;min-width:0}
+#prepareInspectionModal .prepare-grid{gap:16px 14px}
+#prepareInspectionModal .field{min-width:0}
+#prepareInspectionModal .field>label{color:#24354a!important;font-size:13px;font-weight:750;line-height:1.4;margin-bottom:6px}
+#prepareInspectionModal .hint{color:#405165!important;font-size:12px;line-height:1.5;opacity:1}
+#prepareInspectionModal .field :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea){box-sizing:border-box;max-width:100%;min-width:0;background:#fff;color:#172638;border:1px solid #8996a6;border-radius:10px;min-height:44px;font-size:14px}
+#prepareInspectionModal .field :is(input,textarea)::placeholder,#ocupacaoSelectorModal input::placeholder{color:#536376;opacity:1}
+#prepareInspectionModal .field :is(input,select,textarea):focus-visible,#prepareInspectionModal button:focus-visible,#ocupacaoSelectorModal :is(input,button):focus-visible{outline:3px solid #b75b16!important;outline-offset:2px!important}
+#prepareInspectionModal .prepare-project-card{background:#fff;border:1px solid #a4b0bf;border-radius:14px;padding:16px;box-shadow:0 2px 8px #1726380a;min-width:0}
+#prepareInspectionModal .prepare-project-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 0 13px;margin:0 0 15px;border-bottom:1px solid #cbd4df}
+#prepareInspectionModal .prepare-project-head>div{flex:1 1 220px;min-width:0}
+#prepareInspectionModal .prepare-project-head>div>strong{display:block;color:#172638;font-size:16px;font-weight:800;line-height:1.35;margin-bottom:5px}
+#prepareInspectionModal .prepare-project-head>div>span{display:block;color:#405165;font-size:12px;line-height:1.5;opacity:1}
+#prepareInspectionModal .prepare-project-badge{background:#eaf1f8;color:#274967;border:1px solid #bacbdc;border-radius:999px;padding:4px 8px;font-size:10px;line-height:1.3;font-weight:800;white-space:nowrap}
+#prepareInspectionModal .prepare-project-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px}
+#prepareInspectionModal .prepare-occupancy-field{grid-column:1/-1}
+#prepareInspectionModal #prepareOcupacaoToggle,#ocupacaoToggle{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:12px 14px!important;text-align:left;background:#fff!important;color:#172638!important;border:2px solid #8b9cad!important;border-radius:12px;box-shadow:0 2px 5px #1726380b;white-space:normal}
+#prepareInspectionModal #prepareOcupacaoToggle:hover,#ocupacaoToggle:hover{background:#fff8ef!important;border-color:#b75b16!important}
+#prepareInspectionModal #prepareOcupacaoToggle.invalid,#ocupacaoToggle.invalid{border-color:#b91c1c!important}
+#prepareInspectionModal #prepareOcupacaoToggle .occupancy-select-trigger-copy,#ocupacaoToggle .occupancy-select-trigger-copy{min-width:0;gap:5px;overflow-wrap:anywhere}
+#prepareInspectionModal #prepareOcupacaoToggle strong,#ocupacaoToggle strong{font-size:16px;color:#172638!important;font-weight:800;line-height:1.3}
+#prepareInspectionModal #prepareOcupacaoToggle small,#ocupacaoToggle small{font-size:13px;color:#405165!important;opacity:1;line-height:1.35}
+#prepareInspectionModal #prepareOcupacaoToggle .occupancy-select-trigger-arrow,#ocupacaoToggle .occupancy-select-trigger-arrow{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;border-radius:9px;background:#fff0df;color:#873c09!important;font-size:26px;font-weight:800;line-height:1}
+#prepareInspectionModal .occupancy-selected-title{font-size:12px;color:#24354a;font-weight:750}
+#prepareInspectionModal .occupancy-chip{border:1px solid #9fb0c0;background:#f1f6fa;color:#172638;border-radius:10px;padding:10px;overflow-wrap:anywhere}
+#prepareInspectionModal .occupancy-chip-main{min-width:0}
+#prepareInspectionModal .occupancy-chip-main :is(span,small){color:#405165;opacity:1}
+#prepareInspectionModal .prepare-measures-picker{margin-top:14px;min-width:0}
+#prepareInspectionModal .prepare-measures-button{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f5f8fb;color:#172638;border:1px solid #8996a6;border-radius:10px;padding:12px;text-align:left;white-space:normal}
+#prepareInspectionModal .prepare-measures-button>span{min-width:0;font-size:14px;line-height:1.4;font-weight:750}
+#prepareInspectionModal .prepare-measures-button>strong{color:#274967;background:#e6eef6;border-radius:8px;padding:5px 8px;font-size:12px;flex-shrink:0}
+#prepareInspectionModal .prepare-measures-summary{color:#405165;font-size:12px;line-height:1.5}
+#prepareInspectionModal .prepare-measures-grid label{color:#24354a;font-size:13px;line-height:1.4}
+#prepareInspectionModal .review-actions,#ocupacaoSelectorModal .occupancy-selector-actions{background:#fff;border-top:1px solid #b8c3d0;gap:10px;padding:13px 22px}
+#prepareInspectionModal .review-actions .btn,#ocupacaoSelectorModal .occupancy-selector-actions .btn{min-height:44px;font-size:13px;font-weight:750;white-space:normal;border-radius:10px}
+#prepareInspectionCancelBtn,#ocupacaoSelectorCancelBtn,#ocupacaoSelectorClearBtn{color:#24354a!important;background:#fff!important;border:1px solid #8996a6!important;box-shadow:none!important}
+#prepareInspectionSaveBtn:not(:disabled){color:#fff!important;background:#a7191f!important;border:1px solid #841419!important}
+#ocupacaoSelectorModal .occupancy-selector-card{background:#fff;color:#172638}
+#ocupacaoSelectorModal .review-header{border-bottom:2px solid #d7a06d;padding:18px}
+#ocupacaoSelectorModal .occupancy-selector-body{background:#f5f7fa;gap:12px;min-width:0}
+#ocupacaoSelectorModal #ocupacaoSearch{box-sizing:border-box;background:#fff;color:#172638;border:1px solid #8996a6;border-radius:10px;font-size:14px;padding:11px 13px}
+#ocupacaoSelectorModal .occupancy-selector-status{font-size:13px;color:#24354a;font-weight:750}
+#ocupacaoSelectorModal .occupancy-selector-list{border:1px solid #a4b0bf;padding:9px;border-radius:12px}
+#ocupacaoSelectorModal .occupancy-selector-group{color:#7b350a;background:#fff1e4;border-radius:7px;padding:8px 10px;margin:9px 0 5px;font-size:12px;line-height:1.4}
+#ocupacaoSelectorModal .occupancy-division11212{margin:5px 0;padding:12px 10px;gap:12px;border:1px solid #c3cdd8;background:#fff;min-width:0}
+#ocupacaoSelectorModal .occupancy-division11212:hover,#ocupacaoSelectorModal .occupancy-division11212:focus-within{background:#f6f8fb;border-color:#8996a6}
+#ocupacaoSelectorModal .occupancy-division11212.is-checked{background:#ecf7ef;border-color:#49865b}
+#ocupacaoSelectorModal .occupancy-division11212 input[type=checkbox]{width:21px;height:21px;accent-color:#17663b}
+#ocupacaoSelectorModal .occupancy-division11212 label{min-height:24px;line-height:1.5;overflow-wrap:anywhere}
+#ocupacaoSelectorModal .occupancy-division11212 label strong{font-size:15px;color:#172638;font-weight:750}
+#ocupacaoSelectorModal .occupancy-detail11212{margin-top:8px;min-width:0}
+#ocupacaoSelectorModal .occupancy-detail11212[hidden]{display:none!important}
+#ocupacaoSelectorModal .occupancy-detail11212 small{font-size:12px;font-weight:700;color:#405165}
+#ocupacaoSelectorModal .occupancy-detail11212 input{border-color:#8996a6;font-size:14px;min-height:44px}
+#ocupacaoSelectorApplyBtn:not(:disabled){color:#fff!important;background:#17663b!important;border:1px solid #12532f!important}
+@media(max-width:560px){
+ #prepareInspectionModal .review-head,#prepareInspectionModal .review-body{padding:14px}
+ #prepareInspectionModal .prepare-project-card{padding:12px}
+ #prepareInspectionModal .prepare-project-head{gap:8px}
+ #prepareInspectionModal .prepare-project-grid{grid-template-columns:minmax(0,1fr)}
+ #prepareInspectionModal .review-actions,#ocupacaoSelectorModal .occupancy-selector-actions{padding:12px;flex-wrap:wrap}
+ #prepareInspectionModal .review-actions .btn{flex:1 1 120px}
+ #ocupacaoSelectorModal .occupancy-selector-actions .btn{flex:1 1 120px}
+ #prepareInspectionModal .field :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea),#ocupacaoSelectorModal .occupancy-detail11212 input,#ocupacaoSelectorModal #ocupacaoSearch{font-size:16px}
+}
+</style>
 </head>
 <body>
 <div id="appStatus" hidden aria-live="polite"></div>
@@ -3196,7 +3268,7 @@
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5l3-3M8.2 15.8l-1.3 1.3a3.5 3.5 0 0 1-5-5l3.2-3.2a3.5 3.5 0 0 1 5 0M15.8 8.2l1.3-1.3a3.5 3.5 0 1 1 5 5l-3.2 3.2a3.5 3.5 0 0 1-5 0"/></svg>
       <span><strong>CBMMG — Acessos úteis</strong><small>Sistemas e portais institucionais</small></span>
     </button>
-    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.112.12" target="_blank" rel="noopener noreferrer" role="menuitem">
+    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.112.13" target="_blank" rel="noopener noreferrer" role="menuitem">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H9l-4 3zM9 9h6M9 13h4"/></svg>
       <span><strong>Central de Dúvidas</strong><small>Normas, manuais e orientações do aplicativo</small></span>
     </a>
@@ -3688,7 +3760,7 @@
         </section>
 
         <p><strong>Horários da ocorrência (GPV):</strong> ative uma única vez em Mais → Configurações de localização. A preferência é preservada neste aparelho por usuário e o GPS retoma ao abrir o app com sessão ativa, desde que autorizado. Confirme a chegada sugerida, se houver. Os horários complementares são opcionais: sem identificação GPS, o registro da vistoria mantém sua data e hora normal, sem exigir preenchimento manual. Esse carimbo não representa necessariamente a chegada ou o encerramento. O GPS só acompanha a permanência com o app visível. Salvar a vistoria não encerra a ocorrência. Após dois minutos de permanência reconhecida no Pelotão, ou ao iniciar outra vistoria, o horário é sugerido e deve ser confirmado. Confirme o término no Painel quando houver ocorrência em aberto, inclusive quando offline (sincroniza após a vistoria), ou corrija online na Ficha nas abas Local, Processo e Localização. Divergências exigem conferência e revisão atual do registro. Não há cronômetro nem transmissão de trajetos.</p>
-        <div class="system-manual-revision">Última revisão: 04/12/2026 — V23.9.112.12.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
+        <div class="system-manual-revision">Última revisão: 04/12/2026 — V23.9.112.13.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. O cadastro e o seletor têm contraste reforçado, campos mais nítidos e botões de ação mais destacados. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
         <div class="system-manual-update-note"><strong>Padronização cadastral:</strong> os nomes, demandas e situações exibidos no Painel seguem o padrão oficial; a aba Processo Fiscalizatório também recupera automaticamente fonte e tamanho após edições ou alterações de formatação. O responsável pelo Apps Script deve instalar a rotina complementar PadronizacaoVisualIF.gs para ativar as correções na planilha e no histórico.</div>
         <div class="system-manual-update-note"><strong>Manual atualizado:</strong> este conteúdo acompanha o Painel Premium, Vistorias anteriores — 2024/2025, Consulta inteligente, Ficha modular/compacta, ações rápidas, PET, CEP opcional, conferência inteligente, menu Mais, Acessos úteis e os atalhos para os Manuais do Autuado e do Militar — Interativos.</div>
         <div class="system-manual-update-note"><strong>Regra operacional:</strong> alertas de prazo e estimativas ajudam no acompanhamento, mas não substituem a situação oficial no INFOSCIP quando a conferência for necessária.</div>
@@ -3842,7 +3914,7 @@
 
         <article class="tutorial-step" data-tutorial-step="3">
           <div class="tutorial-step-icon">🔎</div>
-          <h3>4. Cadastro e consultas automáticas</h3><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. Registros antigos permanecem intactos se a seleção não for alterada.</p>
+          <h3>4. Cadastro e consultas automáticas</h3><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. O cadastro e o seletor têm contraste reforçado, campos mais nítidos e botões de ação mais destacados. Registros antigos permanecem intactos se a seleção não for alterada.</p>
           <p>Informe os dados solicitados pelo fluxo. O app pode consultar CNPJ/CPF, PSCIP/processo antigo e histórico por endereço para auxiliar o preenchimento.</p>
           <p>O endereço retornado pelo CNPJ é apenas uma sugestão. O <strong>endereço real da vistoria permanece editável</strong>. O CEP também é opcional e pode preencher logradouro, bairro, cidade e UF sem bloquear o atendimento se a consulta falhar.</p>
           <p>Nos dados do responsável, o app também pode localizar registros anteriores por telefone, CPF, RG, e-mail, nome ou combinações pessoais. A busca é silenciosa e não interrompe a digitação: os dados só são aproveitados quando você tocar em <strong>Usar dados</strong>, preservando campos já preenchidos manualmente.</p>
@@ -4097,7 +4169,7 @@
         </button>
       </nav>
 
-      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.112.12" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
+      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.112.13" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
       <section class="technical-search-launcher dashboard-technical-search" aria-labelledby="dashboardTechnicalSearchTitle">
         <div class="technical-search-launcher-copy">
           <span class="technical-search-launcher-icon" aria-hidden="true">🔎</span>
@@ -4615,7 +4687,7 @@
             </div>
             <button class="btn btn-primary technical-search-inline-btn" id="vistoriaTechnicalSearchBtn" type="submit">Pesquisar</button>
           </form>
-          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.112.12" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
+          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.112.13" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
           <div class="technical-consult-group">
             <strong class="technical-consult-label">Relacionadas a esta vistoria</strong>
             <div class="technical-it-grid" id="consultaTecnicaRelacionadas"></div>
@@ -6925,7 +6997,7 @@
   <script src="config.js?v=23.9.99ln"></script>
   <script src="ocupacoes.js?v=23.9.99ln"></script>
   <script src="notificacoes-infoscip.js?v=23.9.99ln"></script>
-  <script src="app.js?v=23.9.112.12"></script>
+  <script src="app.js?v=23.9.112.13"></script>
   <script src="assets/gpv-ficha-ln.js?v=23.9.99ln" defer></script>
 
 </body>
