@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.11';
+      const APP_VERSION = '23.9.112.12';
       const APP_VERSION_DATE = '02/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1935,7 +1935,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.11', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.12', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3054,7 +3054,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.11';
+      const APP_REVISION_UI_ = '23.9.112.12';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -6202,6 +6202,7 @@
       let ocupacoesSelecaoTemporaria_ = new Set();
       let ocupacoesLivresTemporarias_ = new Map();
       let ocupacaoSelectorContexto_ = 'vistoria';
+      let ocupacoesCorrecao11212_ = [];
       let prepareOcupacoesSelecionadas_ = [];
       let currentRecordId = criarIdRegistro();
       let sendingQueue = false;
@@ -8164,13 +8165,13 @@
         if (elementoVisivelNavegacao_(locationPickerModal)) return { id: 'location-picker', fechar: () => fecharSeletorLocalizacaoMapa_() };
         const mobileChoice = mobileChoiceState?.overlay;
         if (elementoVisivelNavegacao_(mobileChoice)) return { id: 'mobile-choice', fechar: () => fecharEscolhaMovel_() };
+        if (elementoVisivelNavegacao_(ocupacaoSelectorModal)) return { id: 'occupancy-selector', fechar: () => fecharSeletorOcupacao_() };
         if (elementoVisivelNavegacao_(recordCorrectionModal)) return { id: 'record-correction', fechar: () => fecharCorrecaoRegistro_() };
         if (elementoVisivelNavegacao_(recordResultCorrectionModal)) return { id: 'record-result-correction', fechar: () => fecharCorrecaoResultadoVistoria_() };
         if (elementoVisivelNavegacao_(recordStatusUpdateModal)) return { id: 'status-infoscip', fechar: () => fecharAtualizacaoSituacaoInfoscip_() };
         if (elementoVisivelNavegacao_(recordDocumentRegularizationModal)) return { id: 'regularizacao-documental', fechar: () => fecharRegularizacaoDocumentalFicha_() };
         if (elementoVisivelNavegacao_(recordReleaseDocumentSettlementModal)) return { id: 'saneamento-documental-liberacao', fechar: () => fecharSaneamentoDocumentalLiberacaoFicha_() };
         if (elementoVisivelNavegacao_(notificationReviewModal)) return { id: 'notification-review', fechar: () => notificationReviewBackBtn?.click() };
-        if (elementoVisivelNavegacao_(ocupacaoSelectorModal)) return { id: 'occupancy-selector', fechar: () => fecharSeletorOcupacao_() };
         if (elementoVisivelNavegacao_(reviewModal)) return { id: 'review', fechar: () => reviewCancelBtn?.click() };
         if (elementoVisivelNavegacao_(cityCheckModal)) return { id: 'city-check', fechar: () => cityCheckKeepBtn?.click() };
         if (elementoVisivelNavegacao_(changePinModal)) return { id: 'change-pin', fechar: () => fecharAlterarSenha_() };
@@ -13472,6 +13473,9 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         const id = `record-correction-${campo.id}`;
         const comum = `data-correction-id="${escapeAttr(campo.id)}" data-correction-label="${escapeAttr(campo.rotulo)}"`;
         const classe = `record-correction-field${campo.wide ? ' wide' : ''}`;
+        if (campo.id === 'ocupacao') {
+          return `<div class="${classe}"><label for="${escapeAttr(id)}">${escapeHtml(campo.rotulo)}</label><input id="${escapeAttr(id)}" type="text" ${comum} value="${escapeAttr(valorAtual)}"><button type="button" class="btn btn-secondary" data-correction-ocupacao11212>Selecionar divisões</button><small>Especificação opcional; dados anteriores são preservados ao abrir o seletor.</small></div>`;
+        }
         if (campo.tipo === 'demanda1128') {
           const metas = ['Brigada','CLCB','Renovação AVCB'];
           const partes = String(valorAtual || '').split(/\s*\|\s*|\s*;\s*/).filter(Boolean);
@@ -13955,6 +13959,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
 
       function fecharCorrecaoRegistro_() {
         if (!recordCorrectionModal || recordCorrectionModal.hidden) return;
+        if (ocupacaoSelectorContexto_ === 'correcao' && ocupacaoSelectorModal && !ocupacaoSelectorModal.hidden) fecharSeletorOcupacao_();
         recordCorrectionModal.hidden = true;
         document.body.classList.remove('record-correction-open');
         if (recordCorrectionSaveBtn) recordCorrectionSaveBtn.disabled = false;
@@ -15781,7 +15786,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       function ocupacaoLivreInfo_(valor) {
         const texto = String(valor || '').trim();
         if (!texto || localizarOcupacaoPorValor(texto)) return null;
-        const match = texto.match(/^([A-Za-z]-\d+)\s*[-—]\s*(.+)$/);
+        const match = texto.match(/^([A-Za-z]{1,2}-\d+)\s*[-–—]\s*(.+)$/);
         if (!match) return null;
         const divisao = String(match[1] || '').trim().toUpperCase();
         const descricao = String(match[2] || '').trim();
@@ -15790,22 +15795,72 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         return { divisao, descricao, grupo: referencia?.grupo || GRUPOS_OCUPACAO_CBMMG[divisao.split('-')[0]] || '' };
       }
 
-      function ocupacaoLivreValor_(divisao, descricao) {
-        const codigo = String(divisao || '').trim().toUpperCase();
-        const texto = String(descricao || '').trim();
-        return codigo && texto ? `${codigo} - ${texto}` : '';
+      function catalogoDivisoes11212_() {
+        const mapa = new Map();
+        for (const item of OCUPACOES_CBMMG) {
+          const divisao = String(item?.divisao || '').trim().toUpperCase();
+          if (!divisao) continue;
+          if (!mapa.has(divisao)) mapa.set(divisao, { divisao, grupo: item.grupo || GRUPOS_OCUPACAO_CBMMG[divisao.split('-')[0]] || '', itens: [] });
+          mapa.get(divisao).itens.push(item);
+        }
+        return [...mapa.values()].sort((a,b) => a.divisao.localeCompare(b.divisao,'pt-BR',{numeric:true}));
+      }
+
+      function infoDivisao11212_(registro) {
+        const valor = String(registro?.valor || registro || '').trim();
+        const item = registro?.item || localizarOcupacaoPorValor(valor);
+        const codigo = String(item?.divisao || valor.match(/^([A-Za-z]{1,2}-\d+)\b/)?.[1] || '').toUpperCase();
+        const ref = catalogoDivisoes11212_().find(d => d.divisao === codigo);
+        if (!ref) return null;
+        const resto = item ? item.descricao : valor.replace(/^[A-Za-z]{1,2}-\d+\s*(?:[-–—]\s*)?/, '').trim();
+        const prefixo = ref.grupo + ' — ';
+        const detalhe = normalize(resto) === normalize(ref.grupo) ? '' : resto.startsWith(prefixo) ? resto.slice(prefixo.length) : resto;
+        return { ...ref, detalhe, valor };
       }
 
       function carregarOcupacoesLivresTemporarias_(registros) {
+        ocupacoesSelecaoTemporaria_ = new Set();
         ocupacoesLivresTemporarias_ = new Map();
         (registros || []).forEach(registro => {
-          const info = ocupacaoLivreInfo_(registro?.valor || registro);
-          if (info) ocupacoesLivresTemporarias_.set(normalize(info.divisao), { divisao: info.divisao, descricao: info.descricao });
+          const info = infoDivisao11212_(registro);
+          if (!info) return;
+          const chave = normalize(info.divisao);
+          const anterior = ocupacoesLivresTemporarias_.get(chave) || { divisao: info.divisao, descricao: '', originais: [], detalhes: [], editado: false };
+          anterior.originais.push(registro);
+          if (info.detalhe && !anterior.detalhes.includes(info.detalhe)) anterior.detalhes.push(info.detalhe);
+          anterior.descricao = anterior.detalhes.join('; ');
+          ocupacoesLivresTemporarias_.set(chave, anterior);
+          ocupacoesSelecaoTemporaria_.add(chave);
         });
       }
 
       function totalSelecoesOcupacaoTemporarias_() {
-        return ocupacoesSelecaoTemporaria_.size + ocupacoesLivresTemporarias_.size;
+        return ocupacoesSelecaoTemporaria_.size;
+      }
+
+      function registrosSeletor11212_(anteriores) {
+        // Reaplicar sem mudanças mantém inclusive a ordem e o texto de cada valor antigo.
+        const mapa = new Map(catalogoDivisoes11212_().map(d => [normalize(d.divisao),d]));
+        const saida = [], emitidos = new Set();
+        const emitir = chave => {
+          if (emitidos.has(chave) || !ocupacoesSelecaoTemporaria_.has(chave) || !mapa.has(chave)) return;
+          emitidos.add(chave);
+          const ref = mapa.get(chave), estado = ocupacoesLivresTemporarias_.get(chave);
+          if (estado?.originais?.length && !estado.editado) { saida.push(...estado.originais); return; }
+          const descricao = String(estado?.descricao || '').replace(/\s*\|\s*/g,' / ').trim();
+          const valor = `${ref.divisao} - ${ref.grupo}${descricao ? ' — ' + descricao : ''}`;
+          saida.push({ valor, item: null });
+        };
+        for (const registro of anteriores || []) {
+          const info = infoDivisao11212_(registro);
+          if (!info) { saida.push(registro); continue; }
+          const chave = normalize(info.divisao), estado = ocupacoesLivresTemporarias_.get(chave);
+          if (ocupacoesSelecaoTemporaria_.has(chave) && estado?.originais?.length && !estado.editado) {
+            saida.push(registro); emitidos.add(chave);
+          } else emitir(chave);
+        }
+        for (const chave of ocupacoesSelecaoTemporaria_) emitir(chave);
+        return saida;
       }
 
       function atualizarStatusSeletorOcupacao_() {
@@ -15852,8 +15907,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
             if (livre) {
               principal.innerHTML =
                 '<strong>Grupo ' + escapeHtml(livre.divisao.split('-')[0]) + ' • ' + escapeHtml(livre.divisao + ' — ' + livre.grupo) + '</strong>' +
-                '<span>' + escapeHtml(livre.descricao) + '</span>' +
-                '<small>Descrição livre informada pelo vistoriador</small>';
+                (normalize(livre.descricao) === normalize(livre.grupo) ? '' : '<span>' + escapeHtml(livre.descricao.startsWith(livre.grupo + ' — ') ? livre.descricao.slice(livre.grupo.length + 3) : livre.descricao) + '</span>');
             } else {
               principal.innerHTML =
                 '<strong>Ocupação informada manualmente</strong>' +
@@ -15872,7 +15926,6 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
             renderizarOcupacoesSelecionadas();
             scheduleDraftSave();
             if (ocupacaoSelectorModal && !ocupacaoSelectorModal.hidden) {
-              ocupacoesSelecaoTemporaria_ = new Set(ocupacoesSelecionadas.filter(registro => registro.item || localizarOcupacaoPorValor(registro.valor)).map(registro => normalize(registro.valor)));
               carregarOcupacoesLivresTemporarias_(ocupacoesSelecionadas);
               renderizarSeletorOcupacao_();
             }
@@ -16082,8 +16135,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
             if (livre) {
               principal.innerHTML =
                 '<strong>Grupo ' + escapeHtml(livre.divisao.split('-')[0]) + ' • ' + escapeHtml(livre.divisao + ' — ' + livre.grupo) + '</strong>' +
-                '<span>' + escapeHtml(livre.descricao) + '</span>' +
-                '<small>Descrição livre informada pelo vistoriador</small>';
+                (normalize(livre.descricao) === normalize(livre.grupo) ? '' : '<span>' + escapeHtml(livre.descricao.startsWith(livre.grupo + ' — ') ? livre.descricao.slice(livre.grupo.length + 3) : livre.descricao) + '</span>');
             } else {
               principal.innerHTML = '<strong>Ocupação preservada do cadastro anterior</strong><span>' + escapeHtml(registro?.valor || '') + '</span>';
             }
@@ -16097,9 +16149,6 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
             prepareOcupacoesSelecionadas_.splice(indice, 1);
             renderizarOcupacoesPreparacaoSelecionadas_();
             if (ocupacaoSelectorModal && !ocupacaoSelectorModal.hidden && ocupacaoSelectorContexto_ === 'prepare') {
-              ocupacoesSelecaoTemporaria_ = new Set(prepareOcupacoesSelecionadas_
-                .filter(reg => reg?.item || localizarOcupacaoPorValor(reg?.valor))
-                .map(reg => normalize(reg.valor)));
               carregarOcupacoesLivresTemporarias_(prepareOcupacoesSelecionadas_);
               renderizarSeletorOcupacao_();
             }
@@ -16120,137 +16169,45 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         renderizarOcupacoesPreparacaoSelecionadas_();
       }
 
-      function ocupacoesOficiaisPreparacaoNormalizadas_() {
-        return new Set(prepareOcupacoesSelecionadas_
-          .filter(registro => registro?.item || localizarOcupacaoPorValor(registro?.valor))
-          .map(registro => normalize(registro.valor)));
-      }
-
-      function ocupacoesOficiaisSelecionadasNormalizadas_() {
-        return new Set(ocupacoesSelecionadas
-          .filter(registro => registro?.item || localizarOcupacaoPorValor(registro?.valor))
-          .map(registro => normalize(registro.valor)));
-      }
-
       function renderizarSeletorOcupacao_() {
         if (!ocupacaoSelectorList || !ocupacaoSelectorStatus) return;
         const q = normalizarTermoOcupacao(ocupacaoSearch?.value || '');
-        const filtradas = q
-          ? OCUPACOES_CBMMG.filter(item => pontuarOcupacao(item, q) > 0)
-          : [...OCUPACOES_CBMMG];
-
+        const divisoes = catalogoDivisoes11212_().filter(d => !q || normalize(d.divisao+' '+d.grupo).includes(q) || d.itens.some(i => pontuarOcupacao(i,q)>0));
         ocupacaoSelectorList.innerHTML = '';
-        if (!filtradas.length) {
-          ocupacaoSelectorList.innerHTML = '<div class="occupancy-selector-empty"><strong>Nenhuma ocupação encontrada.</strong><br>Altere a busca e tente novamente.</div>';
-          atualizarStatusSeletorOcupacao_();
-          return;
+        let grupoAnterior = '';
+        for (const ref of divisoes) {
+          const grupo = ref.divisao.split('-')[0], chave = normalize(ref.divisao);
+          if (grupo !== grupoAnterior) {
+            const titulo = document.createElement('div'); titulo.className='occupancy-selector-group';
+            titulo.textContent=`Grupo ${grupo} — ${GRUPOS_OCUPACAO_CBMMG[grupo] || ref.grupo}`;
+            ocupacaoSelectorList.appendChild(titulo); grupoAnterior=grupo;
+          }
+          const linha = document.createElement('div'); linha.className='occupancy-check-option occupancy-free-option occupancy-division11212';
+          const marcado=ocupacoesSelecaoTemporaria_.has(chave); linha.classList.toggle('is-checked',marcado);
+          const checkbox=document.createElement('input'); checkbox.type='checkbox'; checkbox.checked=marcado;
+          checkbox.dataset.ocupacaoLivreDivisao=ref.divisao; checkbox.id='ocupacao-11212-'+ref.divisao;
+          checkbox.setAttribute('aria-label',ref.divisao+' — '+ref.grupo);
+          const copy=document.createElement('div'); copy.className='occupancy-check-copy occupancy-free-copy';
+          const label=document.createElement('label'); label.htmlFor=checkbox.id; label.innerHTML='<strong>'+escapeHtml(ref.divisao+' — '+ref.grupo)+'</strong>'; copy.appendChild(label);
+          const detalhe=document.createElement('div'); detalhe.className='occupancy-detail11212'; detalhe.hidden=!marcado;
+          const titulo=document.createElement('small'); titulo.textContent='Especificação (opcional)'; detalhe.appendChild(titulo);
+          const input=document.createElement('input'); input.type='text'; input.className='occupancy-free-input'; input.dataset.ocupacaoLivreDescricao=ref.divisao;
+          input.placeholder='Ex.: atividade desenvolvida'; input.maxLength=Math.max(180,String(ocupacoesLivresTemporarias_.get(chave)?.descricao||'').length); input.autocomplete='off';
+          input.value=ocupacoesLivresTemporarias_.get(chave)?.descricao || ''; input.setAttribute('aria-label','Especificação opcional de '+ref.divisao); detalhe.appendChild(input); copy.appendChild(detalhe);
+          linha.appendChild(checkbox); linha.appendChild(copy); ocupacaoSelectorList.appendChild(linha);
         }
-
-        const grupos = new Map();
-        filtradas.forEach(item => {
-          const grupo = letraGrupoOcupacao(item);
-          const divisao = String(item?.divisao || '').trim().toUpperCase();
-          if (!grupos.has(grupo)) grupos.set(grupo, new Map());
-          const divisoes = grupos.get(grupo);
-          if (!divisoes.has(divisao)) divisoes.set(divisao, []);
-          divisoes.get(divisao).push(item);
-        });
-
-        grupos.forEach((divisoes, grupo) => {
-          const primeiroGrupo = [...divisoes.values()][0]?.[0];
-          const titulo = document.createElement('div');
-          titulo.className = 'occupancy-selector-group';
-          titulo.textContent = `Grupo ${grupo} — ${GRUPOS_OCUPACAO_CBMMG[grupo] || primeiroGrupo?.grupo || ''}`;
-          ocupacaoSelectorList.appendChild(titulo);
-
-          [...divisoes.entries()]
-            .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR', { numeric: true }))
-            .forEach(([divisao, itens]) => {
-              const referencia = itens[0];
-              const chaveLivre = normalize(divisao);
-              const livreAtual = ocupacoesLivresTemporarias_.get(chaveLivre);
-
-              const livre = document.createElement('div');
-              livre.className = 'occupancy-check-option occupancy-free-option';
-              livre.classList.toggle('is-checked', !!livreAtual);
-
-              const checkboxLivre = document.createElement('input');
-              checkboxLivre.type = 'checkbox';
-              checkboxLivre.checked = !!livreAtual;
-              checkboxLivre.dataset.ocupacaoLivreDivisao = divisao;
-              checkboxLivre.setAttribute('aria-label', `${divisao} — descrição livre`);
-
-              const copyLivre = document.createElement('span');
-              copyLivre.className = 'occupancy-check-copy occupancy-free-copy';
-              copyLivre.innerHTML =
-                '<strong>' + escapeHtml(divisao + ' — ' + (referencia?.grupo || GRUPOS_OCUPACAO_CBMMG[grupo] || '')) + '</strong>' +
-                '<span>Outra ocupação desta divisão</span>' +
-                '<small>Marque e digite a descrição abaixo.</small>';
-
-              const inputLivre = document.createElement('input');
-              inputLivre.type = 'text';
-              inputLivre.className = 'occupancy-free-input';
-              inputLivre.dataset.ocupacaoLivreDescricao = divisao;
-              inputLivre.value = livreAtual?.descricao || '';
-              inputLivre.placeholder = 'Digite a descrição da ocupação';
-              inputLivre.maxLength = 180;
-              inputLivre.autocomplete = 'off';
-              inputLivre.setAttribute('aria-label', `Descrição livre para ${divisao}`);
-              // Mantém o campo editável dentro do card e evita que gestos/cliques externos
-              // interfiram no foco durante a digitação.
-              inputLivre.addEventListener('pointerdown', event => event.stopPropagation());
-              inputLivre.addEventListener('click', event => event.stopPropagation());
-              inputLivre.addEventListener('focus', () => {
-                if (checkboxLivre && !checkboxLivre.checked) {
-                  checkboxLivre.checked = true;
-                  ocupacoesLivresTemporarias_.set(chaveLivre, { divisao, descricao: String(inputLivre.value || '').trim() });
-                  livre.classList.add('is-checked');
-                  atualizarStatusSeletorOcupacao_();
-                }
-              });
-              copyLivre.appendChild(inputLivre);
-
-              livre.appendChild(checkboxLivre);
-              livre.appendChild(copyLivre);
-              ocupacaoSelectorList.appendChild(livre);
-
-              itens.forEach(item => {
-                const valor = valorOcupacao(item);
-                const chave = normalize(valor);
-                const label = document.createElement('label');
-                label.className = 'occupancy-check-option';
-                label.classList.toggle('is-checked', ocupacoesSelecaoTemporaria_.has(chave));
-
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.checked = ocupacoesSelecaoTemporaria_.has(chave);
-                checkbox.dataset.ocupacaoValor = valor;
-                checkbox.setAttribute('aria-label', `${item.divisao} — ${item.descricao}`);
-
-                const copy = document.createElement('span');
-                copy.className = 'occupancy-check-copy';
-                copy.innerHTML =
-                  '<strong>' + escapeHtml(item.divisao + ' — ' + item.grupo) + '</strong>' +
-                  '<span>' + escapeHtml(item.descricao) + '</span>' +
-                  '<small>Carga de incêndio: ' + escapeHtml(cargaLabel(item.carga)) + '</small>';
-
-                label.appendChild(checkbox);
-                label.appendChild(copy);
-                ocupacaoSelectorList.appendChild(label);
-              });
-            });
-        });
-
+        if (!divisoes.length) ocupacaoSelectorList.innerHTML='<div class="occupancy-selector-empty">Nenhuma divisão encontrada. Altere a busca.</div>';
+        const anteriores = ocupacaoSelectorContexto_ === 'correcao' ? ocupacoesCorrecao11212_ : ocupacaoSelectorContexto_ === 'prepare' ? prepareOcupacoesSelecionadas_ : ocupacoesSelecionadas;
+        const legados=(anteriores||[]).filter(r=>!infoDivisao11212_(r));
+        if (legados.length) { const aviso=document.createElement('div'); aviso.className='occupancy-selector-empty'; aviso.textContent='Valores anteriores sem divisão identificada serão preservados: '+legados.map(r=>r.valor).join(' | '); ocupacaoSelectorList.appendChild(aviso); }
         atualizarStatusSeletorOcupacao_();
       }
 
       function abrirSeletorOcupacao_(contexto = 'vistoria') {
         if (!ocupacaoSelectorModal) return;
-        ocupacaoSelectorContexto_ = contexto === 'prepare' ? 'prepare' : 'vistoria';
-        ocupacoesSelecaoTemporaria_ = ocupacaoSelectorContexto_ === 'prepare'
-          ? ocupacoesOficiaisPreparacaoNormalizadas_()
-          : ocupacoesOficiaisSelecionadasNormalizadas_();
-        carregarOcupacoesLivresTemporarias_(ocupacaoSelectorContexto_ === 'prepare' ? prepareOcupacoesSelecionadas_ : ocupacoesSelecionadas);
+        ocupacaoSelectorContexto_ = ['prepare','correcao'].includes(contexto) ? contexto : 'vistoria';
+        if (contexto === 'correcao') ocupacoesCorrecao11212_ = separarOcupacoesTexto(recordCorrectionFields?.querySelector('[data-correction-id="ocupacao"]')?.value).map(valor=>({valor,item:localizarOcupacaoPorValor(valor)}));
+        carregarOcupacoesLivresTemporarias_(contexto === 'correcao' ? ocupacoesCorrecao11212_ : contexto === 'prepare' ? prepareOcupacoesSelecionadas_ : ocupacoesSelecionadas);
         if (ocupacaoSearch) ocupacaoSearch.value = '';
         if (ocupacaoSelectorTitle) ocupacaoSelectorTitle.textContent = ocupacaoSelectorContexto_ === 'prepare'
           ? 'Selecionar ocupação da vistoria programada'
@@ -16274,44 +16231,26 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
 
       function aplicarSeletorOcupacao_() {
-        const livresInvalidas = [...ocupacoesLivresTemporarias_.values()].filter(item => !String(item?.descricao || '').trim());
-        if (livresInvalidas.length) {
-          const primeira = livresInvalidas[0];
-          if (ocupacaoSelectorStatus) ocupacaoSelectorStatus.textContent = `Digite a descrição da ocupação para ${primeira.divisao}.`;
-          ocupacaoSelectorList?.querySelector(`[data-ocupacao-livre-descricao="${CSS.escape(primeira.divisao)}"]`)?.focus();
-          return;
+        if (ocupacaoSelectorContexto_ === 'correcao') {
+          const campo=recordCorrectionFields?.querySelector('[data-correction-id="ocupacao"]');
+          if (campo) {
+            campo.value=registrosSeletor11212_(ocupacoesCorrecao11212_).map(r=>r.valor).join(' | ');
+            campo.dataset.correctionTouched='1';
+            campo.dispatchEvent(new Event('input',{bubbles:true}));
+          }
+          fecharSeletorOcupacao_(); return;
         }
-
-        const livres = [...ocupacoesLivresTemporarias_.values()]
-          .map(item => ({ valor: ocupacaoLivreValor_(item.divisao, item.descricao), item: null }))
-          .filter(registro => registro.valor);
-
         if (ocupacaoSelectorContexto_ === 'prepare') {
-          const manuaisLegados = prepareOcupacoesSelecionadas_.filter(registro =>
-            !(registro?.item || localizarOcupacaoPorValor(registro?.valor)) && !ocupacaoLivreInfo_(registro?.valor)
-          );
-          const oficiais = OCUPACOES_CBMMG
-            .filter(item => ocupacoesSelecaoTemporaria_.has(normalize(valorOcupacao(item))))
-            .map(item => ({ valor: valorOcupacao(item), item }));
-          prepareOcupacoesSelecionadas_ = [...oficiais, ...livres, ...manuaisLegados];
-          renderizarOcupacoesPreparacaoSelecionadas_();
-          fecharSeletorOcupacao_();
-          return;
+          const novos=registrosSeletor11212_(prepareOcupacoesSelecionadas_);
+          const texto=novos.map(r=>r.valor).join(' | ');
+          if(texto.length>300 && texto!==ocupacaoPreparacaoTextoFinal_()) { ocupacaoSelectorStatus.textContent='O cadastro de vistoria programada aceita até 300 caracteres. Reduza as especificações opcionais.'; return; }
+          prepareOcupacoesSelecionadas_=novos;
+          renderizarOcupacoesPreparacaoSelecionadas_(); fecharSeletorOcupacao_(); return;
         }
-        const antes = ocupacaoTextoFinal();
-        const manuaisLegados = ocupacoesSelecionadas.filter(registro =>
-          !(registro?.item || localizarOcupacaoPorValor(registro?.valor)) && !ocupacaoLivreInfo_(registro?.valor)
-        );
-        const oficiais = OCUPACOES_CBMMG
-          .filter(item => ocupacoesSelecaoTemporaria_.has(normalize(valorOcupacao(item))))
-          .map(item => ({ valor: valorOcupacao(item), item }));
-        ocupacoesSelecionadas = [...oficiais, ...livres, ...manuaisLegados];
+        const antes=ocupacaoTextoFinal();
+        ocupacoesSelecionadas=registrosSeletor11212_(ocupacoesSelecionadas);
         renderizarOcupacoesSelecionadas();
-        const depois = ocupacaoTextoFinal();
-        if (normalize(antes) !== normalize(depois)) {
-          ativarInicioEfetivoVistoria_('seleção de ocupação');
-          scheduleDraftSave();
-        }
+        if (normalize(antes)!==normalize(ocupacaoTextoFinal())) { ativarInicioEfetivoVistoria_('seleção de ocupação'); scheduleDraftSave(); }
         fecharSeletorOcupacao_();
       }
 
@@ -33225,48 +33164,25 @@ Deseja usar o endereço cadastral do CNPJ?`,
       });
       ocupacaoSearch?.addEventListener('input', renderizarSeletorOcupacao_);
       ocupacaoSelectorList?.addEventListener('change', event => {
-        const checkboxLivre = event.target.closest('input[type="checkbox"][data-ocupacao-livre-divisao]');
-        if (checkboxLivre) {
-          const divisao = String(checkboxLivre.dataset.ocupacaoLivreDivisao || '').trim().toUpperCase();
-          const chaveLivre = normalize(divisao);
-          const inputLivre = checkboxLivre.closest('.occupancy-free-option')?.querySelector('[data-ocupacao-livre-descricao]');
-          if (checkboxLivre.checked) {
-            ocupacoesLivresTemporarias_.set(chaveLivre, { divisao, descricao: String(inputLivre?.value || '').trim() });
-            setTimeout(() => inputLivre?.focus(), 0);
-          } else {
-            ocupacoesLivresTemporarias_.delete(chaveLivre);
-          }
-          checkboxLivre.closest('.occupancy-check-option')?.classList.toggle('is-checked', checkboxLivre.checked);
-          atualizarStatusSeletorOcupacao_();
-          return;
-        }
-
-        const checkbox = event.target.closest('input[type="checkbox"][data-ocupacao-valor]');
+        const checkbox=event.target.closest('input[type="checkbox"][data-ocupacao-livre-divisao]');
         if (!checkbox) return;
-        const chave = normalize(checkbox.dataset.ocupacaoValor || '');
-        if (checkbox.checked) ocupacoesSelecaoTemporaria_.add(chave);
-        else ocupacoesSelecaoTemporaria_.delete(chave);
-        checkbox.closest('.occupancy-check-option')?.classList.toggle('is-checked', checkbox.checked);
+        const divisao=checkbox.dataset.ocupacaoLivreDivisao, chave=normalize(divisao), linha=checkbox.closest('.occupancy-check-option');
+        if (checkbox.checked) {
+          ocupacoesSelecaoTemporaria_.add(chave);
+          if (!ocupacoesLivresTemporarias_.has(chave)) ocupacoesLivresTemporarias_.set(chave,{divisao,descricao:'',originais:[],editado:false});
+        } else ocupacoesSelecaoTemporaria_.delete(chave);
+        linha?.classList.toggle('is-checked',checkbox.checked);
+        const detalhe=linha?.querySelector('.occupancy-detail11212'); if(detalhe) detalhe.hidden=!checkbox.checked;
         atualizarStatusSeletorOcupacao_();
       });
       ocupacaoSelectorList?.addEventListener('input', event => {
-        const inputLivre = event.target.closest('input[data-ocupacao-livre-descricao]');
-        if (!inputLivre) return;
-        const divisao = String(inputLivre.dataset.ocupacaoLivreDescricao || '').trim().toUpperCase();
-        const chaveLivre = normalize(divisao);
-        const checkboxLivre = inputLivre.closest('.occupancy-free-option')?.querySelector('input[type="checkbox"][data-ocupacao-livre-divisao]');
-        const descricao = String(inputLivre.value || '').trim();
-        if (descricao) {
-          ocupacoesLivresTemporarias_.set(chaveLivre, { divisao, descricao });
-          if (checkboxLivre && !checkboxLivre.checked) checkboxLivre.checked = true;
-          inputLivre.closest('.occupancy-check-option')?.classList.add('is-checked');
-        } else if (checkboxLivre?.checked) {
-          ocupacoesLivresTemporarias_.set(chaveLivre, { divisao, descricao: '' });
-        } else {
-          ocupacoesLivresTemporarias_.delete(chaveLivre);
-        }
-        atualizarStatusSeletorOcupacao_();
+        const input=event.target.closest('input[data-ocupacao-livre-descricao]'); if(!input) return;
+        const divisao=input.dataset.ocupacaoLivreDescricao, chave=normalize(divisao);
+        if (!ocupacoesSelecaoTemporaria_.has(chave)) return;
+        const estado=ocupacoesLivresTemporarias_.get(chave)||{divisao,originais:[]};
+        estado.descricao=input.value; estado.editado=true; ocupacoesLivresTemporarias_.set(chave,estado);
       });
+
       ocupacaoSelectorModal?.addEventListener('click', event => {
         if (event.target === ocupacaoSelectorModal) fecharSeletorOcupacao_();
       });
@@ -33567,6 +33483,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         if (detalheIrregularidade) atualizarValorIrregularidadesFiscalizacaoCorrecao_(detalheIrregularidade.closest('[data-correction-irregularidades-root]'));
       });
       recordCorrectionFields?.addEventListener('click', event => {
+        if (event.target.closest?.('[data-correction-ocupacao11212]')) { event.preventDefault(); abrirSeletorOcupacao_('correcao'); return; }
         const manter = event.target.closest?.('[data-correction-photo-toggle]');
         if (manter) {
           event.preventDefault();

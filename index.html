@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="App do Vistoriador">
   <meta name="description" content="App do Vistoriador — aplicativo de apoio a vistoria, com suporte offline.">
   <meta name="application-name" content="App do Vistoriador">
-  <meta name="gpv-release" content="23.9.112.11">
+  <meta name="gpv-release" content="23.9.112.12">
 
   <!-- Miniatura ao compartilhar em WhatsApp, Facebook, LinkedIn e similares -->
   <meta property="og:type" content="website">
@@ -182,6 +182,10 @@
     /* V23.9.99iv — o seletor genérico usa 21x21 para checkboxes; este campo é texto e precisa sobrescrever essa regra. */
     .occupancy-free-option .occupancy-free-input{display:block;width:100%;height:auto;min-width:0;min-height:42px;margin-top:6px;padding:9px 11px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#0f172a;font:inherit;font-size:13px;line-height:1.35;outline:none;cursor:text;accent-color:auto}
     .occupancy-free-option .occupancy-free-input:focus{border-color:#15803d;box-shadow:0 0 0 3px rgba(21,128,61,.1)}
+    #ocupacaoSelectorModal{z-index:2147482100!important}
+    .occupancy-division11212{background:#fff;border-color:transparent;margin:0}
+    .occupancy-division11212 label{cursor:pointer;display:block}
+    .occupancy-detail11212[hidden]{display:none!important}
     .occupancy-selector-empty{padding:26px 14px;text-align:center;color:#64748b}
     .occupancy-selector-status{font-size:12px;color:#475569;font-weight:700}
     .occupancy-selector-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:14px 18px;border-top:1px solid rgba(15,23,42,.1);background:#fff}
@@ -3192,7 +3196,7 @@
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5l3-3M8.2 15.8l-1.3 1.3a3.5 3.5 0 0 1-5-5l3.2-3.2a3.5 3.5 0 0 1 5 0M15.8 8.2l1.3-1.3a3.5 3.5 0 1 1 5 5l-3.2 3.2a3.5 3.5 0 0 1-5 0"/></svg>
       <span><strong>CBMMG — Acessos úteis</strong><small>Sistemas e portais institucionais</small></span>
     </button>
-    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.112.11" target="_blank" rel="noopener noreferrer" role="menuitem">
+    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.112.12" target="_blank" rel="noopener noreferrer" role="menuitem">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H9l-4 3zM9 9h6M9 13h4"/></svg>
       <span><strong>Central de Dúvidas</strong><small>Normas, manuais e orientações do aplicativo</small></span>
     </a>
@@ -3684,7 +3688,7 @@
         </section>
 
         <p><strong>Horários da ocorrência (GPV):</strong> ative uma única vez em Mais → Configurações de localização. A preferência é preservada neste aparelho por usuário e o GPS retoma ao abrir o app com sessão ativa, desde que autorizado. Confirme a chegada sugerida, se houver. Os horários complementares são opcionais: sem identificação GPS, o registro da vistoria mantém sua data e hora normal, sem exigir preenchimento manual. Esse carimbo não representa necessariamente a chegada ou o encerramento. O GPS só acompanha a permanência com o app visível. Salvar a vistoria não encerra a ocorrência. Após dois minutos de permanência reconhecida no Pelotão, ou ao iniciar outra vistoria, o horário é sugerido e deve ser confirmado. Confirme o término no Painel quando houver ocorrência em aberto, inclusive quando offline (sincroniza após a vistoria), ou corrija online na Ficha nas abas Local, Processo e Localização. Divergências exigem conferência e revisão atual do registro. Não há cronômetro nem transmissão de trajetos.</p>
-        <div class="system-manual-revision">Última revisão: 02/12/2026 — V23.9.112.11.</div><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
+        <div class="system-manual-revision">Última revisão: 04/12/2026 — V23.9.112.12.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
         <div class="system-manual-update-note"><strong>Padronização cadastral:</strong> os nomes, demandas e situações exibidos no Painel seguem o padrão oficial; a aba Processo Fiscalizatório também recupera automaticamente fonte e tamanho após edições ou alterações de formatação. O responsável pelo Apps Script deve instalar a rotina complementar PadronizacaoVisualIF.gs para ativar as correções na planilha e no histórico.</div>
         <div class="system-manual-update-note"><strong>Manual atualizado:</strong> este conteúdo acompanha o Painel Premium, Vistorias anteriores — 2024/2025, Consulta inteligente, Ficha modular/compacta, ações rápidas, PET, CEP opcional, conferência inteligente, menu Mais, Acessos úteis e os atalhos para os Manuais do Autuado e do Militar — Interativos.</div>
         <div class="system-manual-update-note"><strong>Regra operacional:</strong> alertas de prazo e estimativas ajudam no acompanhamento, mas não substituem a situação oficial no INFOSCIP quando a conferência for necessária.</div>
@@ -3838,7 +3842,7 @@
 
         <article class="tutorial-step" data-tutorial-step="3">
           <div class="tutorial-step-icon">🔎</div>
-          <h3>4. Cadastro e consultas automáticas</h3>
+          <h3>4. Cadastro e consultas automáticas</h3><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. Registros antigos permanecem intactos se a seleção não for alterada.</p>
           <p>Informe os dados solicitados pelo fluxo. O app pode consultar CNPJ/CPF, PSCIP/processo antigo e histórico por endereço para auxiliar o preenchimento.</p>
           <p>O endereço retornado pelo CNPJ é apenas uma sugestão. O <strong>endereço real da vistoria permanece editável</strong>. O CEP também é opcional e pode preencher logradouro, bairro, cidade e UF sem bloquear o atendimento se a consulta falhar.</p>
           <p>Nos dados do responsável, o app também pode localizar registros anteriores por telefone, CPF, RG, e-mail, nome ou combinações pessoais. A busca é silenciosa e não interrompe a digitação: os dados só são aproveitados quando você tocar em <strong>Usar dados</strong>, preservando campos já preenchidos manualmente.</p>
@@ -4093,7 +4097,7 @@
         </button>
       </nav>
 
-      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.112.11" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
+      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.112.12" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
       <section class="technical-search-launcher dashboard-technical-search" aria-labelledby="dashboardTechnicalSearchTitle">
         <div class="technical-search-launcher-copy">
           <span class="technical-search-launcher-icon" aria-hidden="true">🔎</span>
@@ -4611,7 +4615,7 @@
             </div>
             <button class="btn btn-primary technical-search-inline-btn" id="vistoriaTechnicalSearchBtn" type="submit">Pesquisar</button>
           </form>
-          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.112.11" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
+          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.112.12" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
           <div class="technical-consult-group">
             <strong class="technical-consult-label">Relacionadas a esta vistoria</strong>
             <div class="technical-it-grid" id="consultaTecnicaRelacionadas"></div>
@@ -5255,7 +5259,7 @@
                 </span>
                 <span class="occupancy-select-trigger-arrow" aria-hidden="true">›</span>
               </button>
-              <div class="hint">Selecione uma ou mais ocupações oficiais do CBMMG. Use a busca da lista para localizar por grupo, divisão ou atividade.</div>
+              <div class="hint">Selecione uma ou mais divisões do CBMMG. Especifique a atividade apenas se desejar.</div>
               <div class="occupancy-results" id="ocupacaoResultados" hidden aria-hidden="true"></div>
               <div class="occupancy-meta" id="ocupacaoMeta" hidden></div>
             </div>
@@ -5996,7 +6000,7 @@
                     </span>
                     <span class="occupancy-select-trigger-arrow" aria-hidden="true">›</span>
                   </button>
-                  <div class="hint">Selecione uma ou mais ocupações oficiais do CBMMG. A mesma lista é usada no cadastro e na edição.</div>
+                  <div class="hint">Selecione as divisões do CBMMG. A especificação da atividade é opcional.</div>
                 </div>
                 <div class="field"><label for="preparePavimentos">Pavimentos</label><input id="preparePavimentos" inputmode="numeric" placeholder="Quantidade"></div>
                 <div class="field"><label for="prepareAltura">Altura (m)</label><input id="prepareAltura" inputmode="decimal" placeholder="Altura prevista"></div>
@@ -6327,7 +6331,7 @@
         <div>
           <span>Classificação da edificação</span>
           <h2 id="ocupacaoSelectorTitle">Selecionar ocupação</h2>
-          <p class="review-subtitle">Marque uma ou mais ocupações/divisões oficiais do CBMMG.</p>
+          <p class="review-subtitle">Marque uma ou mais divisões. A especificação da atividade é opcional.</p>
         </div>
         <button class="review-close" id="ocupacaoSelectorCloseBtn" type="button" aria-label="Fechar seleção de ocupações">×</button>
       </header>
@@ -6921,7 +6925,7 @@
   <script src="config.js?v=23.9.99ln"></script>
   <script src="ocupacoes.js?v=23.9.99ln"></script>
   <script src="notificacoes-infoscip.js?v=23.9.99ln"></script>
-  <script src="app.js?v=23.9.112.11"></script>
+  <script src="app.js?v=23.9.112.12"></script>
   <script src="assets/gpv-ficha-ln.js?v=23.9.99ln" defer></script>
 
 </body>
