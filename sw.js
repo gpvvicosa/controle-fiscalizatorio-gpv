@@ -80,7 +80,7 @@
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
 const CACHE_NAME = 'gpv-vistorias-shell-20261205-v23-9-113-3-1-integracao';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.113.3.1';
+const VERSION = '23.9.113.3.2';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
