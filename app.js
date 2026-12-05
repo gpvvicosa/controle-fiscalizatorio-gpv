@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.3.2';
+      const APP_VERSION = '23.9.113.5.1';
       const APP_VERSION_DATE = '05/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -185,7 +185,6 @@
 
       registrarEstadoRetomadaApp_();
       let authState = { usuario: null, sessionToken: '' };
-      let gpv133Ui_ = null;
       let authPendingUserId = '';
       let authPendingBm = '';
       let authSessionTimer = 0;
@@ -568,7 +567,6 @@
       }
 
       function salvarSessaoLocalBm_(usuario, sessionToken) {
-        if (!usuario || String(usuario.id || '') !== String(authState.usuario?.id || '') || !sessionToken) gpv133Ui_?.close();
         authState = { usuario: usuario || null, sessionToken: String(sessionToken || '') };
         try {
           if (usuario) localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(usuario));
@@ -615,6 +613,8 @@
 
       function assinaturaRascunhoPayload_(payload = {}) {
         const p = payload && typeof payload === 'object' ? payload : {};
+        const id115=String(p._appRegistroId||'').trim();
+        if(id115)return `id:${id115}`;
         const preparacaoId = String(p._appPreparacaoId || '').trim();
         if (preparacaoId) return `prep:${preparacaoId}`;
 
@@ -878,6 +878,14 @@
         if (!rid || !remoto?.encontrado || !estadoRascunhoRemotoTerminal_(remoto?.estado)) return null;
 
         const ehAtual = String(currentRecordId || '') === rid && rascunhoAtualEmAndamento_();
+        const base115=gpv115Get_(rid);
+        if(base115?.meta?.rev>0||gpv115Capability_===true){
+          const local115=ehAtual?buildPayload():item?.payload;
+          if(local115&&(!base115?.base||!gpv115Eq_(gpv115Clean_(local115),base115.base))){
+            if(!gpv115Archive_(rid,local115)){if(appStatus)appStatus.textContent='Contribuições locais preservadas no formulário: armazenamento indisponível.';return null;}
+            if(appStatus)appStatus.textContent='Vistoria concluída em outro aparelho. Cópia das contribuições locais preservada para revisão.';
+          }
+        }
         marcarRascunhoFinalizadoLocal_(rid);
         removerRascunhoLocal_(rid);
         removerCancelamentoRascunhoPendente_(rid);
@@ -1653,7 +1661,10 @@
         const modal = document.getElementById('localDraftsModal');
         if (!modal) return;
         const lista = renderizarGerenciadorRascunhosLocais_();
-        if (!lista.length) {
+        let recovery=modal.querySelector('#gpv115RecoveryAction');
+        if(!recovery){recovery=document.createElement('button');recovery.id='gpv115RecoveryAction';recovery.type='button';recovery.textContent='Exportar contribuições preservadas (revisão)';recovery.addEventListener('click',gpv115DownloadArchive_);(modal.querySelector('.local-drafts-card')||modal).append(recovery);}
+        recovery.hidden=!gpv115Archived_().length;
+        if (!lista.length && recovery.hidden) {
           if (appStatus) appStatus.textContent = 'Nenhuma vistoria em andamento foi encontrada neste aparelho.';
           return;
         }
@@ -1901,6 +1912,7 @@
           throw error;
         }
 
+        if(action==='config'&&data?.consulta==='rascunho_cancelar'){const s=gpv115Get_(String(data.id||''));if(s?.meta?.rev>0)data={...data,gpv115Rev:s.meta.rev};}
         const podeRepetir = opcoes?.noRetry === true ? false : requisicaoLeituraPodeRepetir_(action, data);
         const tentativas = podeRepetir ? 2 : 1;
         let ultimoErro = null;
@@ -1937,7 +1949,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.3.2', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.1', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3056,7 +3068,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.112.14';
+      const APP_REVISION_UI_ = '23.9.113.5.1';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -5558,7 +5570,6 @@
       }
 
       function appTemInteracaoCriticaParaAtualizacao_() {
-        if (gpv133Ui_?.critical()) return true;
         if (sendingQueue || submitting || syncAllPromise_ || syncSendingRecordIds_.size || syncSendingPhotoIds_.size) return true;
 
         // Uma vistoria que já recebeu a primeira alteração operacional não pode
@@ -7377,6 +7388,12 @@
       }
 
       async function chamarSalvarNoServidor(payload) {
+        if(payload?._gpv115Final){
+          const preparado115=await gpv115BeforeSend_(payload);
+          const armazenado115={...preparado115,_gpv115Final:{...preparado115._gpv115Final,base:gpv115Clean_(preparado115)}};
+          atualizarMetadadosPendente_(payload._appRegistroId,{payload:armazenado115});
+          payload=preparado115;
+        }
         if(payload?._appHorarios112){
           const cap=await apiRequest('config',{consulta:'horarios112_status'},12000,{silentSuccess:true});
           if(cap?.horarios112Disponivel!==true||cap?.horarios112Revisoes!==true||cap?.horarios112Versao!=='23.9.112.5') throw new Error('Backend de horários não atualizado. Registro mantido na fila.');
@@ -7928,6 +7945,7 @@
           if (!detalhe?.payload) throw new Error('Não foi possível carregar o rascunho compartilhado.');
 
           currentRecordId = id;
+          gpv115TakeRead_(detalhe,id);
           applyPayload(detalhe.payload, id);
           auxNotificationsActiveId = id;
 
@@ -15650,7 +15668,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         appStatus.textContent = 'Salvando a vistoria neste aparelho...';
         enfileirarRegistro(payload);
         atualizarResumoOperacionalHome_();
-        if (navigator.onLine) {
+        if (navigator.onLine && !payload._gpv115Final) {
           apiRequest('config', {
             consulta: 'rascunho_encerrar',
             id: registroEncerradoId,
@@ -17110,9 +17128,11 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         if (!notificacoesLiberacaoDraft.length) return '';
         try {
           return JSON.stringify(notificacoesLiberacaoDraft.map(local => ({
+            ...(gpv115Capability_===true?{id:String(local.id||'')}:{ }),
             tipoLocal: String(local.tipoLocal || '').trim(),
             complemento: String(local.complemento || '').trim(),
             irregularidades: (local.irregularidades || []).map(item => ({
+              ...(gpv115Capability_===true?{id:String(item.id||'')}:{ }),
               tipoIrregularidade: String(item.tipoIrregularidade || '').trim(),
               itemIrregular: String(item.itemIrregular || '').trim(),
               descricao: String(item.descricao || '').trim(),
@@ -18161,6 +18181,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       function payloadUploadFoto_(registro) {
         return {
           consulta: 'foto_irregularidade_salvar',
+          gpv115Native:Boolean(gpv115Get_(String(registro.rascunhoId||''))?.meta?.rev>0||gpv115Capability_===true),
           dataUrl: registro.dataUrl,
           edificacao: registro.edificacao,
           endereco: registro.endereco,
@@ -18184,12 +18205,24 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           manter: Boolean(resposta.manter),
           criadoEm: Number(registro?.criadoEm || Date.now())
         };
+        if(String(registro?.rascunhoId||'')!==String(currentRecordId||'')){
+          const rid=String(registro?.rascunhoId||''),draft=lerRascunhoLocalPorId_(rid);
+          if(!draft?.payload)throw new Error('Fotografia preservada na fila: abra o rascunho correspondente para revisar o vínculo.');
+          const p=draft.payload,field=(registro.tipoFoto==='geral'||String(registro.itemId)===FOTO_GERAL_ITEM_ID_)?'fotosGerais':'notificacoesLiberacao';
+          let list;try{list=JSON.parse(p[field]||'[]');}catch(_){throw new Error('Fotografia preservada: vínculo local inválido.');}
+          let updated=false;
+          function replacePhoto(v){if(Array.isArray(v)){for(let i=0;i<v.length;i++){const f=v[i];if(f&&String(f.id||'')===String(registro.id)&&Object.prototype.hasOwnProperty.call(f,'fileId')){v[i]=fotoServidor;updated=true;}else replacePhoto(f);}}else if(v&&typeof v==='object')Object.values(v).forEach(replacePhoto);}
+          replacePhoto(list);if(!updated)throw new Error('Fotografia preservada: vínculo local não encontrado.');
+          p[field]=JSON.stringify(list);localStorage.setItem(draftKeyAtual_(rid),JSON.stringify({...draft,payload:p,savedAt:Date.now()}));
+          registrarRascunhoLocal_(rid);await removerFotoPendenteDb_(registro.id);return;
+        }
         if (registro?.tipoFoto === 'geral' || String(registro?.itemId) === FOTO_GERAL_ITEM_ID_) {
           const pertenceAoRascunhoAtual = String(registro?.rascunhoId || '') === String(currentRecordId || '');
           if (pertenceAoRascunhoAtual) {
             const indice = fotosGeraisDraft_.findIndex(f => String(f.id || f.fileId) === String(registro.id));
             if (indice >= 0) fotosGeraisDraft_.splice(indice, 1, fotoServidor);
-            else fotosGeraisDraft_.push(fotoServidor);
+            else if(!fotosGeraisDraft_.some(f=>String(f.fileId||'')===fotoServidor.fileId))fotosGeraisDraft_.push(fotoServidor);
+            if(gpv115Capability_===true){const seen=new Set();fotosGeraisDraft_=fotosGeraisDraft_.filter(f=>{const k=String(f.fileId||f.id||'');if(!k||seen.has(k))return false;seen.add(k);return true;});}
           }
           await removerFotoPendenteDb_(registro.id).catch(() => {});
           if (pertenceAoRascunhoAtual) renderizarFotosGerais_();
@@ -18199,7 +18232,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           if (!Array.isArray(item.fotos)) item.fotos = [];
           const indice = item.fotos.findIndex(f => String(f.id || f.fileId) === String(registro.id));
           if (indice >= 0) item.fotos.splice(indice, 1, fotoServidor);
-          else item.fotos.push(fotoServidor);
+          else if(!item.fotos.some(f=>String(f.fileId||'')===fotoServidor.fileId))item.fotos.push(fotoServidor);
+          if(gpv115Capability_===true){const seen=new Set();item.fotos=item.fotos.filter(f=>{const k=String(f.fileId||f.id||'');if(!k||seen.has(k))return false;seen.add(k);return true;});}
           await removerFotoPendenteDb_(registro.id).catch(() => {});
           renderizarNotificacoesLiberacao_();
         }
@@ -24524,6 +24558,287 @@ Deseja usar o endereço cadastral do CNPJ?`,
       }
 
       let sharedDraftSyncTimer = null;
+
+// V113.5 — núcleo comum de reconciliação de rascunhos nativos.
+function gpv115Canonical_(v){
+  if(v===undefined||v===null)return null;
+  if(Array.isArray(v))return v.map(gpv115Canonical_);
+  if(typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,gpv115Canonical_(v[k])]));
+  return v;
+}
+function gpv115Eq_(a,b){return JSON.stringify(gpv115Canonical_(a))===JSON.stringify(gpv115Canonical_(b));}
+function gpv115Clean_(p){
+  const out=Object.create(null);
+  const ignored=new Set(['_appUsuarioSessao','_appUsuarioId','_appUsuarioNome','_appDispositivo','_appVersao','_appCriadoEm','_appEncerrarProcesso','_appEncerrarProcessoChave','_gpv115','_gpv115Final']);
+  if(!p||typeof p!=='object'||Array.isArray(p))return out;
+  for(const k of Object.keys(p).sort())if(/^[A-Za-z_][A-Za-z0-9_]{0,79}$/.test(k)&&!['__proto__','constructor','prototype'].includes(k)&&!ignored.has(k)){
+    const v=p[k];if(v===null||['string','number','boolean'].includes(typeof v)||Array.isArray(v)||(v&&typeof v==='object'))out[k]=v;
+  }
+  return out;
+}
+function gpv115PhotosPending_(p){
+  function scan(v){if(Array.isArray(v))return v.some(scan);if(v&&typeof v==='object'){if((v.id||v.fileId)&&Object.prototype.hasOwnProperty.call(v,'estado')&&(!v.fileId||v.estado==='pendente'))return true;return Object.values(v).some(scan);}return false;}
+  for(const k of ['fotosGerais','notificacoesLiberacao'])if(p?.[k]){try{if(scan(typeof p[k]==='string'?JSON.parse(p[k]):p[k]))return true;}catch(_){return true;}}return false;
+}
+function gpv115Group_(k){
+  if(['_appRegistroId','_appPreparacaoId','_appDduId','_appDduNumero'].includes(k))return '@identidade';
+  if(/^(localizacao)/.test(k))return '@gps';
+  if(k==='_appHorarios112')return '@horarios';
+  if(/^(irregularidadesFiscalizacao|_appMedidasProjetoPrevistas|notificacoesLiberacao)/.test(k))return '@classificacao';
+  if(/^(cepResponsavel|enderecoResponsavel|nomeResponsavel|responsavel$|rg$|mae$|nascimento$|profissao$|estadoCivil$|escolaridade$|telefone$|email$)/.test(k))return '@responsavel';
+  if(/^(tipoVistoria|demandaPrincipal|_appLicenciamento|situacaoLicenciamento|tipoLicenciamentoFiscalizacao|clcb|_appPossuiPscip|pscip|situacaoPscip|_appAcessoria|acessoria|tipoLiberacao|liberacaoParcial|retornoLiberacao|evento|pet|dduProtocol|sancao|_appSancao|situacaoMultaInfoscip|categoriaMeta|pendenciaDocumental|irregularidadesFiscalizacaoStatus)/.test(k))return '@classificacao';
+  if(/^(nivelRisco|area$|pavimentos$|altura$|ocupacao$)/.test(k))return '@edificacao';
+  if(/^(cnpj$|cpf$|_appIdentificadorTipo)/.test(k))return '@documentos';
+  if(/^(proprietario|responsavelUso)/.test(k))return '@vinculos';
+  return k;
+}
+function gpv115MergeFotos_(base,local,remote){
+  const parse=v=>{if(!v)return [];const a=typeof v==='string'?JSON.parse(v):v;if(!Array.isArray(a)||a.length>20)throw Error('lista inválida');return a;};
+  const index=a=>{const m=new Map();for(const f of a){const id=String(f?.fileId||f?.id||'');if(!id)throw Error('foto sem identidade');if(!m.has(id))m.set(id,f);}return m;};
+  try{
+    const b=index(parse(base)),l=index(parse(local)),r=index(parse(remote)),out=new Map(r);
+    for(const key of new Set([...b.keys(),...l.keys(),...r.keys()])){
+      const x=l.get(key),y=r.get(key),z=b.get(key);
+      if(gpv115Eq_(x,y)||gpv115Eq_(x,z))continue;
+      if(gpv115Eq_(y,z)){if(x)out.set(key,x);else out.delete(key);continue;}
+      // The same upload from two devices can differ only in local label/time.
+      if(!z&&x?.fileId&&x.fileId===y?.fileId)continue;
+      return null;
+    }
+    if(out.size>20)return null;
+    return out.size?JSON.stringify([...out.values()]):'';
+  }catch(_){return null;}
+}
+function gpv115Merge_(base,local,remote){
+  base=base==null?null:gpv115Clean_(base);local=gpv115Clean_(local);remote=gpv115Clean_(remote);
+  const keys=[...new Set([...Object.keys(base||{}),...Object.keys(local),...Object.keys(remote)])].sort();
+  const groups=Object.create(null);for(const k of keys){const g=gpv115Group_(k);(groups[g]||(groups[g]=[])).push(k);}
+  const merged={...remote}, conflicts=[], changed=[];
+  for(const g of Object.keys(groups)){
+    const ks=groups[g],pick=p=>Object.fromEntries(ks.map(k=>[k,p?.[k]??null]));
+    const l=pick(local),r=pick(remote),b=pick(base);
+    if(gpv115Eq_(l,r))continue;
+    if(base!==null&&gpv115Eq_(l,b))continue;
+    if(g==='fotosGerais'&&base!==null&&!gpv115Eq_(r,b)){
+      const fotos=gpv115MergeFotos_(base.fotosGerais,local.fotosGerais,remote.fotosGerais);
+      if(fotos!==null){merged.fotosGerais=fotos;if(!gpv115Eq_(fotos,remote.fotosGerais))changed.push('fotosGerais');continue;}
+    }
+    if(g==='@identidade'||base===null||!gpv115Eq_(r,b)){conflicts.push({group:g,keys:ks,local:l,remote:r});continue;}
+    for(const k of ks){if(Object.prototype.hasOwnProperty.call(local,k))merged[k]=local[k];else delete merged[k];}
+    changed.push(...ks.filter(k=>!gpv115Eq_(local[k],remote[k])));
+  }
+  return {merged,conflicts,changed};
+}
+
+      // V113.5 — integração ao formulário existente. Nenhum formulário duplicado.
+      const GPV115_NATIVE_CLIENT_=true;
+      let gpv115Capability_=null, gpv115CapUser_='', gpv115CapAt_=0;
+      let gpv115Busy_=false, gpv115Applying_=false, gpv115Reviewing_=false;
+
+      const gpv115Device_=(()=>{try{return crypto.randomUUID();}catch(_){return 'gpv-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}})();
+      let gpv115LeaseView_={},gpv115LeaseId_='',gpv115LeaseGroup_='',gpv115LeaseBusy_=false,gpv115LeaseAt_=0;
+      function gpv115Owner_(){return String(authState.usuario?.id||'')+':'+gpv115Device_;}
+      function gpv115UpdateLeases_(leases,id=currentRecordId){gpv115LeaseId_=String(id);gpv115LeaseView_=leases||{};gpv115PaintLeases_();}
+      function gpv115FieldGroup_(el){
+        if(!el||!form?.contains(el)||!el.matches?.('input,textarea,select')||el.type==='hidden'||['button','submit','reset','file'].includes(el.type))return '';
+        let k=String(el.id||el.name||'');
+        if(!k)return '';
+        if(/^gpv112(Inicio|Termino)$/.test(k))k='_appHorarios112';
+        if(k==='licenciamento')k='_appLicenciamento';
+        if(k==='possuiPscip')k='_appPossuiPscip';
+        if(/irregularidadeFiscalizacao/i.test(k)||el.dataset?.irregularidadeFiscalizacaoDetalhe!==undefined)k='irregularidadesFiscalizacao';
+        if(/ocupacao/i.test(k))k='ocupacao';
+        if(k==='medidasProjetoPrevistas')k='_appMedidasProjetoPrevistas';
+        if(['otherCity','cidadeSelect','outraCidade','cidadeOutro'].includes(k))k='cidade';
+        if(k==='responsavelUsoMesmoProprietarioCheck')k='responsavelUsoMesmoProprietario';
+        if(k==='mesmoEnderecoResponsavel'||k==='eventoResponsavelEhOrganizador')k='enderecoResponsavel';
+        if(el.closest('#notificacoesLiberacaoLista'))k='notificacoesLiberacao';
+        const group=gpv115Group_(k);
+        return group==='@identidade'?'':group;
+      }
+      function gpv115RemoteLease_(group){
+        if(!group||gpv115LeaseId_!==String(currentRecordId)||!navigator.onLine||gpv115Capability_!==true)return null;
+        const l=gpv115LeaseView_[group];return l&&l.until>Date.now()&&l.owner!==gpv115Owner_()?l:null;
+      }
+      function gpv115PaintLeases_(){
+        for(const el of form?.querySelectorAll('input,textarea,select')||[]){
+          const l=gpv115RemoteLease_(gpv115FieldGroup_(el));
+          if(l){el.classList.add('gpv115-remote-lock');el.setAttribute('data-gpv115-lock-label','Em edição por '+l.nome);}
+          else{el.classList.remove('gpv115-remote-lock');el.removeAttribute('data-gpv115-lock-label');}
+        }
+      }
+      async function gpv115Acquire_(el){
+        const group=gpv115FieldGroup_(el),id=String(currentRecordId||''),user=String(authState.usuario?.id||'');
+        if(!group||!id||gpv115LeaseBusy_||!navigator.onLine||!usuarioPodeOperar_()||vistoriaAguardandoPrimeiraEdicao_||gpv115Applying_||submitting)return false;
+        if(!gpv115Get_(id)?.meta?.rev)return false;
+        if(!await gpv115Cap_()||!gpv115Current_(id,user))return false;
+        // Only request groups that are present in the actual shared payload.
+        if(!Object.keys(gpv115Get_(id)?.base||{}).some(k=>gpv115Group_(k)===group))return false;
+        if(gpv115LeaseBusy_)return false;gpv115LeaseBusy_=true;
+        try{
+          const r=await apiRequest('config',{consulta:'rascunho_nativo115',op:'lease',id,group,device:gpv115Device_},12000,{silentSuccess:true,noRetry:true});
+          if(!gpv115Current_(id,user))return false;
+          if(r.leases)gpv115UpdateLeases_(r.leases,id);
+          if(r.granted){gpv115LeaseGroup_=group;gpv115LeaseAt_=Date.now();return true;}
+          if(r.lease)gpv115Banner_(gpv115Get_(id)?.meta,'Campo em edição por '+r.lease.nome+'.');return false;
+        }catch(_){return false;}finally{gpv115LeaseBusy_=false;}
+      }
+      async function gpv115ReleaseIdle_(id){
+        const g=gpv115LeaseGroup_;
+        if(!g||gpv115LeaseBusy_||gpv115LeaseId_!==String(id)||gpv115FieldGroup_(document.activeElement)===g)return;
+        if(gpv115LeaseView_[g]?.owner!==gpv115Owner_())return;
+        gpv115LeaseBusy_=true;
+        try{const r=await apiRequest('config',{consulta:'rascunho_nativo115',op:'release',id,group:g,device:gpv115Device_},12000,{silentSuccess:true,noRetry:true});if(String(currentRecordId)===String(id)&&r.leases){gpv115UpdateLeases_(r.leases,id);gpv115LeaseGroup_='';}}
+        catch(_){}finally{gpv115LeaseBusy_=false;}
+      }
+      // The conventional form remains editable offline. The server preserves any concurrent
+      // change as a divergence when reconnecting; known online remote leases prevent input.
+      function gpv115Prevent_(ev){
+        const l=gpv115RemoteLease_(gpv115FieldGroup_(ev.target));if(!l)return;
+        if(ev.type==='keydown'&&['Tab','Escape','Shift','Control','Alt','Meta'].includes(ev.key))return;
+        ev.preventDefault();ev.stopImmediatePropagation();
+        gpv115Banner_(gpv115Get_()?.meta,'Campo em edição por '+l.nome+'.');
+      }
+      form.addEventListener('focusin',ev=>{void gpv115Acquire_(ev.target);});
+      for(const t of ['pointerdown','beforeinput','keydown','click'])form.addEventListener(t,gpv115Prevent_,true);
+      setInterval(()=>{
+        if(document.hidden||vistaAtualNavegacao_()!=='form'||!navigator.onLine)return;
+        gpv115PaintLeases_();const el=document.activeElement;
+        if(gpv115FieldGroup_(el)&&Date.now()-gpv115LeaseAt_>18000)void gpv115Acquire_(el);
+      },18000);
+
+      function gpv115Key_(id=currentRecordId){return `gpv115:base:${draftUserId_()}:${id}`;}
+      function gpv115Get_(id=currentRecordId){try{return JSON.parse(localStorage.getItem(gpv115Key_(id))||'null');}catch(_){return null;}}
+      function gpv115Put_(id,base,meta){localStorage.setItem(gpv115Key_(id),JSON.stringify({base:gpv115Clean_(base),meta:meta||{rev:0,participants:{},pending:{}}}));}
+      function gpv115Current_(id,user){return String(currentRecordId)===String(id)&&String(authState.usuario?.id||'')===user&&usuarioPodeOperar_();}
+      function gpv115TakeRead_(d,id){
+        if(d?.payload&&String(d.payload._appRegistroId||'')===String(id)){
+          const local=lerRascunhoLocalPorId_(id),prior=gpv115Get_(id),remote=gpv115Clean_(d.payload);
+          if((d.payload._gpv115||gpv115Capability_===true)&&local?.payload){
+            const pending=!gpv115Eq_(gpv115Clean_(local.payload),prior?.base||remote);
+            if(pending){
+              // Keep the actual local draft and its original verified base. No silent replacement.
+              d.payload=local.payload;
+              return false;
+            }
+          }
+          try{gpv115Put_(id,d.payload,d.payload._gpv115);}catch(e){appStatus.textContent='Não foi possível guardar a base local da vistoria.';}
+        }return true;
+      }
+      async function gpv115Cap_(){
+        if(!GPV115_NATIVE_CLIENT_)return false;
+        const uid=String(authState.usuario?.id||'');if(!uid||!usuarioPodeOperar_())return false;
+        if(gpv115CapUser_!==uid){gpv115Capability_=null;gpv115CapUser_=uid;gpv115CapAt_=0;}
+        if(!navigator.onLine)return gpv115Capability_===true;
+        if(gpv115Capability_!==null&&Date.now()-gpv115CapAt_<60000)return gpv115Capability_;
+        try{const r=await apiRequest('config',{consulta:'rascunho_nativo115',op:'status'},12000,{silentSuccess:true,noRetry:true});if(gpv115CapUser_!==uid)return false;gpv115Capability_=r?.enabled===true&&r?.version==='113.5.1';gpv115CapAt_=Date.now();return gpv115Capability_;}catch(e){if(gpv115Capability_===true)throw e;return false;}
+      }
+      function gpv115Banner_(meta=null, msg=''){
+        let el=document.getElementById('gpv115NativeNotice');if(!el)return;
+        const people=Object.values(meta?.participants||{}),pending=Object.keys(meta?.pending||{}).length;
+        el.hidden=!(msg||people.length>1||pending);el.replaceChildren();if(el.hidden)return;
+        const span=document.createElement('span');span.textContent=msg||(pending?'Divergências pendentes de revisão.':'Preenchimento colaborativo · '+people.map(x=>x.nome).join(', '));el.append(span);
+        if(msg&&/diverg|revise/i.test(msg)){const b=document.createElement('button');b.type='button';b.textContent='Revisar divergências';b.style.marginLeft='8px';b.addEventListener('click',()=>{void gpv115Sync_('em_andamento',true);});el.append(b);}
+      }
+      function gpv115Archive_(id,p){try{const payload=gpv115Clean_(p);if(gpv115Archived_().some(x=>x.id===id&&gpv115Eq_(x.payload,payload)))return true;localStorage.setItem(`gpv115:preservado:${draftUserId_()}:${id}:${Date.now()}`,JSON.stringify({id,payload}));return true;}catch(_){return false;}}
+      function gpv115Archived_(){
+        const prefix=`gpv115:preservado:${draftUserId_()}:`,out=[];
+        try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith(prefix)){try{const v=JSON.parse(localStorage.getItem(k));if(v?.id&&v?.payload)out.push(v);}catch(_){}}}}catch(_){}return out;
+      }
+      function gpv115DownloadArchive_(){
+        const entries=gpv115Archived_();if(!entries.length)return;
+        const url=URL.createObjectURL(new Blob([JSON.stringify({versao:APP_VERSION,registros:entries},null,2)],{type:'application/json'}));
+        const a=document.createElement('a');a.href=url;a.download='GPV-contribuicoes-preservadas.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+      }
+      function gpv115Apply_(p,id){
+        gpv115Applying_=true;
+        try{applyPayload(p,id);saveDraft();}finally{gpv115Applying_=false;}
+      }
+      async function gpv115Resolve_(id,user,sent,r){
+        const pending=r.conflicts||[];if(!pending.length)return false;
+        const prior=gpv115Get_(id),extra=gpv115Merge_(prior?.base||null,sent,r.payload);
+        const byGroup=new Map(extra.conflicts.map(c=>[c.group,c]));
+        for(const c of pending){const now=byGroup.get(c.group);if(now){byGroup.set(c.group,{...c,...now,stored:c.local});}else byGroup.set(c.group,{...c,remote:Object.fromEntries(c.keys.map(k=>[k,r.payload[k]??null]))});}
+        const items=[...byGroup.values()];
+        if(gpv115Reviewing_)return false;gpv115Reviewing_=true;
+        try{
+          if(!gpv115Archive_(id,sent))throw new Error('Não foi possível preservar a contribuição local.');
+          const merged={...extra.merged};
+          for(const c of items){
+            const printable=o=>Object.entries(o||{}).map(([k,v])=>`${k}: ${typeof v==='string'?v:JSON.stringify(v)}`).join('\n');
+            const escolha=await escolherOpcaoGpv_(`Há alterações concorrentes nesta vistoria.\n\nNeste aparelho:\n${printable(c.local)}\n\nNo servidor:\n${printable(c.remote)}`,[...(c.group==='@identidade'?[]:[{valor:'local',titulo:'Usar minha contribuição'}]),{valor:'remoto',titulo:'Manter contribuição do servidor'}],'Revisar divergência');
+            if(!escolha||!gpv115Current_(id,user)||!gpv115Eq_(gpv115Clean_(buildPayload()),sent))return false;
+            if(escolha==='local')for(const k of c.keys){if(c.local[k]===null)delete merged[k];else merged[k]=c.local[k];}
+          }
+          const rr=await apiRequest('config',{consulta:'rascunho_nativo115',op:'sync',device:gpv115Device_,estado:'em_andamento',payload:merged,base:r.payload,rev:r.meta.rev,baseToken:r.meta.baseToken,resolve:true},18000,{noRetry:true,silentSuccess:true});
+          if(!gpv115Current_(id,user)||!gpv115Eq_(gpv115Clean_(buildPayload()),sent))return false;
+          if(rr.terminal||rr.needsBase||rr.conflicts?.length)return false;
+          gpv115Put_(id,rr.payload,rr.meta);gpv115Apply_(rr.payload,id);gpv115Banner_(rr.meta);return true;
+        }finally{gpv115Reviewing_=false;}
+      }
+      async function gpv115Sync_(estado='em_andamento',force=false){
+        if(gpv115Busy_||gpv115Applying_||gpv115Reviewing_||!navigator.onLine||!usuarioPodeOperar_())return false;
+        const id=String(currentRecordId),user=String(authState.usuario?.id||''),sent=gpv115Clean_(buildPayload());
+        if(!id||!user)return false;
+        gpv115Busy_=true;
+        try{
+          const prior=gpv115Get_(id);
+          const r=await apiRequest('config',{consulta:'rascunho_nativo115',op:'sync',device:gpv115Device_,estado,payload:sent,base:prior?.base||null,rev:prior?.meta?.rev??null,baseToken:prior?.meta?.baseToken||''},18000,{noRetry:true,silentSuccess:true});
+          if(!gpv115Current_(id,user))return false;
+          if(r.terminal){const ok=gpv115Archive_(id,sent);gpv115Banner_(prior?.meta,ok?'Vistoria encerrada em outro aparelho. Contribuições locais preservadas para revisão.':'Vistoria encerrada. Não foi possível arquivar; mantenha o formulário aberto.');return false;}
+          if(!r.payload||!r.meta)throw new Error('Resposta de sincronização inválida.');
+          // Se o formulário mudou durante a rede, não reaplicar uma fotografia antiga.
+          // O snapshot confirmado é guardado separadamente; divergências ficam no formulário.
+          const latest=gpv115Clean_(buildPayload());
+          if(!gpv115Eq_(latest,sent)){
+            if(!r.needsBase&&!r.conflicts?.length&&gpv115Eq_(r.payload,sent))gpv115Put_(id,r.payload,r.meta);
+            gpv115UpdateLeases_(r.meta?.leases||{});
+            return false;
+          }
+          gpv115UpdateLeases_(r.meta?.leases||{});
+          if(r.needsBase){
+            // Sem base confiável (rascunho antigo/offline): divergências exigem escolha explícita.
+            const review=gpv115Merge_(null,sent,r.payload);
+            if(review.conflicts.length){gpv115Banner_(r.meta,'Rascunho local sem revisão de referência. Revise antes de sincronizar.');if(!force)return false;await gpv115Resolve_(id,user,sent,{...r,conflicts:review.conflicts});return false;}
+          }
+          if(r.conflicts?.length){gpv115Banner_(r.meta,'Divergência detectada. Revise antes de registrar.');if(force)await gpv115Resolve_(id,user,sent,r);return false;}
+          const altered=!gpv115Eq_(sent,r.payload);
+          const focus=document.activeElement;if(altered&&!force&&focus?.matches?.('input,select,textarea,[contenteditable=true]'))return false;
+          gpv115Put_(id,r.payload,r.meta);
+          if(altered)gpv115Apply_(r.payload,id);
+          gpv115Banner_(r.meta);
+          void gpv115ReleaseIdle_(id);
+          if(force&&altered){appStatus.textContent='Dados recebidos de outro militar. Confira o formulário antes de registrar.';return false;}
+          return true;
+        }catch(e){gpv115Banner_(gpv115Get_(id)?.meta,e?.message||'Sincronização pendente.');return false;}
+        finally{gpv115Busy_=false;}
+      }
+      async function gpv115PrepareFinal_(){
+        if(!usuarioPodeOperar_())return {ok:true,native:false};
+        const prior=gpv115Get_();
+        let enabled;try{enabled=await gpv115Cap_();}catch(e){gpv115Banner_(prior?.meta,'Servidor indisponível. Seu rascunho permanece neste aparelho.');return {ok:false};}
+        if(!enabled&&!(prior?.meta?.rev>0)&&(navigator.onLine||gpv115Capability_===false))return {ok:true,native:false};
+        if(!navigator.onLine){
+          // A fila normal preserva o registro do militar único. A revisão será checada no servidor.
+          if(Object.keys(prior?.meta?.participants||{}).length>1||Object.keys(prior?.meta?.pending||{}).length){gpv115Banner_(prior?.meta,'Vistoria compartilhada: conecte-se para conferir as contribuições antes de concluir.');return {ok:false};}
+          return {ok:true,native:true,base:prior?.base||null,rev:prior?.meta?.rev??null,baseToken:prior?.meta?.baseToken||''};
+        }
+        if(!enabled||!await gpv115Sync_('em_andamento',true)){gpv115Banner_(gpv115Get_()?.meta,'Confira a sincronização ou as divergências antes de registrar.');return {ok:false};}
+        const s=gpv115Get_();if(!s||Object.keys(s.meta.pending||{}).length)return {ok:false};
+        if(gpv115PhotosPending_(s.base)){gpv115Banner_(s.meta,'Existem fotografias aguardando sincronização.');return {ok:false};}
+        return {ok:true,native:true,base:s.base,rev:s.meta.rev,baseToken:s.meta.baseToken};
+      }
+      async function gpv115BeforeSend_(payload){
+        const mark=payload?._gpv115Final;if(!mark)return payload;
+        if(!await gpv115Cap_())throw new Error('Backend colaborativo indisponível. Registro preservado na fila.');
+        const p=gpv115Clean_(payload);
+        // Uma revisão confirmada não é alterada silenciosamente durante o reenvio.
+        const r=await apiRequest('config',{consulta:'rascunho_nativo115',op:'sync',device:gpv115Device_,payload:p,base:mark.base||null,rev:mark.rev,baseToken:mark.baseToken||'',estado:'em_andamento'},18000,{noRetry:true,silentSuccess:true});
+        if(r.terminal){if(mark.rev==null)throw new Error('Vistoria encerrada por outro militar; contribuições na fila requerem revisão.');return {...payload,_gpv115Final:{rev:mark.rev,baseToken:mark.baseToken||''}};}
+        if(r.needsBase||r.conflicts?.length||Object.keys(r.meta?.pending||{}).length||!gpv115Eq_(p,r.payload))throw new Error('A vistoria foi modificada por outro militar. Registro preservado na fila para revisão, sem publicação.');
+        return {...payload,_gpv115Final:{rev:r.meta.rev,baseToken:r.meta.baseToken}};
+      }
+
       async function sincronizarRascunhoCompartilhado_(estado = 'em_andamento', silencioso = true) {
         if (!usuarioPodeOperar_() || !navigator.onLine) return false;
         if (vistoriaAguardandoPrimeiraEdicao_) return false;
@@ -24532,6 +24847,9 @@ Deseja usar o endereço cadastral do CNPJ?`,
         if (assinaturaFinalizadaLocal_(payload)) return false;
         payload._appRegistroId = currentRecordId;
         try {
+          if(gpv115Applying_)return false;
+          if(await gpv115Cap_())return await gpv115Sync_(estado,!silencioso);
+          if(gpv115Get_()?.meta?.rev>0)return false;
           await apiRequest('config', { consulta: 'rascunho_salvar', estado, payload }, 18000);
           atualizarEstadoSalvamentoIrregularidades_('synced', '✓ Salva e sincronizada');
           if (modoAcessoAuxiliarNotificacoesAtivo_() && auxNotificationsMeta) {
@@ -24566,6 +24884,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         }catch(e){}finally{sharedDraftStateChecking=false;}
       }
       setInterval(verificarEstadoRascunhoCompartilhado_,8000);
+      setInterval(async()=>{if(!document.hidden&&vistaAtualNavegacao_()==='form'&&!submitting&&!vistoriaAguardandoPrimeiraEdicao_&&rascunhoAtualEmAndamento_()&&navigator.onLine&&usuarioPodeOperar_()) {try{if(await gpv115Cap_())await gpv115Sync_();}catch(_){}}},10000);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden) verificarEstadoRascunhoCompartilhado_();});
       window.addEventListener('focus',verificarEstadoRascunhoCompartilhado_);
 
@@ -24635,6 +24954,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
           const detalhe = await apiRequest('config', { consulta: 'rascunho', id: item.id }, 20000);
           if (!detalhe?.payload) throw new Error('Rascunho não encontrado.');
           currentRecordId = String(item.id || currentRecordId);
+          gpv115TakeRead_(detalhe,String(item.id));
           applyPayload(detalhe.payload, item.id);
           saveDraft();
           appStatus.textContent = `Vistoria compartilhada carregada${item.atualizadoPor ? ` — última atualização: ${item.atualizadoPor}` : ''}.`;
@@ -24938,6 +25258,8 @@ Deseja usar o endereço cadastral do CNPJ?`,
       }
 
       function resetForm(preservarRascunhoAtual = false, limpezaForte = false) {
+        gpv115LeaseId_='';gpv115LeaseView_={};gpv115LeaseGroup_='';gpv115PaintLeases_();
+        gpv115Banner_();
         restaurarPainelProgramadas_(false);
         vistoriaAguardandoPrimeiraEdicao_ = false;
         clearTimeout(vistoriaEstadoInicialTimer_);
@@ -25660,6 +25982,12 @@ Deseja usar o endereço cadastral do CNPJ?`,
           return;
         }
 
+        const final115=await gpv115PrepareFinal_();
+        if(!final115.ok)return;
+        if(final115.native){
+          if(!gpv115Eq_(gpv115Clean_(payload),gpv115Clean_(buildPayload()))) {appStatus.textContent='O formulário mudou durante a revisão. Confira antes de registrar.';return;}
+          payload._gpv115Final={rev:final115.rev,base:final115.base,baseToken:final115.baseToken||''};
+        }
         ultimoRegistroConsultaChave = '';
         ultimoRegistroParaOrientacoes = { ...payload };
         registrarHistoricoOperacionalLocal_(payload);
@@ -25675,7 +26003,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         appStatus.textContent = 'Salvando a vistoria neste aparelho...';
         enfileirarRegistro(payload);
         atualizarResumoOperacionalHome_();
-        if (navigator.onLine) {
+        if (navigator.onLine && !payload._gpv115Final) {
           apiRequest('config', {
             consulta: 'rascunho_encerrar',
             id: registroEncerradoId,
@@ -29660,6 +29988,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
             const detalhe = await apiRequest('config', { consulta: 'rascunho', id: String(item.rascunhoId) }, 20000);
             if (!detalhe?.payload) throw new Error('Rascunho compartilhado do DDU não encontrado.');
             currentRecordId = String(item.rascunhoId || currentRecordId);
+            gpv115TakeRead_(detalhe,String(item.rascunhoId));
             applyPayload(detalhe.payload, item.rascunhoId);
             dduEmUsoId = String(item.id || dduEmUsoId || '');
             dduEmUsoNumero = String(item.numeroDdu || detalhe.payload?._appDduNumero || detalhe.payload?.dduProtocol || '');
@@ -31753,6 +32082,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
             const detalhe = await apiRequest('config', { consulta: 'rascunho', id: String(item.rascunhoId) }, 20000);
             if (!detalhe?.payload) throw new Error('Rascunho compartilhado não encontrado.');
             currentRecordId = String(item.rascunhoId || currentRecordId);
+            gpv115TakeRead_(detalhe,String(item.rascunhoId));
             applyPayload(detalhe.payload, item.rascunhoId);
             mostrarIrregularidadesPreviasNaFicha_(item.irregularidadesPrevias || '');
             preparacaoEmUsoId = String(item.id || preparacaoEmUsoId || '');
@@ -32753,10 +33083,12 @@ Deseja usar o endereço cadastral do CNPJ?`,
       }, true);
 
       form.addEventListener('input', event => {
+        if(event.target?.closest?.('#vistoriaTechnicalSearchForm'))return;
         bloquearEventoAutofillResponsavelNovaVistoria_(event);
       }, true);
 
       form.addEventListener('input', event => {
+        if(event.target?.closest?.('#vistoriaTechnicalSearchForm'))return;
         if (event.isTrusted) ativarInicioEfetivoVistoria_('preenchimento do formulário');
         if (RESPONSAVEL_EDITABLE_FIELDS_.has(String(event.target?.id || '')) && !preenchendoResponsavelLookup) {
           marcarCampoResponsavelEditadoManual_(event.target.id);
@@ -32777,6 +33109,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         scheduleDraftSave();
       });
       form.addEventListener('change', event => {
+        if(event.target?.closest?.('#vistoriaTechnicalSearchForm'))return;
         if (event.isTrusted) ativarInicioEfetivoVistoria_('alteração do formulário');
         if (['endereco','numero','bairro','cidadeSelect','outraCidade'].includes(event.target.id)) atualizarLinkRotaVistoria_();
         if (ehFluxoLiberacao_() && ['endereco','numero','cnpj','pscip','cidade','cidadeOutro'].includes(event.target.id)) {
@@ -32786,6 +33119,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         scheduleDraftSave();
       });
       form.addEventListener('focusout', event => {
+        if(event.target?.closest?.('#vistoriaTechnicalSearchForm'))return;
         agendarAvancoValidacaoGuiada_(event);
       });
       areaInput?.addEventListener('input', () => { atualizarVerificacaoMetasFiscalizacao_(); atualizarEstimativaMultaVistoria_(); scheduleDraftSave(); });
@@ -33822,7 +34156,11 @@ Deseja usar o endereço cadastral do CNPJ?`,
         }
       })();
 
-      vistoriaTechnicalSearchForm?.addEventListener('submit', event => { event.preventDefault(); try { saveDraft(); } catch (e) {} abrirPesquisaTecnicaUnificada_(vistoriaTechnicalSearchInput?.value || ''); });
+      // A busca técnica fica dentro do formulário de vistoria sem um <form> aninhado.
+      // Forms aninhados são inválidos em HTML e encerravam o formulário principal antes de vários campos.
+      const executarBuscaTecnicaVistoria_=event=>{event.preventDefault();event.stopPropagation();try{saveDraft();}catch(e){}abrirPesquisaTecnicaUnificada_(vistoriaTechnicalSearchInput?.value||'');};
+      document.getElementById('vistoriaTechnicalSearchBtn')?.addEventListener('click',executarBuscaTecnicaVistoria_);
+      vistoriaTechnicalSearchInput?.addEventListener('keydown',event=>{if(event.key==='Enter')executarBuscaTecnicaVistoria_(event);});
       technicalUnifiedSearchCloseBtn?.addEventListener('click', fecharPesquisaTecnicaUnificada_);
       technicalUnifiedSearchModal?.addEventListener('click', event => {
         if (event.target === technicalUnifiedSearchModal) { fecharPesquisaTecnicaUnificada_(); return; }
@@ -34421,11 +34759,6 @@ Deseja usar o endereço cadastral do CNPJ?`,
       atualizarStatusConexao();
       sincronizarResponsavelUsoComProprietario_(false);
       carregarSessaoLocalBm_();
-      // V113.3: módulo isolado, perfil GPV real e API já autenticada. A vistoria oficial permanece intacta.
-      if (typeof window.GPV133Mount === 'function') {
-        try { gpv133Ui_ = window.GPV133Mount({api:apiRequest,user:()=>authState.sessionToken&&!sessaoTokenExpiradaBm_(authState.sessionToken)&&authState.usuario?{...authState.usuario,perfil:perfilAcessoAtual_()}:null,closeMenu:fecharMenuMais_,afterPublish:()=>{limparCachesConsulta_();void atualizarPlanilhaEmSegundoPlano();agendarAtualizacoesPainelAposEnvio_();},message:m=>{void avisarGpv_(m,'Vistoria colaborativa');}}); }
-        catch(e){ console.warn('V113.3: módulo colaborativo indisponível.', e?.message); }
-      }
 
       (async () => {
         // V23.9.99hl — com sessão válida, a saudação aparece em toda abertura e

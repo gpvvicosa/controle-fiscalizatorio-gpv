@@ -78,9 +78,9 @@
 // V23.9.99hm — atualizações descobertas após a abertura ficam em segundo plano até a próxima abertura ou ação manual.
 // V23.9.99hl — shell da abertura confiável com saudação e continuidade visual dos registros recentes.
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
-const CACHE_NAME = 'gpv-vistorias-shell-20261205-v23-9-113-3-1-integracao';
+const CACHE_NAME = 'gpv-vistorias-shell-20261205-v23-9-113-5-1-native';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.113.3.2';
+const VERSION = '23.9.113.5.1';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
@@ -124,7 +124,6 @@ const CORE_SHELL = [
   `./ocupacoes.js?v=${VERSION}`,
   `./notificacoes-infoscip.js?v=${VERSION}`,
   `./app.js?v=${VERSION}`,
-  `./colab1133.js?v=${VERSION}`,
   `./app-vistoriador-ck.webmanifest?v=${VERSION}`,
   `./assets/app-vistoriador-icon-192-ck.png?v=${VERSION}`,
   `./assets/app-vistoriador-icon-512-ck.png?v=${VERSION}`,
@@ -193,9 +192,9 @@ function ehDocumentoRuntime_(url) {
 // durante uma instalação parcial; a versão anterior continua disponível.
 async function conferirVersaoShell111_(recurso, response) {
   const path = caminhoRelativoAoEscopo_(recurso);
-  if (path !== '/index.html' && path !== '/app.js' && path !== '/duvidas-tecnicas.html' && path !== '/colab1133.js') return;
+  if (path !== '/index.html' && path !== '/app.js' && path !== '/duvidas-tecnicas.html') return;
   const texto = await response.clone().text();
-  const marcador = path === '/app.js' ? `const APP_VERSION = '${VERSION}';` : path === '/colab1133.js' ? `const GPV133_RELEASE='${VERSION}';` : `name="gpv-release" content="${VERSION}"`;
+  const marcador = path === '/app.js' ? `const APP_VERSION = '${VERSION}';` : `name="gpv-release" content="${VERSION}"`;
   if (!texto.includes(marcador)) throw new Error(`Publicação ainda incompleta: ${path}`);
 }
 const CORE_PATHS111 = new Set(CORE_SHELL.map(recurso => caminhoRelativoAoEscopo_(recurso)));
