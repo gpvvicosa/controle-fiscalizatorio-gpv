@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.5.1';
+      const APP_VERSION = '23.9.113.5.2';
       const APP_VERSION_DATE = '05/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1949,7 +1949,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.1', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.2', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3068,7 +3068,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.5.1';
+      const APP_REVISION_UI_ = '23.9.113.5.2';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -31754,7 +31754,7 @@ function gpv115Merge_(base,local,remote){
         box.classList.toggle('needs-review',item.statusTecnico==='conferencia');
       }
 
-      function confirmarCancelamentoPreenchimento_(titulo) {
+      function confirmarCancelamentoPreenchimento_(titulo, revisao = null) {
         return new Promise(resolve => {
           const modal = document.getElementById('cancelFillModal');
           const listaProgramadasEstavaAberta = Boolean(programmedListModal && !programmedListModal.hidden);
@@ -31765,6 +31765,11 @@ function gpv115Merge_(base,local,remote){
           const fechar = document.getElementById('cancelFillCloseBtn');
           if (!modal || !voltar || !confirmar) return resolve(false);
           if (nome) nome.textContent = String(titulo || 'esta vistoria');
+          const aviso = modal.querySelector('.cancel-fill-warning');
+          if (aviso) aviso.textContent = revisao?.preservado
+            ? 'O preenchimento será encerrado para todos os participantes ('+(revisao.participants||[]).join(', ')+'). A programação será mantida. As contribuições já sincronizadas serão preservadas no histórico do rascunho cancelado.'+(revisao.divergencias?' Há divergências pendentes, que também ficarão preservadas.':'')
+            : 'Os dados preenchidos depois que esta vistoria foi iniciada serão excluídos.';
+
           modal.hidden = false;
           document.body.classList.add('review-open');
           let finalizado = false;
@@ -31842,11 +31847,29 @@ function gpv115Merge_(base,local,remote){
         return true;
       }
 
+      // A confirmação ocorre depois da leitura da revisão oficial; não depende de base local antiga.
+      async function gpv115CancelarProgramada_(id,preparacaoId,titulo){
+        const request={consulta:'rascunho_cancelar_programada1152',id,preparacaoId,device:gpv115Device_};
+        const preview=await apiRequest('config',{...request,gpv115CancelPreview:true},18000,{noRetry:true,silentSuccess:true});
+        if(!preview?.ok||(!preview.legacy&&!preview.proof&&!preview.jaCancelado))throw new Error('Servidor sem suporte ao cancelamento seguro. Atualize o backend primeiro.');
+        if(!preview.jaCancelado&&!await confirmarCancelamentoPreenchimento_(titulo,preview))return null;
+        if(String(currentRecordId)===String(id)){
+          clearTimeout(saveTimer);clearTimeout(sharedDraftSyncTimer);
+        }
+        if(preview.preservado){
+          if(!preview.jaCancelado&&(await listarFotosPendentesDb_()).some(x=>String(x.rascunhoId||'')===String(id)))throw new Error('Existem fotografias pendentes neste aparelho. Sincronize antes de cancelar.');
+          const local=String(currentRecordId)===String(id)?buildPayload():lerRascunhoLocalPorId_(id)?.payload;
+          if(local&&!gpv115Archive_(id,local))throw new Error('Não foi possível preservar a cópia local. Cancelamento não efetuado.');
+        }
+        const res=preview.jaCancelado?preview:await apiRequest('config',{...request,gpv115CancelConfirmed:true,gpv115CancelProof:preview.proof||''},18000,{noRetry:true});
+        if(!res?.ok||!res.cancelado)throw new Error('Cancelamento não confirmado pelo servidor.');
+        marcarRascunhoFinalizadoLocal_(id);
+        return res;
+      }
+
       async function cancelarPreenchimentoAtual_() {
         if (!preparacaoEmUsoId || !currentRecordId) return;
         const titulo = value('nomeFantasia') || value('razaoSocial') || value('endereco') || 'esta vistoria';
-        if (!await confirmarCancelamentoPreenchimento_(titulo)) return;
-
         if (!navigator.onLine) {
           appStatus.textContent = 'É necessária internet para cancelar o preenchimento compartilhado.';
           return;
@@ -31861,13 +31884,9 @@ function gpv115Merge_(base,local,remote){
         }
 
         try {
-          await apiRequest('config', {
-            consulta: 'rascunho_cancelar',
-            id: rascunhoId,
-            preparacaoId
-          }, 12000);
-
-          await removerFotosPendentesRascunhoDb_(rascunhoId).catch(() => {});
+          const cancelado=await gpv115CancelarProgramada_(rascunhoId,preparacaoId,titulo);
+          if(!cancelado)return;
+          if(!cancelado.preservado)await removerFotosPendentesRascunhoDb_(rascunhoId).catch(() => {});
           removerRascunhoLocal_(rascunhoId);
 
           preparacoesVistoria = preparacoesVistoria.map(p => {
@@ -31896,8 +31915,6 @@ function gpv115Merge_(base,local,remote){
       async function cancelarPreenchimentoPreparacao_(item) {
         if (!item?.vistoriaIniciada || !item?.rascunhoId) return;
         const titulo = item.nomeFantasia || item.razaoSocial || item.endereco || 'esta vistoria';
-        const confirmar = await confirmarCancelamentoPreenchimento_(titulo);
-        if (!confirmar) return;
         if (!navigator.onLine) {
           if (programmedListModal) programmedListModal.hidden = false;
           if (preparedInspectionsStatus) preparedInspectionsStatus.textContent = 'É necessária internet para cancelar um preenchimento compartilhado.';
@@ -31909,13 +31926,9 @@ function gpv115Merge_(base,local,remote){
         try {
           if (preparedInspectionsStatus) preparedInspectionsStatus.textContent = 'Cancelando preenchimento...';
 
-          await apiRequest('config', {
-            consulta: 'rascunho_cancelar',
-            id: rascunhoId,
-            preparacaoId
-          }, 12000);
-
-          await removerFotosPendentesRascunhoDb_(rascunhoId).catch(() => {});
+          const cancelado=await gpv115CancelarProgramada_(rascunhoId,preparacaoId,titulo);
+          if(!cancelado)return;
+          if(!cancelado.preservado)await removerFotosPendentesRascunhoDb_(rascunhoId).catch(() => {});
           removerRascunhoLocal_(rascunhoId);
           if (String(currentRecordId) === rascunhoId) resetForm(true);
 
