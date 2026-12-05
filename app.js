@@ -107,8 +107,8 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.112.14';
-      const APP_VERSION_DATE = '02/12/2026';
+      const APP_VERSION = '23.9.113.3.1';
+      const APP_VERSION_DATE = '05/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
       // V23.9.99gw — estabilização: retomada menos agressiva, configuração sincronizada por janela e cache documental sob demanda.
@@ -185,6 +185,7 @@
 
       registrarEstadoRetomadaApp_();
       let authState = { usuario: null, sessionToken: '' };
+      let gpv133Ui_ = null;
       let authPendingUserId = '';
       let authPendingBm = '';
       let authSessionTimer = 0;
@@ -567,6 +568,7 @@
       }
 
       function salvarSessaoLocalBm_(usuario, sessionToken) {
+        if (!usuario || String(usuario.id || '') !== String(authState.usuario?.id || '') || !sessionToken) gpv133Ui_?.close();
         authState = { usuario: usuario || null, sessionToken: String(sessionToken || '') };
         try {
           if (usuario) localStorage.setItem(AUTH_USER_STORAGE, JSON.stringify(usuario));
@@ -1935,7 +1937,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.112.14', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.3.1', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -5556,6 +5558,7 @@
       }
 
       function appTemInteracaoCriticaParaAtualizacao_() {
+        if (gpv133Ui_?.critical()) return true;
         if (sendingQueue || submitting || syncAllPromise_ || syncSendingRecordIds_.size || syncSendingPhotoIds_.size) return true;
 
         // Uma vistoria que já recebeu a primeira alteração operacional não pode
@@ -34418,6 +34421,11 @@ Deseja usar o endereço cadastral do CNPJ?`,
       atualizarStatusConexao();
       sincronizarResponsavelUsoComProprietario_(false);
       carregarSessaoLocalBm_();
+      // V113.3: módulo isolado, perfil GPV real e API já autenticada. A vistoria oficial permanece intacta.
+      if (typeof window.GPV133Mount === 'function') {
+        try { gpv133Ui_ = window.GPV133Mount({api:apiRequest,user:()=>authState.sessionToken&&!sessaoTokenExpiradaBm_(authState.sessionToken)&&authState.usuario?{...authState.usuario,perfil:perfilAcessoAtual_()}:null,closeMenu:fecharMenuMais_,afterPublish:()=>{limparCachesConsulta_();void atualizarPlanilhaEmSegundoPlano();agendarAtualizacoesPainelAposEnvio_();},message:m=>{void avisarGpv_(m,'Vistoria colaborativa');}}); }
+        catch(e){ console.warn('V113.3: módulo colaborativo indisponível.', e?.message); }
+      }
 
       (async () => {
         // V23.9.99hl — com sessão válida, a saudação aparece em toda abertura e
