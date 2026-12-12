@@ -107,8 +107,8 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.5.2';
-      const APP_VERSION_DATE = '05/12/2026';
+      const APP_VERSION = '23.9.113.5.3';
+      const APP_VERSION_DATE = '12/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
       // V23.9.99gw — estabilização: retomada menos agressiva, configuração sincronizada por janela e cache documental sob demanda.
@@ -1949,7 +1949,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.2', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.3', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3068,7 +3068,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.5.2';
+      const APP_REVISION_UI_ = '23.9.113.5.3';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -11763,15 +11763,39 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
 
       let recordRedsRegistroAtual = null;
 
+      // V113.5.3: natureza e demanda da liberação, sem reclassificar fiscalização.
+      function gpv1153Partes_(v) { return String(v || '').split(/\s*\|\s*|\s*;\s*|\n+/).map(x=>x.trim()).filter(Boolean); }
+      function gpv1153PetLiberacao_(registro) {
+        return String(valorCampoFicha_(registro,'Natureza') || '').trim().toUpperCase()==='P01003' ||
+          gpv1153Partes_(valorCampoFicha_(registro,'Demanda')).some(v=>normalize(v)===normalize('PET'));
+      }
+      function gpv1153Natureza_(tipo,demanda,natureza) {
+        const v=String(natureza||'').trim();
+        if (!['liberacao','vistoria de liberacao'].includes(normalize(tipo))) return v;
+        const partes=gpv1153Partes_(demanda).map(normalize);
+        if(partes.includes(normalize('PET'))) return 'P01003';
+        if(partes.includes(normalize('Liberação')) && (!v || ['P01002','P01003'].includes(v.toUpperCase()))) return 'P01002';
+        return v;
+      }
+      function gpv1153OpcoesDemanda_(tipo,atual) {
+        const lib=['liberacao','vistoria de liberacao'].includes(normalize(tipo));
+        const base=lib?['Liberação','PET']:['Iniciativa','DDU','Alerta Vermelho','Vistoria Acessória','Eventos declaratórios','PET','Renovação AVCB',...(typeof demandasConfiguradas!=='undefined'?demandasConfiguradas:[])];
+        const seen=new Set(); return [...base,atual].filter(v=>{const n=normalize(v);if(!n||seen.has(n)||(!lib&&['liberacao','brigada','clcb','nivel de risco iii'].includes(n)&&v!==atual))return false;seen.add(n);return true;});
+      }
       function modeloRelatorioRedsLiberacao_(registro, situacao) {
         const n = normalize(situacao);
         const tipoLiberacao = normalize(valorCampoFicha_(registro, 'Tipo da liberação'));
         const parcial = tipoLiberacao === normalize('Parcial');
         const demanda = normalize(valorCampoFicha_(registro, 'Demanda'));
-        const pet = demanda.includes(normalize('PET'));
+        const pet = gpv1153PetLiberacao_(registro);
+        if(pet && n===normalize('Notificado')) return {titulo:'PET — vistoria não liberada',texto:'FOI REALIZADA VISTORIA DE SEGURANÇA CONTRA INCÊNDIO E PÂNICO NO EVENTO TEMPORÁRIO “{{EVENTO_NOME}}”, VINCULADO AO PSCIP Nº {{PSCIP}}. O RESULTADO REGISTRADO FOI NOTIFICADO. CONFERIR E DESCREVER AS NÃO CONFORMIDADES E AS ORIENTAÇÕES EFETIVAMENTE PRESTADAS ANTES DO LANÇAMENTO NO REDS.'};
         if (n === normalize('Notificado')) return parcial ? null : modeloRedsEfetivo_('liberacao', 'notificado');
         if (n !== normalize('Liberado')) return null;
-        if (pet) return modeloRedsEfetivo_('liberacao', 'pet');
+        if (pet) {
+          if(parcial) return {titulo:'PET — liberação parcial',texto:'FOI REALIZADA VISTORIA PARCIAL DO EVENTO TEMPORÁRIO “{{EVENTO_NOME}}”, PSCIP Nº {{PSCIP}}. A LIBERAÇÃO REGISTRADA RESTRINGE-SE A {{AREA_PARCIAL_DESC}}, ÁREA DE {{AREA_PARCIAL}} M². CONFERIR AS CONDIÇÕES E EVENTUAIS PENDÊNCIAS ANTES DO LANÇAMENTO NO REDS.'};
+          if(normalize(valorCampoFicha_(registro,'Pendência documental'))===normalize('Sim')) return {titulo:'PET — com pendência documental',texto:'FOI REALIZADA VISTORIA DO EVENTO TEMPORÁRIO “{{EVENTO_NOME}}”, PSCIP Nº {{PSCIP}}. O RESULTADO REGISTRADO FOI LIBERADO COM PENDÊNCIA DOCUMENTAL. A EMISSÃO DO AVCB ESTÁ CONDICIONADA À REGULARIZAÇÃO DAS PENDÊNCIAS. CONFERIR AS CONDIÇÕES E COMPLEMENTAR O HISTÓRICO ANTES DO LANÇAMENTO NO REDS.'};
+          return modeloRedsEfetivo_('liberacao', 'pet');
+        }
         if (parcial) return modeloRedsEfetivo_('liberacao', 'parcial');
         const pendencia = normalize(valorCampoFicha_(registro, 'Pendência documental'));
         return pendencia === normalize('Sim')
@@ -12201,6 +12225,10 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
       async function copiarRelatorioReds_() {
         const texto = String(recordRedsReportText?.value || '');
         if (!texto) return;
+        if(recordRedsRegistroAtual&&normalize(valorCampoFicha_(recordRedsRegistroAtual,'Tipo de vistoria')).includes('liberacao')&&gpv1153PetLiberacao_(recordRedsRegistroAtual)&&/NÃO INFORMAD[OA]|CONFERIR E DESCREVER|COMPLEMENTAR O HISTÓRICO|CONFERIR AS CONDIÇÕES/.test(texto)){
+          if(recordRedsCopyStatus)recordRedsCopyStatus.textContent='Confira os dados e complete o histórico do PET antes de copiar.';
+          return;
+        }
         if (recordRedsModelSelect?.value === 'alertaVermelho' && /\[INFORMAR |\[DESCREVER A CONSTATAÇÃO/.test(texto)) {
           if (recordRedsCopyStatus) recordRedsCopyStatus.textContent = 'Preencha o número da operação, ano, Ordem de Serviço e constatação antes de copiar.';
           recordAlertaVermelhoFields?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -13238,6 +13266,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
       function registroEhPetCorrecao_(registro) {
         const demanda = normalize(valorCampoFicha_(registro, 'Demanda'));
         const tipo = normalize(valorCampoFicha_(registro, 'Tipo de vistoria'));
+        if(tipo.includes('liberacao') && gpv1153PetLiberacao_(registro)) return true;
         return demanda === normalize('PET') ||
           demanda.includes(normalize('PET')) ||
           tipo.includes(normalize('PET')) ||
@@ -13503,7 +13532,12 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
           const base = partes.filter(v => !metas.some(m => normalize(m) === normalize(v)));
           const somenteMetas = String(recordCorrectionModal?.dataset.correctionSection || '') === 'demanda';
           const checks = metas.map(v => `<label><input type="checkbox" data-correction-meta1128 value="${escapeAttr(v)}"${partes.some(x => normalize(x) === normalize(v)) ? ' checked' : ''}> ${escapeHtml(v)}</label>`).join('');
-          return `<div class="${classe}" data-correction-demanda1128><span>${escapeHtml(campo.rotulo)}</span><label>Demanda principal / demais classificações<input type="text" data-correction-demanda-base1128 value="${escapeAttr(base.join(' | '))}"${somenteMetas ? ' readonly' : ''}></label><div class="prepare-measures-grid">${checks}</div><small>Marque as metas efetivamente atendidas. Nível III e classificações especiais permanecem conforme o registro; use a ação própria para corrigi-los.</small><textarea id="${escapeAttr(id)}" ${comum} hidden>${escapeHtml(valorAtual)}</textarea></div>`;
+          const tipo=valorCampoFicha_(recordCorrectionRegistroAtual,'Tipo de vistoria');
+          const principal=base[0]||'';
+          const complementos=base.slice(1);
+          const opcoes=gpv1153OpcoesDemanda_(tipo,principal);
+          const seletor=somenteMetas?`<input type="text" data-correction-demanda-base1128 value="${escapeAttr(principal)}" readonly>`:`<select data-correction-demanda-base1128 aria-label="Demanda principal"><option value="">Selecione</option>${opcoes.map(v=>`<option value="${escapeAttr(v)}"${normalize(v)===normalize(principal)?' selected':''}>${escapeHtml(v==='PET'?'PET — Evento temporário':v)}</option>`).join('')}</select>`;
+          return `<div class="${classe}" data-correction-demanda1128><span>${escapeHtml(campo.rotulo)}</span><label>Demanda principal${seletor}</label>${complementos.map(v=>`<input type="hidden" data-correction-demanda-extra11353 value="${escapeAttr(v)}">`).join('')}${complementos.length?`<small>Classificações preservadas: ${escapeHtml(complementos.join(' | '))}</small>`:''}<div class="prepare-measures-grid">${checks}</div><small>Marque as metas efetivamente atendidas. Classificações complementares são preservadas.</small><textarea id="${escapeAttr(id)}" ${comum} hidden>${escapeHtml(valorAtual)}</textarea></div>`;
         }
         if (campo.tipo === 'irregularidades') {
           const selecionadas = parseIrregularidadesFiscalizacaoCorrecao_(valorAtual);
@@ -14066,6 +14100,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
 
       function validarEstadoContextualCorrecao_() {
+        const demanda11353=recordCorrectionFields?.querySelector('select[data-correction-demanda-base1128]');
+        if(demanda11353&&!demanda11353.value)return {mensagem:'Selecione a demanda principal.',campoId:'demanda'};
+
         const tipoLiberacaoEl = campoCorrecaoElemento_('tipoLiberacao');
         if (tipoLiberacaoEl && normalize(tipoLiberacaoEl.value) === normalize('Parcial')) {
           const descricaoEl = campoCorrecaoElemento_('liberacaoParcialDescricao');
@@ -14681,6 +14718,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       function registroEhPetFicha_(registro) {
         const demanda = normalize(valorCampoFicha_(registro, 'Demanda'));
         const tipo = normalize(valorCampoFicha_(registro, 'Tipo de vistoria'));
+        if(tipo.includes('liberacao') && gpv1153PetLiberacao_(registro)) return true;
         return demanda === normalize('PET') || demanda.includes(normalize('PET')) || tipo.includes(normalize('PET')) ||
           Boolean(valorCampoFicha_(registro, 'Nº do AVCB do PET') || valorCampoFicha_(registro, 'Validade do AVCB do PET'));
       }
@@ -16553,6 +16591,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
 
       function sincronizarDemandasEspeciais_() {
+        const nat=document.getElementById('natureza');
+        if(nat && ehFluxoLiberacao_()) nat.value=gpv1153Natureza_(value('tipoVistoria'),value('demandaPrincipal'),nat.value);
         const ddu = ehDemandaDdu_();
         if (dduProtocolWrap) dduProtocolWrap.hidden = !ddu;
         if (ddu && dduProtocolInput && !dduProtocolInput.value && dduEmUsoNumero) dduProtocolInput.value = dduEmUsoNumero;
@@ -19011,7 +19051,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           pf: value('pf'),
           tipoVistoria: value('tipoVistoria'),
           reds: value('reds'),
-          natureza: value('natureza'),
+          natureza: gpv1153Natureza_(value('tipoVistoria'),value('demandaPrincipal'),value('natureza')),
           enderecoCorrespondencia: eventoDeclaratorio ? '' : value('enderecoCorrespondencia'),
           cepCorrespondencia: eventoDeclaratorio ? '' : formatarCepCliente_(value('cepCorrespondencia')),
           endereco: value('endereco'),
@@ -24586,7 +24626,7 @@ function gpv115Group_(k){
   if(k==='_appHorarios112')return '@horarios';
   if(/^(irregularidadesFiscalizacao|_appMedidasProjetoPrevistas|notificacoesLiberacao)/.test(k))return '@classificacao';
   if(/^(cepResponsavel|enderecoResponsavel|nomeResponsavel|responsavel$|rg$|mae$|nascimento$|profissao$|estadoCivil$|escolaridade$|telefone$|email$)/.test(k))return '@responsavel';
-  if(/^(tipoVistoria|demandaPrincipal|_appLicenciamento|situacaoLicenciamento|tipoLicenciamentoFiscalizacao|clcb|_appPossuiPscip|pscip|situacaoPscip|_appAcessoria|acessoria|tipoLiberacao|liberacaoParcial|retornoLiberacao|evento|pet|dduProtocol|sancao|_appSancao|situacaoMultaInfoscip|categoriaMeta|pendenciaDocumental|irregularidadesFiscalizacaoStatus)/.test(k))return '@classificacao';
+  if(/^(tipoVistoria|demandaPrincipal|natureza|_appLicenciamento|situacaoLicenciamento|tipoLicenciamentoFiscalizacao|clcb|_appPossuiPscip|pscip|situacaoPscip|_appAcessoria|acessoria|tipoLiberacao|liberacaoParcial|retornoLiberacao|evento|pet|dduProtocol|sancao|_appSancao|situacaoMultaInfoscip|categoriaMeta|pendenciaDocumental|irregularidadesFiscalizacaoStatus)/.test(k))return '@classificacao';
   if(/^(nivelRisco|area$|pavimentos$|altura$|ocupacao$)/.test(k))return '@edificacao';
   if(/^(cnpj$|cpf$|_appIdentificadorTipo)/.test(k))return '@documentos';
   if(/^(proprietario|responsavelUso)/.test(k))return '@vinculos';
@@ -25124,6 +25164,8 @@ function gpv115Merge_(base,local,remote){
           }
           if (el) el.value = val == null ? '' : val;
         });
+        // O público máximo do PET usa o mesmo input visual do público estimado.
+        if(normalize(p.demandaPrincipal)==='pet'){const el=document.getElementById('eventoPublicoEstimado');if(el)el.value=String(p.petPublicoMaximo||p.eventoPublicoEstimado||'');}
         if (responsavelUsoMesmoProprietarioCheck) {
           responsavelUsoMesmoProprietarioCheck.checked = normalize(p.responsavelUsoMesmoProprietario || '') === normalize('sim');
           sincronizarResponsavelUsoComProprietario_(false);
@@ -26943,18 +26985,21 @@ function gpv115Merge_(base,local,remote){
       async function redefinirSenhaUsuario_(id, nome) {
         if (!id) return;
         if (!(await confirmarGpv_(
-          `No próximo acesso, ${nome || 'o usuário'} deverá criar uma nova senha de 6 dígitos.`,
-          'Redefinir senha?',
-          { rotuloConfirmar: 'Redefinir senha' }
+          `Confirme a identidade de ${nome || 'usuário'} antes de redefinir a senha. Será gerado um código provisório de 6 dígitos para entrega pessoal.`,
+          'Redefinir senha?', { rotuloConfirmar: 'Redefinir senha' }
         ))) return;
+        const botoes=Array.from(userManagerList?.querySelectorAll('[data-user-reset-pin]')||[]);
+        botoes.forEach(el=>el.disabled=true);
+        if(userManagerMessage)userManagerMessage.textContent='Redefinindo senha...';
         try {
-          const result = await apiRequest('user_update', { mode: 'pin_reset', userId: id }, 30000);
+          const result=await apiRequest('user_update',{mode:'pin_reset',userId:id,recuperacao11353:true},30000);
+          if(!/^\d{6}$/.test(String(result?.pinProvisorio||'')))throw new Error('O servidor não confirmou o código provisório. Confira a versão do backend.');
           invalidarCredenciaisLocaisPerfilBm_(id);
-          renderizarListaUsuarios_(result?.usuarios || []);
-          if (userManagerMessage) userManagerMessage.textContent = 'Senha redefinida. O usuário criará uma nova senha no próximo acesso.';
-        } catch (error) {
-          if (userManagerMessage) userManagerMessage.textContent = error?.message || 'Não foi possível redefinir a senha.';
-        }
+          renderizarListaUsuarios_(result?.usuarios||[]);
+          if(userManagerMessage)userManagerMessage.textContent='Senha redefinida. Entregue o código provisório pessoalmente; oriente a alterar a senha após entrar.';
+          await avisarGpv_(`Código provisório: ${result.pinProvisorio}\nEntregue somente ao usuário identificado. Ele deve entrar e alterar a senha em Mais → Alterar minha senha.`, 'Senha provisória', {tom:'success'});
+        }catch(error){if(userManagerMessage)userManagerMessage.textContent=error?.message||'Não foi possível redefinir a senha.';}
+        finally{botoes.forEach(el=>el.disabled=false);} 
       }
 
       async function esquecerSenhaSalvaAtualBm_() {
@@ -30169,7 +30214,7 @@ function gpv115Merge_(base,local,remote){
           bairro: padronizarTextoCadastroCliente_(g('prepareBairro')),
           rotaUrl: validarLinkRotaMapsFormulario_(g('prepareRotaUrl')),
           observacaoPrevia: g('prepareObservacao'),
-          natureza: String(prepareNaturezaSugerida_ || '').trim(),
+          natureza: gpv1153Natureza_(tipo,pet?'PET':g('prepareDemanda'),prepareNaturezaSugerida_),
           _appUsuarioNome: String(authState.usuario?.nome || ''),
           _appDispositivo: nomeDispositivo_()
         };
@@ -33813,12 +33858,27 @@ function gpv115Merge_(base,local,remote){
       function atualizarDemandaCorrecao1128_(event) {
         const root = event.target?.closest?.('[data-correction-demanda1128]');
         if (!root) return;
-        const valores = String(root.querySelector('[data-correction-demanda-base1128]')?.value || '').split(/\s*\|\s*|\s*;\s*/).concat(Array.from(root.querySelectorAll('[data-correction-meta1128]:checked')).map(el=>el.value));
+        const principal=root.querySelector('[data-correction-demanda-base1128]');
+        const valores = [principal?.value||'',...Array.from(root.querySelectorAll('[data-correction-demanda-extra11353]')).map(el=>el.value),...Array.from(root.querySelectorAll('[data-correction-meta1128]:checked')).map(el=>el.value)];
+        if(event.target===principal && !principal.readOnly){
+          const tipo=campoCorrecaoElemento_('tipoVistoria')?.value||valorCampoFicha_(recordCorrectionRegistroAtual,'Tipo de vistoria');
+          const nat=campoCorrecaoElemento_('natureza');
+          if(nat){nat.value=gpv1153Natureza_(tipo,principal.value,nat.value);nat.dataset.correctionTouched='1';}
+        }
         const unicos = []; valores.map(v=>v.trim()).filter(Boolean).forEach(v=>{if(!unicos.some(x=>normalize(x)===normalize(v))) unicos.push(v);});
         const campo = root.querySelector('[data-correction-id="demanda"]');
         if (campo) {campo.value=unicos.join(' | ');campo.dataset.correctionTouched='1';}
       }
       recordCorrectionFields?.addEventListener('change', atualizarDemandaCorrecao1128_);
+      recordCorrectionFields?.addEventListener('change', event=>{
+        if(event.target?.dataset?.correctionId!=='tipoVistoria')return;
+        const sel=recordCorrectionFields.querySelector('select[data-correction-demanda-base1128]');
+        if(!sel)return;
+        const anterior=sel.value, opcoes=gpv1153OpcoesDemanda_(event.target.value,'');
+        sel.replaceChildren(new Option('Selecione',''),...opcoes.map(v=>new Option(v==='PET'?'PET — Evento temporário':v,v)));
+        sel.value=opcoes.includes(anterior)?anterior:'';
+        atualizarDemandaCorrecao1128_({target:sel});
+      });
       recordCorrectionFields?.addEventListener('input', atualizarDemandaCorrecao1128_);
       recordClassificationCorrectionBtn?.addEventListener('click', () => { void corrigirClassificacaoVistoria_(); });
       recordIrregularitiesCorrectionBtn?.addEventListener('click', () => abrirCorrecaoRegistro_({ secao: 'irregularidades' }));
@@ -34422,6 +34482,10 @@ function gpv115Merge_(base,local,remote){
         if (navigator.onLine && usuarioPodeOperar_() && totalPendenciasSincronizacao_() > 0) agendarSincronizacaoAutomatica_('abertura/restauração do app', 700);
       });
       authBmInput?.addEventListener('input', () => { authBmInput.value = normalizarIdentificadorAcessoCliente_(authBmInput.value); authPendingUserId = ''; authPendingBm = ''; });
+      document.getElementById('gpvRecover11353')?.addEventListener('click',()=>{
+        const btn=document.getElementById('gpvRecover11353'), help=document.getElementById('gpvRecoverHelp11353');
+        if(!btn||!help)return;help.hidden=!help.hidden;btn.setAttribute('aria-expanded',String(!help.hidden));
+      });
       authForm?.addEventListener('submit', async event => {
         event.preventDefault();
         const entrou = await concluirLoginBm_(authBmInput?.value || '', authPendingUserId, authPinInput?.value || '');
