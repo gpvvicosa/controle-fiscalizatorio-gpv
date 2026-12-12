@@ -105,9 +105,9 @@
       const AUTH_PROFILES_STORAGE = 'gpvVistoriasPerfisBmV1';
       const AUTH_DEVICE_PIN_KEY_STORAGE = 'gpvVistoriasChaveSenhaLocalV1';
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
-      const AUTH_LIMITED_SESSION_HOURS = 10;
+      const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.5.6';
+      const APP_VERSION = '23.9.113.5.7';
       const APP_VERSION_DATE = '12/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -228,7 +228,7 @@
         return Boolean(payload && Number(payload.exp || 0) <= Date.now());
       }
 
-      function tokenSessaoLimitada10hBm_(token) {
+      function tokenSessaoLimitada12hBm_(token) {
         const payload = decodificarPayloadSessaoBm_(token);
         if (!payload) return false;
         const duracao = Number(payload.exp || 0) - Number(payload.iat || 0);
@@ -279,7 +279,8 @@
           if (Array.isArray(bruto)) lista = bruto;
         } catch (_) {}
         if (lista.filter(item => item?.usuario?.id).length > 1) marcarDispositivoCompartilhadoBm_();
-        if (!dispositivoCompartilhadoBm_()) return;
+        // Remove legacy encrypted PIN and its local decryption key on all devices.
+        try { localStorage.removeItem(AUTH_DEVICE_PIN_KEY_STORAGE); } catch (_) {}
         let alterou = false;
         lista.forEach(item => {
           if (item && item.savedPinCipher) {
@@ -292,9 +293,9 @@
         }
       }
 
-      function sessaoDeveSerLimitada10hBm_(bm = '', userId = '') {
+      function sessaoDeveSerLimitada12hBm_(bm = '', userId = '') {
         if (dispositivoCompartilhadoPrevistoBm_(bm, userId)) return true;
-        return !Boolean(authSavePasswordCheck?.checked);
+        return !Boolean(authSavePasswordCheck?.checked) || Boolean(authManualLogin?.hidden);
       }
 
       function limparTimerSessaoBm_() {
@@ -326,7 +327,7 @@
           limparEstadoPinLogin_();
         }
         const perfis = carregarPerfisConhecidosBm_();
-        const mensagem = `Sessão expirada após ${AUTH_LIMITED_SESSION_HOURS} horas. Informe sua senha para entrar novamente.`;
+        const mensagem = 'Sessão expirada. Entre novamente com sua senha ou Google.';
         if (perfis.length) mostrarEscolhaUsuariosDispositivo_(mensagem);
         else mostrarTelaLoginBm_(mensagem);
         if (authMessage) authMessage.textContent = mensagem;
@@ -345,12 +346,10 @@
         const compartilhado = dispositivoCompartilhadoBm_() || quantidadePerfisConhecidosRawBm_() > 1;
         authSavePasswordCheck.disabled = compartilhado;
         if (compartilhado) authSavePasswordCheck.checked = false;
+        const limited = document.getElementById('authSession12h57');
+        if (limited && !authSavePasswordCheck.checked) limited.checked = true;
         const nota = document.getElementById('authSavePasswordNote');
-        if (nota) {
-          nota.textContent = compartilhado
-            ? `Aparelho compartilhado: a senha não será armazenada e cada sessão expira após ${AUTH_LIMITED_SESSION_HOURS} horas.`
-            : `Sem salvar a senha, a sessão expira automaticamente após ${AUTH_LIMITED_SESSION_HOURS} horas. Marque somente em aparelho de uso individual.`;
-        }
+        if (nota) { nota.hidden = !compartilhado; nota.textContent = compartilhado ? 'Aparelho compartilhado: sessão de 12 horas.' : ''; }
       }
 
       function carregarSessaoLocalBm_() {
@@ -385,14 +384,14 @@
         } catch (_) {}
 
         lista = lista
-          .filter(item => item && item.usuario && item.usuario.id && item.sessionToken)
+          .filter(item => item && item.usuario && item.usuario.id)
           .map(item => ({
             usuario: item.usuario,
             sessionToken: String(item.sessionToken || ''),
             lastUsedAt: Number(item.lastUsedAt || 0),
             offlinePinSalt: String(item.offlinePinSalt || ''),
             offlinePinVerifier: String(item.offlinePinVerifier || ''),
-            savedPinCipher: String(item.savedPinCipher || '')
+            savedPinCipher: ''
           }));
 
         // Migração transparente da V19: o usuário que já estava gravado no aparelho
@@ -409,7 +408,7 @@
       function salvarPerfisConhecidosBm_(lista) {
         try {
           const normalizados = (Array.isArray(lista) ? lista : [])
-            .filter(item => item && item.usuario && item.usuario.id && item.sessionToken)
+            .filter(item => item && item.usuario && item.usuario.id)
             .slice(0, 12);
           localStorage.setItem(AUTH_PROFILES_STORAGE, JSON.stringify(normalizados));
         } catch (e) {}
@@ -427,7 +426,7 @@
           lastUsedAt: Date.now(),
           offlinePinSalt: String(anterior?.offlinePinSalt || ''),
           offlinePinVerifier: String(anterior?.offlinePinVerifier || ''),
-          savedPinCipher: String(anterior?.savedPinCipher || '')
+          savedPinCipher: ''
         });
         salvarPerfisConhecidosBm_(lista);
       }
@@ -449,57 +448,6 @@
         const arr = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i += 1) arr[i] = bin.charCodeAt(i);
         return arr;
-      }
-
-      async function obterChaveSenhaLocalBm_() {
-        if (!window.crypto?.subtle) throw new Error('Este navegador não oferece suporte ao armazenamento local protegido.');
-        let chaveB64 = '';
-        try { chaveB64 = String(localStorage.getItem(AUTH_DEVICE_PIN_KEY_STORAGE) || ''); } catch (e) {}
-        let bytes;
-        try { bytes = chaveB64 ? base64ParaBytesBm_(chaveB64) : null; } catch (e) { bytes = null; }
-        if (!bytes || bytes.length !== 32) {
-          bytes = crypto.getRandomValues(new Uint8Array(32));
-          try { localStorage.setItem(AUTH_DEVICE_PIN_KEY_STORAGE, bytesParaBase64Bm_(bytes)); } catch (e) {}
-        }
-        return crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
-      }
-
-      async function criptografarSenhaLocalBm_(pin) {
-        const senha = normalizarPinCliente_(pin);
-        if (!/^\d{6}$/.test(senha)) throw new Error('Senha inválida para armazenamento local.');
-        const chave = await obterChaveSenhaLocalBm_();
-        const iv = crypto.getRandomValues(new Uint8Array(12));
-        const dados = new TextEncoder().encode(senha);
-        const cifrado = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chave, dados);
-        return `v1.${bytesParaBase64Bm_(iv)}.${bytesParaBase64Bm_(new Uint8Array(cifrado))}`;
-      }
-
-      async function descriptografarSenhaLocalBm_(valor) {
-        const partes = String(valor || '').split('.');
-        if (partes.length !== 3 || partes[0] !== 'v1') return '';
-        try {
-          const chave = await obterChaveSenhaLocalBm_();
-          const iv = base64ParaBytesBm_(partes[1]);
-          const cifrado = base64ParaBytesBm_(partes[2]);
-          const aberto = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, chave, cifrado);
-          return normalizarPinCliente_(new TextDecoder().decode(aberto));
-        } catch (e) { return ''; }
-      }
-
-      async function salvarSenhaLocalPerfilBm_(userId, pin) {
-        const id = String(userId || '').trim();
-        const senha = normalizarPinCliente_(pin);
-        if (!id || !/^\d{6}$/.test(senha)) return false;
-        try {
-          const lista = carregarPerfisConhecidosBm_();
-          const item = lista.find(p => String(p.usuario.id) === id);
-          if (!item) return false;
-          item.savedPinCipher = await criptografarSenhaLocalBm_(senha);
-          item.lastUsedAt = Date.now();
-          salvarPerfisConhecidosBm_(lista);
-          atualizarUsuarioLogadoUi_();
-          return true;
-        } catch (e) { return false; }
       }
 
       function apagarSenhaLocalPerfilBm_(userId) {
@@ -1930,8 +1878,9 @@
             ultimoErro = error;
 
             if (error?.code === 'AUTH_REQUIRED' || error?.status === 401) {
+              if(authState.sessionToken===sessionToken){gpv57ForgetToken_(authState.usuario?.id);
               limparSessaoLocalBm_();
-              mostrarTelaLoginBm_('Sua identificação precisa ser confirmada novamente.');
+              mostrarTelaLoginBm_('Sua identificação precisa ser confirmada novamente.');}
               throw error;
             }
 
@@ -1951,7 +1900,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.6', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.7', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3070,7 +3019,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.5.6';
+      const APP_REVISION_UI_ = '23.9.113.5.7';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -3860,7 +3809,7 @@
           return;
         }
         const ok = await confirmarGpv_(
-          'Esta ação remove apenas caches e dados temporários recriáveis. Rascunhos, fila offline, sessão, perfis e senha salva serão preservados. Continuar?',
+          'Esta ação remove apenas caches e dados temporários recriáveis. Rascunhos, fila offline, sessão e perfis serão preservados. Continuar?',
           'Atualizar e limpar cache'
         );
         if (!ok) return;
@@ -3882,7 +3831,7 @@
 
       async function executarReparoArmazenamentoManutencao_() {
         const ok = await confirmarGpv_(
-          'O reparo remove caches locais recriáveis e estados temporários da interface. Rascunhos, fila offline, sessão, perfis e senha salva não serão apagados. Continuar?',
+          'O reparo remove caches locais recriáveis e estados temporários da interface. Rascunhos, fila offline, sessão e perfis não serão apagados. Continuar?',
           'Reparar armazenamento local'
         );
         if (!ok) return;
@@ -26295,6 +26244,7 @@ function gpv115Merge_(base,local,remote){
         if (authConfirmPinInput) authConfirmPinInput.value = '';
         if (authPinInput) authPinInput.value = '';
         if (authSavePasswordCheck) authSavePasswordCheck.checked = false;
+        if (document.getElementById('authSession12h57')) document.getElementById('authSession12h57').checked = true;
         if (authBmInput) authBmInput.readOnly = false;
       }
 
@@ -26318,6 +26268,7 @@ function gpv115Merge_(base,local,remote){
       function mostrarEscolhaUsuariosDispositivo_(mensagem = '') {
         prepararLoginAcessoAuxiliar_();
         const perfis = carregarPerfisConhecidosBm_();
+        if(perfis.length===1){prepararLoginPerfilBm_(perfis[0]);if(mensagem&&authMessage)authMessage.textContent=mensagem;return;}
         if (!authGate) return;
         authGate.classList.add('show');
         authGate.setAttribute('aria-hidden', 'false');
@@ -26331,7 +26282,7 @@ function gpv115Merge_(base,local,remote){
           authDeviceProfileList.innerHTML = perfis.map(item => `
             <button type="button" class="auth-device-profile-btn" data-device-user-id="${escapeHtml(item.usuario.id)}">
               <strong>${escapeHtml(item.usuario.nome)}</strong>
-              <span>Nº BM ${escapeHtml(item.usuario.bm)}${item.savedPinCipher ? ' · senha salva' : ''}</span>
+              <span>Nº BM ${escapeHtml(item.usuario.bm)}</span>
             </button>
           `).join('');
         }
@@ -26655,7 +26606,8 @@ function gpv115Merge_(base,local,remote){
         authPendingBm = normalizarBmCliente_(perfil.usuario.bm || '');
         if (authBmInput) { authBmInput.value = authPendingBm; authBmInput.readOnly = true; }
         if (authPinInput) authPinInput.value = '';
-        if (authSavePasswordCheck) authSavePasswordCheck.checked = Boolean(perfil.savedPinCipher) && !dispositivoCompartilhadoBm_();
+        if (authSavePasswordCheck) authSavePasswordCheck.checked = false;
+        if (document.getElementById('authSession12h57')) document.getElementById('authSession12h57').checked = true;
         mostrarTelaLoginBm_(`Olá, ${perfil.usuario.nome}. Informe sua senha de 6 dígitos.`);
         if (authBmInput) authBmInput.readOnly = true;
         setTimeout(() => authPinInput?.focus(), 30);
@@ -26690,12 +26642,12 @@ function gpv115Merge_(base,local,remote){
             if (authMessage) authMessage.textContent = perfil.offlinePinVerifier ? 'Senha incorreta.' : 'Conecte-se à internet uma vez para habilitar o acesso offline com senha.';
             return false;
           }
-          if (sessaoTokenExpiradaBm_(perfil.sessionToken)) {
+          if (!perfil.sessionToken || sessaoTokenExpiradaBm_(perfil.sessionToken)) {
             if (authMessage) authMessage.textContent = 'A sessão deste aparelho expirou. Conecte-se à internet para renovar o acesso.';
             return false;
           }
-          if (dispositivoCompartilhadoBm_() && !tokenSessaoLimitada10hBm_(perfil.sessionToken)) {
-            if (authMessage) authMessage.textContent = 'Este aparelho é compartilhado. Conecte-se à internet uma vez para renovar a sessão segura de 10 horas.';
+          if (sessaoDeveSerLimitada12hBm_(numero, alvoId) && !tokenSessaoLimitada12hBm_(perfil.sessionToken)) {
+            if (authMessage) authMessage.textContent = 'Conecte-se à internet para iniciar uma sessão de 12 horas neste aparelho.';
             return false;
           }
           salvarSessaoLocalBm_(perfil.usuario, perfil.sessionToken);
@@ -26708,15 +26660,15 @@ function gpv115Merge_(base,local,remote){
         if (authEnterBtn) authEnterBtn.disabled = true;
         if (authMessage) authMessage.textContent = novaSenha ? 'Criando senha...' : 'Verificando acesso...';
         try {
-          const sessaoLimitada10h = sessaoDeveSerLimitada10hBm_(numero, alvoId);
-          if (sessaoLimitada10h && dispositivoCompartilhadoPrevistoBm_(numero, alvoId)) marcarDispositivoCompartilhadoBm_();
+          const sessaoLimitada12h = sessaoDeveSerLimitada12hBm_(numero, alvoId);
+          if (sessaoLimitada12h && dispositivoCompartilhadoPrevistoBm_(numero, alvoId)) marcarDispositivoCompartilhadoBm_();
           const result = await authRequest_({
             login: numero,
             bm: /^\d{7}$/.test(numero) ? numero : '',
             userId: alvoId,
             pin: senha,
             newPin: novaSenha,
-            sessionPolicy: sessaoLimitada10h ? 'limited_10h' : 'trusted_device'
+            sessionPolicy: sessaoLimitada12h ? 'limited_12h' : 'trusted_device'
           }, 30000);
           if (result?.requiresSelection) {
             authPendingBm = numero;
@@ -26742,16 +26694,20 @@ function gpv115Merge_(base,local,remote){
             return false;
           }
           if (!result?.autenticado || !result?.usuario || !result?.sessionToken) throw new Error('Não foi possível concluir o acesso.');
+          const issued57=decodificarPayloadSessaoBm_(result.sessionToken);
+          if(!issued57?.sid||issued57.ttlH!==(sessaoLimitada12h?12:0))throw Error('Servidor ainda não atualizado para a sessão V113.5.7. Procure o GPV.');
+          if(dispositivoCompartilhadoPrevistoBm_('',result.usuario.id)){
+            marcarDispositivoCompartilhadoBm_();
+            if(!tokenSessaoLimitada12hBm_(result.sessionToken)){
+              const short=await authRequest_({mode:'session_limit11357',sessionToken:result.sessionToken});
+              if(!tokenSessaoLimitada12hBm_(short.sessionToken))throw Error('Não foi possível iniciar sessão de 12 horas.');
+              result.sessionToken=short.sessionToken;
+            }
+          }
           salvarSessaoLocalBm_(result.usuario, result.sessionToken);
           aplicarPermissoesInterface_();
           await registrarCredencialOfflineBm_(result.usuario, novaSenha || senha);
           if (!novaSenha && /^\d{6}$/.test(senha)) ggOfferSession55=result.sessionToken;
-          const senhaEfetiva = novaSenha || senha;
-          if (authSavePasswordCheck?.checked && !dispositivoCompartilhadoBm_() && /^\d{6}$/.test(senhaEfetiva)) {
-            await salvarSenhaLocalPerfilBm_(result.usuario.id, senhaEfetiva);
-          } else if (result.usuario?.id && perfilTemSenhaSalvaBm_(result.usuario.id)) {
-            apagarSenhaLocalPerfilBm_(result.usuario.id);
-          }
           ocultarTelaLoginBm_();
           if (usuarioEmTreinamento_()) await mostrarAvisoAcessoGeral_('login');
           if (result.usuario.provisorio) {
@@ -26773,23 +26729,28 @@ function gpv115Merge_(base,local,remote){
           mostrarEscolhaUsuariosDispositivo_('O usuário salvo neste aparelho não foi localizado.');
           return false;
         }
-        if (perfil.savedPinCipher && !dispositivoCompartilhadoBm_()) {
-          const senhaSalva = await descriptografarSenhaLocalBm_(perfil.savedPinCipher);
-          if (/^\d{6}$/.test(senhaSalva)) {
-            authPendingUserId = String(perfil.usuario.id || '');
-            authPendingBm = normalizarBmCliente_(perfil.usuario.bm || '');
-            if (authSavePasswordCheck) authSavePasswordCheck.checked = true;
-            if (authMessage) authMessage.textContent = `Entrando como ${perfil.usuario.nome}...`;
-            const entrou = await concluirLoginBm_(authPendingBm, authPendingUserId, senhaSalva);
-            if (entrou) await carregarInicialComMotivacional_();
-            return entrou;
-          }
-          apagarSenhaLocalPerfilBm_(perfil.usuario.id);
-        }
         prepararLoginPerfilBm_(perfil);
         return false;
       }
 
+      let gpv57RefreshBusy=false,gpv57LastRefresh=0;
+      async function gpv57CheckSession_(force=false){
+        const token=authState.sessionToken,p=decodificarPayloadSessaoBm_(token);
+        if(!navigator.onLine||!p?.sid||gpv57RefreshBusy||(!force&&Date.now()-gpv57LastRefresh<3600000))return true;
+        if(!force&&(document.querySelector('dialog[open]')||appTemInteracaoCriticaParaAtualizacao_()))return true;
+        gpv57RefreshBusy=true;gpv57LastRefresh=Date.now();
+        try{const r=await authRequest_({mode:'session_refresh11357',sessionToken:token},12000);if(authState.sessionToken!==token)return false;
+          if(r.sessionToken&&r.sessionToken!==token&&r.usuario?.id===authState.usuario?.id)salvarSessaoLocalBm_(r.usuario,r.sessionToken);
+          return true;
+        }catch(e){if(authState.sessionToken===token&&e.code==='AUTH_REQUIRED'){gpv57ForgetToken_(authState.usuario?.id);try{prepararSaidaUsuarioBm_();}catch(_){limparSessaoLocalBm_();}mostrarTelaLoginBm_('Sessão encerrada. Entre novamente.');return false;}return true;}
+        finally{gpv57RefreshBusy=false;}
+      }
+      function gpv57ForgetToken_(id){if(!id)return;const list=carregarPerfisConhecidosBm_();const item=list.find(x=>x.usuario.id===id);if(item){item.sessionToken='';item.savedPinCipher='';salvarPerfisConhecidosBm_(list);}}
+      async function gpv57RevokeCurrent_(){
+        const token=authState.sessionToken,id=authState.usuario?.id;if(!token||!id)return;
+        if(navigator.onLine){try{await authRequest_({mode:'session_logout11357',sessionToken:token},8000);}catch(_){/* Local logout remains available when offline/unreachable. */}}
+        gpv57ForgetToken_(id);
+      }
       async function inicializarAutenticacaoBm_() {
         const sessao = carregarSessaoLocalBm_();
         const perfis = carregarPerfisConhecidosBm_();
@@ -26801,15 +26762,16 @@ function gpv115Merge_(base,local,remote){
           loadingOverlay.classList.remove('show');
         }
 
-        // Sessões sem senha salva expiram em 10 horas. Em aparelho compartilhado,
-        // toda sessão também é limitada a 10 horas, mesmo que tenha existido uma senha salva antes.
+        // Sessões limitadas expiram em 12 horas. Em aparelho compartilhado,
+        // a sessão deve permanecer limitada.
         const sessaoCompartilhadaInvalida = Boolean(
-          sessao?.sessionToken && dispositivoCompartilhadoBm_() && !tokenSessaoLimitada10hBm_(sessao.sessionToken)
+          sessao?.sessionToken && dispositivoCompartilhadoBm_() && !tokenSessaoLimitada12hBm_(sessao.sessionToken)
         );
         if (sessaoCompartilhadaInvalida) {
           limparSessaoLocalBm_();
         }
         if (!sessaoCompartilhadaInvalida && sessao?.usuario?.id && String(sessao.sessionToken || '').trim() && !sessaoTokenExpiradaBm_(sessao.sessionToken)) {
+          if (!await gpv57CheckSession_(true)) return;
           ocultarTelaLoginBm_();
           atualizarUsuarioLogadoUi_();
           aplicarPermissoesInterface_();
@@ -26992,7 +26954,7 @@ function gpv115Merge_(base,local,remote){
           salvarSessaoLocalBm_(result.usuarioAtual, result.sessionToken);
           await registrarCredencialOfflineBm_(result.usuarioAtual, nova);
           gpvResetChangePin56_();
-          if (changePinMessage) changePinMessage.textContent = 'Senha alterada com sucesso. Por segurança, a senha salva neste aparelho foi removida.';
+          if (changePinMessage) changePinMessage.textContent = 'Senha alterada com sucesso. As sessões anteriores foram encerradas.';
           setTimeout(fecharAlterarSenha_, 600);
         } catch (error) {
           if (changePinMessage) changePinMessage.textContent = error?.message || 'Não foi possível alterar a senha.';
@@ -27045,8 +27007,7 @@ function gpv115Merge_(base,local,remote){
         resetForm();
         try { if (rascunhoAtual) localStorage.setItem(chaveRascunho, rascunhoAtual); } catch (e) {}
 
-        // Encerra somente a sessão. Perfis conhecidos e senha salva, quando
-        // autorizada pelo usuário, permanecem no aparelho.
+        // Encerra somente a sessão. Perfis conhecidos permanecem no aparelho.
         limparSessaoLocalBm_();
         limparEstadoPinLogin_();
       }
@@ -27058,6 +27019,7 @@ function gpv115Merge_(base,local,remote){
           'Trocar usuário?',
           { rotuloConfirmar: 'Trocar usuário' }
         ))) return;
+        await gpv57RevokeCurrent_();
         prepararSaidaUsuarioBm_();
         const perfis = carregarPerfisConhecidosBm_();
         if (perfis.length) mostrarEscolhaUsuariosDispositivo_('Escolha o usuário que vai utilizar o aparelho.');
@@ -27072,11 +27034,12 @@ function gpv115Merge_(base,local,remote){
           { tom: 'danger', rotuloConfirmar: 'Sair' }
         ))) return;
         const usuarioAnterior = authState.usuario ? { ...authState.usuario } : null;
+        await gpv57RevokeCurrent_();
         prepararSaidaUsuarioBm_();
 
         // Ao sair, mantém o Nº BM lembrado. Se houver apenas um perfil conhecido,
         // abre diretamente a tela de senha desse perfil; com vários usuários,
-        // volta para a escolha de usuário. A senha salva não é apagada.
+        // volta para a escolha de usuário. O token anterior é removido.
         const perfis = carregarPerfisConhecidosBm_();
         const perfilAnterior = usuarioAnterior?.id
           ? perfis.find(p => String(p.usuario?.id || '') === String(usuarioAnterior.id))
@@ -34517,22 +34480,27 @@ function gpv115Merge_(base,local,remote){
       function ggPrepareLogin55(){setTimeout(()=>{if(authGate?.classList.contains('show')&&!authState.sessionToken&&!ggBusy11354&&!gg11354('gpvGoogleLoginButton11354')?.childElementCount&&navigator.onLine)void ggStart11354('login');},100);}
       async function ggStatus11354(prepare=false){const d=gg11354('gpvGoogleDialog11354'),session=authState.sessionToken;const l=gg11354('gpvGoogleLink11354'),u=gg11354('gpvGoogleUnlink11354');l.disabled=u.disabled=true;try{const r=await authRequest_({mode:'google_status11354',sessionToken:session});if(!d.open||authState.sessionToken!==session)return;gg11354('gpvGoogleLinkInfo11354').textContent=r.linked?'Vinculado: '+r.email:'Vincule sua conta Google para entrar sem digitar a senha GPV.';l.hidden=Boolean(r.linked);l.disabled=Boolean(r.linked);u.hidden=!r.linked;u.disabled=!r.linked;ggPinUi55(!r.linked&&r.recent===true);if(prepare&&!r.linked&&r.recent===true)void ggStart11354('link');}catch(e){gg11354('gpvGoogleLinkInfo11354').textContent=e.message||'Não foi possível consultar o vínculo.';}}
       async function ggOffer11355(){const session=ggOfferSession55;ggOfferSession55='';if(!session||session!==authState.sessionToken||!navigator.onLine||swAtualizacaoPendente_||idAcessoAuxiliarNotificacoesUrl_())return;const key='gpv55_offer_'+authState.usuario.id;try{if(localStorage.getItem(key))return;}catch(_){}try{const r=await authRequest_({mode:'google_status11354',sessionToken:session});if(r.linked||!r.recent||session!==authState.sessionToken||document.querySelector('dialog[open]')||appTemInteracaoCriticaParaAtualizacao_())return;try{localStorage.setItem(key,'1');}catch(_){}const d=gg11354('gpvGoogleDialog11354');d.showModal();ggMessage11354('link','');await ggStatus11354(true);}catch(_){} }
+      function gpv57GooglePolicyBusy_(busy){const el=document.getElementById('authSession12h57');if(el)el.disabled=busy;if(authSavePasswordCheck)authSavePasswordCheck.disabled=busy||dispositivoCompartilhadoBm_()||quantidadePerfisConhecidosRawBm_()>1;}
       async function ggStart11354(intent){
         if(ggBusy11354||(intent==='login'&&authEnterBtn?.disabled))return;const link=intent==='link',session=link?String(authState.sessionToken||''):'',epoch=++ggEpoch11354;
         const target=gg11354(link?'gpvGoogleLinkButton11354':'gpvGoogleLoginButton11354'),start=gg11354(link?'gpvGoogleLink11354':'gpvGoogleStart11354');const recent=link&&ggRecent55,pin=link?gg11354('gpvGooglePin11354').value:'';
         target.replaceChildren();start.hidden=false;if(!navigator.onLine){ggMessage11354(intent,'Conecte-se à internet para usar o Google.');return;}
         if(link&&!recent&&!/^\d{6}$/.test(pin)){ggMessage11354(intent,'Informe a senha GPV atual.');return;}
-        ggBusy11354=true;start.disabled=true;ggMessage11354(intent,'Preparando acesso Google...');
-        try{const r=await authRequest_({mode:'google_challenge11354',googleIntent:intent,sessionToken:session,pin,recent11355:recent});if(link){gg11354('gpvGooglePin11354').value='';ggRecent55=false;}if(r.clientId!==gpvGoogleClient11354||!/^[a-f0-9]{64}$/.test(r.nonce))throw Error('Configuração Google incompatível.');await ggScript11354();if(!ggCurrent11354(intent,epoch,session))return;
+        ggBusy11354=true;start.disabled=true;if(!link)gpv57GooglePolicyBusy_(true);ggMessage11354(intent,'Preparando acesso Google...');
+        try{const r=await authRequest_({mode:'google_challenge11354',googleIntent:intent,sessionToken:session,pin,recent11355:recent,sessionPolicy:!link&&!sessaoDeveSerLimitada12hBm_()?'trusted_device':'limited_12h'});if(link){gg11354('gpvGooglePin11354').value='';ggRecent55=false;}if(r.clientId!==gpvGoogleClient11354||!/^[a-f0-9]{64}$/.test(r.nonce))throw Error('Configuração Google incompatível.');await ggScript11354();if(!ggCurrent11354(intent,epoch,session))return;
           window.google.accounts.id.initialize({client_id:gpvGoogleClient11354,nonce:r.nonce,ux_mode:'popup',auto_select:false,callback:async response=>{
-            if(ggBusy11354||!ggCurrent11354(intent,epoch,session))return;ggBusy11354=true;target.replaceChildren();ggMessage11354(intent,'Confirmando identidade...');
+            if(ggBusy11354||!ggCurrent11354(intent,epoch,session))return;ggBusy11354=true;if(!link)gpv57GooglePolicyBusy_(true);target.replaceChildren();ggMessage11354(intent,'Confirmando identidade...');
             try{const f=await authRequest_({mode:'google_finish11354',googleNonce:r.nonce,googleCredential:response.credential,sessionToken:session});if(!ggCurrent11354(intent,epoch,session))return;
               if(link){if(!f.linked)throw Error('Vínculo não confirmado.');ggMessage11354(intent,'Conta Google vinculada.');await ggStatus11354();}
-              else{if(!f.autenticado||!f.usuario?.id||!f.sessionToken)throw Error('Acesso não confirmado.');const perfis=carregarPerfisConhecidosBm_();if(perfis.some(p=>p.usuario?.id!==f.usuario.id))marcarDispositivoCompartilhadoBm_();salvarSessaoLocalBm_(f.usuario,f.sessionToken);aplicarPermissoesInterface_();ocultarTelaLoginBm_();limparEstadoPinLogin_();ggMessage11354(intent,'');if(usuarioEmTreinamento_())await mostrarAvisoAcessoGeral_('login');await carregarInicialComMotivacional_();}
-            }catch(e){if(ggCurrent11354(intent,epoch,session)){start.hidden=false;if(link)ggPinUi55(false);ggMessage11354(intent,e.message||'Não foi possível entrar com Google.');}}finally{ggBusy11354=false;}
+              else{if(!f.autenticado||!f.usuario?.id||!f.sessionToken)throw Error('Acesso não confirmado.');const issued57=decodificarPayloadSessaoBm_(f.sessionToken);if(!issued57?.sid||![0,12].includes(issued57.ttlH))throw Error('Servidor ainda não atualizado para a sessão V113.5.7. Procure o GPV.');const perfis=carregarPerfisConhecidosBm_();if(perfis.some(p=>p.usuario?.id!==f.usuario.id))marcarDispositivoCompartilhadoBm_();if(sessaoDeveSerLimitada12hBm_('',f.usuario.id)&&!tokenSessaoLimitada12hBm_(f.sessionToken)){const short=await authRequest_({mode:'session_limit11357',sessionToken:f.sessionToken});if(!ggCurrent11354(intent,epoch,session)||!tokenSessaoLimitada12hBm_(short.sessionToken))throw Error('Não foi possível iniciar sessão de 12 horas.');f.sessionToken=short.sessionToken;}salvarSessaoLocalBm_(f.usuario,f.sessionToken);aplicarPermissoesInterface_();ocultarTelaLoginBm_();limparEstadoPinLogin_();ggMessage11354(intent,'');if(usuarioEmTreinamento_())await mostrarAvisoAcessoGeral_('login');await carregarInicialComMotivacional_();}
+            }catch(e){if(ggCurrent11354(intent,epoch,session)){start.hidden=false;if(link)ggPinUi55(false);ggMessage11354(intent,e.message||'Não foi possível entrar com Google.');}}finally{ggBusy11354=false;if(!link)gpv57GooglePolicyBusy_(false);}
           }});window.google.accounts.id.renderButton(target,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',locale:'pt-BR',width:Math.min(300,Math.max(200,target.clientWidth||280))});start.hidden=true;ggMessage11354(intent,link?'Selecione sua conta Google.':'');setTimeout(()=>{if(ggCurrent11354(intent,epoch,session)&&target.childElementCount&&!ggBusy11354){target.replaceChildren();start.hidden=false;if(link)ggPinUi55(false);ggMessage11354(intent,link?'Confirmação expirada. Informe a senha para continuar.':'');if(!link&&!document.hidden)ggPrepareLogin55();}},290000);
-        }catch(e){if(ggCurrent11354(intent,epoch,session)){if(link)ggPinUi55(false);ggMessage11354(intent,e.message||'Google indisponível.');}}finally{ggBusy11354=false;start.disabled=false;}
+        }catch(e){if(ggCurrent11354(intent,epoch,session)){if(link)ggPinUi55(false);ggMessage11354(intent,e.message||'Google indisponível.');}}finally{ggBusy11354=false;start.disabled=false;if(!link)gpv57GooglePolicyBusy_(false);}
       }
+      for(const el of [authSavePasswordCheck,document.getElementById('authSession12h57')])el?.addEventListener('change',()=>{if(ggBusy11354)return;++ggEpoch11354;gg11354('gpvGoogleLoginButton11354')?.replaceChildren();gg11354('gpvGoogleStart11354').hidden=false;ggPrepareLogin55();});
+      window.addEventListener('online',()=>void gpv57CheckSession_());
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)void gpv57CheckSession_();});
+      setInterval(()=>{if(!document.hidden)void gpv57CheckSession_();},3600000);
       gg11354('gpvGoogleStart11354')?.addEventListener('click',()=>ggStart11354('login'));
       document.addEventListener('visibilitychange',()=>{if(!document.hidden)ggPrepareLogin55();});
       gg11354('gpvGoogleMenu11354')?.addEventListener('click',()=>{fecharMenuMais_();if(!validarSessaoLocalAtivaBm_())return;const d=gg11354('gpvGoogleDialog11354');if(!d.open){d.showModal();ggMessage11354('link','');ggPinUi55(false);ggStatus11354(true);}});
