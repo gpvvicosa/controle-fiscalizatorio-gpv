@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.5.5';
+      const APP_VERSION = '23.9.113.5.6';
       const APP_VERSION_DATE = '12/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1951,7 +1951,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.5', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.6', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3070,7 +3070,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.5.5';
+      const APP_REVISION_UI_ = '23.9.113.5.6';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -26944,6 +26944,8 @@ function gpv115Merge_(base,local,remote){
       function abrirAlterarSenha_() {
         fecharMenuMais_();
         if (!navigator.onLine) { avisarGpv_('Conecte o aparelho à internet para alterar a senha.', 'Sem internet', { tom: 'warning' }); return; }
+        if (!validarSessaoLocalAtivaBm_()) return;
+        gpvResetChangePin56_();
         if (changePinMessage) changePinMessage.textContent = '';
         if (changePinCurrent) changePinCurrent.value = '';
         if (changePinNew) changePinNew.value = '';
@@ -26953,13 +26955,20 @@ function gpv115Merge_(base,local,remote){
         setTimeout(() => changePinCurrent?.focus(), 30);
       }
 
+      function gpvResetChangePin56_(){
+        [changePinCurrent,changePinNew,changePinConfirm].forEach(el=>{if(el){el.value='';el.type='password';}});
+        changePinModal?.querySelectorAll('[data-gpv56-pin]').forEach(btn=>{btn.textContent='Mostrar';btn.setAttribute('aria-pressed','false');});
+      }
       function fecharAlterarSenha_() {
+        if (changePinSaveBtn?.disabled) return;
+        gpvResetChangePin56_();
         if (changePinModal) changePinModal.hidden = true;
         document.body.classList.remove('user-manager-open');
       }
 
       async function salvarAlteracaoSenha_(event) {
         event?.preventDefault();
+        if (changePinSaveBtn?.disabled || !validarSessaoLocalAtivaBm_()) return;
         const atual = normalizarPinCliente_(changePinCurrent?.value || '');
         const nova = normalizarPinCliente_(changePinNew?.value || '');
         const confirma = normalizarPinCliente_(changePinConfirm?.value || '');
@@ -26978,11 +26987,11 @@ function gpv115Merge_(base,local,remote){
         if (changePinSaveBtn) changePinSaveBtn.disabled = true;
         try {
           const result = await apiRequest('user_update', { mode: 'pin_change', currentPin: atual, newPin: nova }, 30000);
-          if (result?.sessionToken && result?.usuarioAtual) {
-            salvarSessaoLocalBm_(result.usuarioAtual, result.sessionToken);
-            await registrarCredencialOfflineBm_(result.usuarioAtual, nova);
-          }
-          if (authState.usuario?.id) apagarSenhaLocalPerfilBm_(authState.usuario.id);
+          if (!result?.sessionToken || !result?.usuarioAtual?.id || result.usuarioAtual.id!==authState.usuario?.id) throw Error('Alteração não confirmada pelo servidor. Entre novamente antes de tentar.');
+          invalidarCredenciaisLocaisPerfilBm_(result.usuarioAtual.id);
+          salvarSessaoLocalBm_(result.usuarioAtual, result.sessionToken);
+          await registrarCredencialOfflineBm_(result.usuarioAtual, nova);
+          gpvResetChangePin56_();
           if (changePinMessage) changePinMessage.textContent = 'Senha alterada com sucesso. Por segurança, a senha salva neste aparelho foi removida.';
           setTimeout(fecharAlterarSenha_, 600);
         } catch (error) {
@@ -34343,6 +34352,7 @@ function gpv115Merge_(base,local,remote){
       changePinCloseBtn?.addEventListener('click', fecharAlterarSenha_);
       changePinModal?.addEventListener('click', event => { if (event.target === changePinModal) fecharAlterarSenha_(); });
       changePinForm?.addEventListener('submit', salvarAlteracaoSenha_);
+      changePinModal?.querySelectorAll('[data-gpv56-pin]').forEach(btn=>btn.addEventListener('click',()=>{const el=document.getElementById(btn.dataset.gpv56Pin);if(!el)return;const show=el.type==='password';el.type=show?'text':'password';btn.textContent=show?'Ocultar':'Mostrar';btn.setAttribute('aria-pressed',String(show));}));
       [authPinInput, authNewPinInput, authConfirmPinInput, changePinCurrent, changePinNew, changePinConfirm].forEach(el => el?.addEventListener('input', () => { el.value = normalizarPinCliente_(el.value); }));
       authPinToggleBtn?.addEventListener('click', () => {
         if (!authPinInput) return;
@@ -34496,6 +34506,7 @@ function gpv115Merge_(base,local,remote){
         ggOpenRecovery55();
       });
 
+      document.getElementById('gpvRecoverDevice56')?.addEventListener('click',()=>ggOpenRecovery55());
       // V113.5.4: Google popup, server nonce, existing account only. Never persist credentials.
       const gpvGoogleClient11354='587345808972-9a0om8k9bbr63k1ggohg9mbr94vauvcv.apps.googleusercontent.com';
 
@@ -34519,10 +34530,11 @@ function gpv115Merge_(base,local,remote){
               if(link){if(!f.linked)throw Error('Vínculo não confirmado.');ggMessage11354(intent,'Conta Google vinculada.');await ggStatus11354();}
               else{if(!f.autenticado||!f.usuario?.id||!f.sessionToken)throw Error('Acesso não confirmado.');const perfis=carregarPerfisConhecidosBm_();if(perfis.some(p=>p.usuario?.id!==f.usuario.id))marcarDispositivoCompartilhadoBm_();salvarSessaoLocalBm_(f.usuario,f.sessionToken);aplicarPermissoesInterface_();ocultarTelaLoginBm_();limparEstadoPinLogin_();ggMessage11354(intent,'');if(usuarioEmTreinamento_())await mostrarAvisoAcessoGeral_('login');await carregarInicialComMotivacional_();}
             }catch(e){if(ggCurrent11354(intent,epoch,session)){start.hidden=false;if(link)ggPinUi55(false);ggMessage11354(intent,e.message||'Não foi possível entrar com Google.');}}finally{ggBusy11354=false;}
-          }});window.google.accounts.id.renderButton(target,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',locale:'pt-BR',width:Math.min(300,Math.max(200,target.clientWidth||280))});start.hidden=true;ggMessage11354(intent,link?'Selecione sua conta Google.':'');setTimeout(()=>{if(ggCurrent11354(intent,epoch,session)&&target.childElementCount&&!ggBusy11354){target.replaceChildren();start.hidden=false;if(link)ggPinUi55(false);ggMessage11354(intent,'Atualize a confirmação Google para continuar.');}},290000);
+          }});window.google.accounts.id.renderButton(target,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',locale:'pt-BR',width:Math.min(300,Math.max(200,target.clientWidth||280))});start.hidden=true;ggMessage11354(intent,link?'Selecione sua conta Google.':'');setTimeout(()=>{if(ggCurrent11354(intent,epoch,session)&&target.childElementCount&&!ggBusy11354){target.replaceChildren();start.hidden=false;if(link)ggPinUi55(false);ggMessage11354(intent,link?'Confirmação expirada. Informe a senha para continuar.':'');if(!link&&!document.hidden)ggPrepareLogin55();}},290000);
         }catch(e){if(ggCurrent11354(intent,epoch,session)){if(link)ggPinUi55(false);ggMessage11354(intent,e.message||'Google indisponível.');}}finally{ggBusy11354=false;start.disabled=false;}
       }
       gg11354('gpvGoogleStart11354')?.addEventListener('click',()=>ggStart11354('login'));
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)ggPrepareLogin55();});
       gg11354('gpvGoogleMenu11354')?.addEventListener('click',()=>{fecharMenuMais_();if(!validarSessaoLocalAtivaBm_())return;const d=gg11354('gpvGoogleDialog11354');if(!d.open){d.showModal();ggMessage11354('link','');ggPinUi55(false);ggStatus11354(true);}});
       gg11354('gpvGoogleLink11354')?.addEventListener('click',()=>ggStart11354('link'));
       gg11354('gpvGoogleEye55')?.addEventListener('click',()=>{const p=gg11354('gpvGooglePin11354'),show=p.type==='password';p.type=show?'text':'password';gg11354('gpvGoogleEye55').textContent=show?'Ocultar':'Mostrar';});
@@ -34535,7 +34547,7 @@ function gpv115Merge_(base,local,remote){
       function ggOpenRecovery55(){const d=gg11354('gpvRecovery55');if(d.open||authState.sessionToken)return;ggRecoveryId55='';++ggRecoveryEpoch55;gg11354('gpvRecoveryForm55').reset();gg11354('gpvRecoveryPin55').type=gg11354('gpvRecoveryConfirm55').type='password';gg11354('gpvRecoveryEye55').textContent='Mostrar';gg11354('gpvRecoveryStep55').hidden=true;gg11354('gpvRecoveryMsg55').textContent='';d.showModal();}
       gg11354('gpvRecoveryClose55')?.addEventListener('click',()=>gg11354('gpvRecovery55').close());
       gg11354('gpvRecovery55')?.addEventListener('close',()=>{++ggRecoveryEpoch55;ggRecoveryId55='';gg11354('gpvRecoveryForm55').reset();});
-      gg11354('gpvRecoverySend55')?.addEventListener('click',async()=>{if(ggRecoveryBusy55)return;const email=gg11354('gpvRecoveryEmail55').value.trim(),msg=gg11354('gpvRecoveryMsg55'),btn=gg11354('gpvRecoverySend55'),epoch=ggRecoveryEpoch55;if(!/^[^@\s]+@gmail\.com$/i.test(email)){msg.textContent='Informe o Gmail vinculado ao aplicativo.';return;}ggRecoveryBusy55=true;btn.disabled=true;msg.textContent='Solicitando código...';try{const r=await authRequest_({mode:'recover_start11355',email});if(epoch!==ggRecoveryEpoch55||!gg11354('gpvRecovery55').open)return;if(!/^[a-f0-9]{64}$/.test(r.recoveryId||''))throw Error('Recuperação não disponível.');ggRecoveryId55=r.recoveryId;gg11354('gpvRecoveryStep55').hidden=false;msg.textContent=r.message;gg11354('gpvRecoveryCode55').value='';}catch(e){if(epoch===ggRecoveryEpoch55)msg.textContent=e.message||'Não foi possível solicitar o código.';}finally{ggRecoveryBusy55=false;btn.disabled=false;}});
+      gg11354('gpvRecoverySend55')?.addEventListener('click',async()=>{if(ggRecoveryBusy55)return;const email=gg11354('gpvRecoveryEmail55').value.trim(),msg=gg11354('gpvRecoveryMsg55'),btn=gg11354('gpvRecoverySend55'),epoch=ggRecoveryEpoch55;if(!/^[^@\s]+@gmail\.com$/i.test(email)){msg.textContent='Informe o Gmail vinculado ao aplicativo.';return;}ggRecoveryBusy55=true;btn.disabled=true;msg.textContent='Solicitando código...';try{const r=await authRequest_({mode:'recover_start11355',email});if(epoch!==ggRecoveryEpoch55||!gg11354('gpvRecovery55').open)return;if(r.version!=='113.5.6')throw Error('O servidor ainda não foi atualizado para V113.5.6. Procure o GPV.');if(!/^[a-f0-9]{64}$/.test(r.recoveryId||''))throw Error('Recuperação não disponível.');ggRecoveryId55=r.recoveryId;gg11354('gpvRecoveryStep55').hidden=false;msg.textContent=r.message;gg11354('gpvRecoveryCode55').value='';}catch(e){if(epoch===ggRecoveryEpoch55)msg.textContent=e.message||'Não foi possível solicitar o código.';}finally{ggRecoveryBusy55=false;btn.disabled=false;}});
       gg11354('gpvRecoveryForm55')?.addEventListener('submit',async e=>{e.preventDefault();if(ggRecoveryBusy55||!ggRecoveryId55)return;const code=gg11354('gpvRecoveryCode55').value,pin=gg11354('gpvRecoveryPin55').value,conf=gg11354('gpvRecoveryConfirm55').value,msg=gg11354('gpvRecoveryMsg55'),btn=gg11354('gpvRecoveryFinish55'),epoch=ggRecoveryEpoch55;if(!/^\d{6}$/.test(code)||!/^\d{6}$/.test(pin)||pin!==conf){msg.textContent='Confira o código e as duas senhas de seis dígitos.';return;}ggRecoveryBusy55=true;btn.disabled=true;try{const r=await authRequest_({mode:'recover_finish11355',recoveryId:ggRecoveryId55,code,newPin:pin});if(epoch!==ggRecoveryEpoch55)return;if(!r.redefined)throw Error('Redefinição não confirmada.');ggRecoveryId55='';if(r.userId)invalidarCredenciaisLocaisPerfilBm_(r.userId);gg11354('gpvRecovery55').close();limparEstadoPinLogin_();mostrarTelaLoginBm_('Senha redefinida. Entre com sua nova senha GPV.');if(authMessage)authMessage.textContent='Senha redefinida com sucesso.';}catch(err){if(epoch===ggRecoveryEpoch55)msg.textContent=err.message||'Não foi possível redefinir.';}finally{ggRecoveryBusy55=false;btn.disabled=false;}});
       gg11354('gpvRecoveryEye55')?.addEventListener('click',()=>{const el=gg11354('gpvRecoveryPin55'),show=el.type==='password';el.type=gg11354('gpvRecoveryConfirm55').type=show?'text':'password';gg11354('gpvRecoveryEye55').textContent=show?'Ocultar':'Mostrar';});
 

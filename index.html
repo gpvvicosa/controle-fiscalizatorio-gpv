@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="App do Vistoriador">
   <meta name="description" content="App do Vistoriador — aplicativo de apoio a vistoria, com suporte offline.">
   <meta name="application-name" content="App do Vistoriador">
-  <meta name="gpv-release" content="23.9.113.5.5">
+  <meta name="gpv-release" content="23.9.113.5.6">
 
   <!-- Miniatura ao compartilhar em WhatsApp, Facebook, LinkedIn e similares -->
   <meta property="og:type" content="website">
@@ -3024,7 +3024,7 @@
 .gpv112-gps-indicator{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;font-size:10px;line-height:1.2;font-weight:700;color:#f6e4d0;white-space:nowrap;border:1px solid currentColor;border-radius:999px;padding:4px 6px}.gpv112-gps-indicator[hidden]{display:none!important}.gpv112-gps-indicator[data-active="true"]{color:#a7f3c1}.gpv112-gps-indicator:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}#gpv112Form{grid-column:1/-1}#gpv112Dashboard{padding:10px 14px}#gpv112Dashboard .gpv112-entry{padding:6px 0}@media(max-width:420px){.gpv112-gps-indicator{font-size:9px;padding:3px 4px}}
 </style>
 <style id="gpv11213-refino-cadastro">
-/* V23.9.113.5.5 — consultas de CNPJ independentes. */
+/* V23.9.113.5.6 — consultas de CNPJ independentes. */
 .gpv11214-lookup{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
 .gpv11214-lookup input{flex:1 1 160px;min-width:0;width:auto!important}
 .gpv11214-lookup button{flex:0 0 auto;background:#a7191f;color:#fff;border:1px solid #8f151b;border-radius:9px;padding:9px 13px;font-weight:700;min-height:44px;cursor:pointer}
@@ -3032,7 +3032,7 @@
 .gpv11214-reason summary{cursor:pointer;font-weight:700;color:#24354a;padding:8px 0}
 .gpv11214-reason label{display:grid;gap:6px;margin-top:8px}
 @media(max-width:480px){.gpv11214-lookup button{flex:1 0 100%}}
-/* V23.9.113.5.5 — contraste e hierarquia visual do cadastro e do seletor de ocupações. */
+/* V23.9.113.5.6 — contraste e hierarquia visual do cadastro e do seletor de ocupações. */
 #prepareInspectionModal .prepare-modal-card{background:#fff;color:#172638;border:1px solid #c5cdd7;box-shadow:0 18px 60px #10182740}
 #prepareInspectionModal .review-head{background:#fff;border-bottom:2px solid #d7a06d!important;padding:20px 22px 16px;gap:12px}
 #prepareInspectionModal .review-head h2,#ocupacaoSelectorModal .review-header h2{color:#172638!important;font-size:clamp(20px,3vw,25px);font-weight:800;line-height:1.25;margin:0 0 5px}
@@ -3107,7 +3107,24 @@
 <style>/* V113.5.3 — diálogo de confirmação acima do gerenciador de usuários. */
 body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!important}
 #gpvGoogleStart11354[hidden],#gpvRecoverHelp11353[hidden]{display:none!important}#gpvRecoverHelp11353:not([hidden]){display:block;text-align:left;margin-top:10px;line-height:1.45}
-</style></head>
+</style>
+<style id="gpv56-auth-layout">
+#authGate .auth-card{box-sizing:border-box;width:min(420px,100%);max-height:calc(100dvh - 24px);padding:16px 20px!important;overflow-y:auto;overscroll-behavior:contain}
+#authGate .auth-logo-wrap,#authGate .auth-logo-wrap img{width:68px!important;height:68px!important;border-radius:17px!important}#authGate .auth-logo-wrap{margin:0 auto 5px!important}
+#authGate .auth-kicker{margin:0!important;font-size:11px!important}#authGate #authTitle{font-size:24px!important;line-height:1.12!important;margin:5px 0!important}#authGate .auth-subtitle{font-size:13px!important;line-height:1.35!important;margin:5px 0 12px!important}
+#authGate #authForm{display:grid;gap:5px!important}#authGate .auth-label{font-size:13px!important;margin:0!important}
+#authGate .auth-input{box-sizing:border-box;min-height:44px!important;height:44px!important;background:#fff!important;color:#201819!important;-webkit-text-fill-color:#201819!important;font-size:18px!important;letter-spacing:.08em!important}
+#authGate .auth-input::placeholder{color:#687078!important;-webkit-text-fill-color:#687078!important}#authGate .auth-input:-webkit-autofill{-webkit-text-fill-color:#201819!important;box-shadow:0 0 0 1000px #fff inset!important}
+#authGate .auth-pin-toggle{color:#47201c!important;background:transparent!important;height:34px!important;width:36px!important}
+#authGate #gpvRecover11353,#authGate #gpvRecoverDevice56{justify-self:end;width:auto!important;min-height:34px!important;margin:0!important;padding:5px 0!important;background:none!important;border:0!important;color:#ffd478!important;font-size:13px!important;text-decoration:underline;text-underline-offset:3px}
+#authGate .auth-save-password{margin:2px 0 4px!important;padding:7px 9px!important;gap:7px!important}#authGate .auth-save-password small{font-size:11px!important;line-height:1.25!important}#authGate .auth-save-password strong{font-size:12px!important}
+#authGate .auth-enter-btn{min-height:44px!important;margin:3px 0 0!important;font-size:15px!important}#authGate .auth-message{margin:4px 0!important;min-height:0!important;font-size:12px!important;line-height:1.3!important}#authGate .auth-message:empty{display:none!important}
+#authGate .gpv56-google-login{margin-top:8px;text-align:center}#authGate .gpv56-or{display:flex;align-items:center;gap:10px;color:#e3babb;font-size:12px;margin:4px 0 8px}#authGate .gpv56-or:before,#authGate .gpv56-or:after{content:'';height:1px;flex:1;background:#976367}
+#authGate #gpvGoogleStart11354:not([hidden]){min-height:40px;margin:0!important;background:#fff!important;color:#17283a!important;border-color:#dadce0!important}
+#changePinModal .gpv56-pin-row{display:flex;align-items:center;gap:8px}#changePinModal .gpv56-pin-row input{flex:1;min-width:0;background:#fff!important;color:#17283a!important;-webkit-text-fill-color:#17283a!important}#changePinModal .gpv56-eye{min-height:42px;flex-shrink:0;padding:8px;color:#17283a;background:#f4f6f8;border:1px solid #bac4cc;border-radius:8px;font-size:13px}
+@media(max-height:680px){#authGate .auth-card{padding:10px 16px!important}#authGate .auth-logo-wrap,#authGate .auth-logo-wrap img{width:48px!important;height:48px!important}#authGate .auth-subtitle{margin-bottom:6px!important}#authGate #authTitle{font-size:21px!important}}
+</style>
+</head>
 <body>
 <div id="appStatus" hidden aria-live="polite"></div>
 <div class="premium-feedback-stack" id="premiumFeedbackStack" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -3126,6 +3143,7 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
         <span>Este aparelho já foi utilizado por mais de um usuário.</span>
         <div class="auth-device-profile-list" id="authDeviceProfileList"></div>
         <button class="auth-other-bm-btn" id="authUseOtherBmBtn" type="button">Entrar com outro Nº BM ou celular</button>
+        <button class="auth-other-bm-btn" id="gpvRecoverDevice56" type="button">Esqueci minha senha</button>
       </div>
 
       <div class="auth-manual-login" id="authManualLogin">
@@ -3137,6 +3155,7 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
             <input class="auth-input auth-pin-input" id="authPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="6 dígitos" autocomplete="current-password">
             <button class="auth-pin-toggle" id="authPinToggleBtn" type="button" aria-label="Mostrar senha" title="Mostrar senha">👁</button>
           </div>
+          <button class="auth-other-bm-btn" type="button" id="gpvRecover11353" aria-haspopup="dialog" aria-controls="gpvRecovery55">Esqueci minha senha</button>
           <label class="auth-save-password">
             <input id="authSavePasswordCheck" type="checkbox">
             <span><strong>Salvar senha neste aparelho</strong><small id="authSavePasswordNote">Sem salvar a senha, a sessão expira automaticamente após 10 horas. Marque somente em aparelho de uso individual.</small></span>
@@ -3160,8 +3179,8 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
         </div>
         <p class="auth-offline-note" id="authOfflineNote" hidden>Primeiro acesso neste aparelho exige conexão com a internet.</p>
       </div>
-      <div style="margin:12px 0;text-align:center"><button class="auth-other-bm-btn" type="button" id="gpvGoogleStart11354">Entrar com Google</button><div id="gpvGoogleLoginButton11354" style="display:flex;justify-content:center;margin-top:8px"></div><p id="gpvGoogleLoginStatus11354" class="auth-message" role="status" aria-live="polite"></p></div>
-      <button class="auth-other-bm-btn" type="button" id="gpvRecover11353" aria-haspopup="dialog" aria-controls="gpvRecovery55">Esqueci minha senha</button>
+      <div class="gpv56-google-login"><div class="gpv56-or"><span>ou</span></div><button class="auth-other-bm-btn" type="button" id="gpvGoogleStart11354">Entrar com Google</button><div id="gpvGoogleLoginButton11354" style="display:flex;justify-content:center"></div><p id="gpvGoogleLoginStatus11354" class="auth-message" role="status" aria-live="polite"></p></div>
+
       <div id="gpvRecoverHelp11353" class="auth-message" role="status" hidden>Por segurança, solicite a um militar autorizado do GPV que confirme sua identidade e acesse Mais → Gerenciar usuários → Redefinir senha. Não compartilhe sua senha atual. Não é possível recuperar a senha antiga.</div>
     </section>
   </div>
@@ -3284,7 +3303,7 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5l3-3M8.2 15.8l-1.3 1.3a3.5 3.5 0 0 1-5-5l3.2-3.2a3.5 3.5 0 0 1 5 0M15.8 8.2l1.3-1.3a3.5 3.5 0 1 1 5 5l-3.2 3.2a3.5 3.5 0 0 1-5 0"/></svg>
       <span><strong>CBMMG — Acessos úteis</strong><small>Sistemas e portais institucionais</small></span>
     </button>
-    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.113.5.5" target="_blank" rel="noopener noreferrer" role="menuitem">
+    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.113.5.6" target="_blank" rel="noopener noreferrer" role="menuitem">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H9l-4 3zM9 9h6M9 13h4"/></svg>
       <span><strong>Central de Dúvidas</strong><small>Normas, manuais e orientações do aplicativo</small></span>
     </a>
@@ -3776,7 +3795,7 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
         </section>
 
         <p><strong>Horários da ocorrência (GPV):</strong> ative uma única vez em Mais → Configurações de localização. A preferência é preservada neste aparelho por usuário e o GPS retoma ao abrir o app com sessão ativa, desde que autorizado. Confirme a chegada sugerida, se houver. Os horários complementares são opcionais: sem identificação GPS, o registro da vistoria mantém sua data e hora normal, sem exigir preenchimento manual. Esse carimbo não representa necessariamente a chegada ou o encerramento. O GPS só acompanha a permanência com o app visível. Salvar a vistoria não encerra a ocorrência. Após dois minutos de permanência reconhecida no Pelotão, ou ao iniciar outra vistoria, o horário é sugerido e deve ser confirmado. Confirme o término no Painel quando houver ocorrência em aberto, inclusive quando offline (sincroniza após a vistoria), ou corrija online na Ficha nas abas Local, Processo e Localização. Divergências exigem conferência e revisão atual do registro. Não há cronômetro nem transmissão de trajetos.</p>
-        <p><strong>Vínculos do imóvel:</strong> consulte separadamente o CNPJ do proprietário e do responsável pelo uso, para preencher Razão Social e Nome Fantasia, quando disponível. Os nomes podem ser preenchidos manualmente. Nenhum telefone ou endereço será copiado nessas consultas. Dados de contato do responsável permanecem na seção própria. O motivo das correções da ficha é opcional; a auditoria e a confirmação das alterações permanecem.</p><div class="system-manual-revision">Última revisão: 04/12/2026 — V23.9.113.5.5.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. O cadastro e o seletor têm contraste reforçado, campos mais nítidos e botões de ação mais destacados. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
+        <p><strong>Vínculos do imóvel:</strong> consulte separadamente o CNPJ do proprietário e do responsável pelo uso, para preencher Razão Social e Nome Fantasia, quando disponível. Os nomes podem ser preenchidos manualmente. Nenhum telefone ou endereço será copiado nessas consultas. Dados de contato do responsável permanecem na seção própria. O motivo das correções da ficha é opcional; a auditoria e a confirmação das alterações permanecem.</p><div class="system-manual-revision">Última revisão: 04/12/2026 — V23.9.113.5.6.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. O cadastro e o seletor têm contraste reforçado, campos mais nítidos e botões de ação mais destacados. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
         <div class="system-manual-update-note"><strong>Padronização cadastral:</strong> os nomes, demandas e situações exibidos no Painel seguem o padrão oficial; a aba Processo Fiscalizatório também recupera automaticamente fonte e tamanho após edições ou alterações de formatação. O responsável pelo Apps Script deve instalar a rotina complementar PadronizacaoVisualIF.gs para ativar as correções na planilha e no histórico.</div>
         <div class="system-manual-update-note"><strong>Manual atualizado:</strong> este conteúdo acompanha o Painel Premium, Vistorias anteriores — 2024/2025, Consulta inteligente, Ficha modular/compacta, ações rápidas, PET, CEP opcional, conferência inteligente, menu Mais, Acessos úteis e os atalhos para os Manuais do Autuado e do Militar — Interativos.</div>
         <div class="system-manual-update-note"><strong>Regra operacional:</strong> alertas de prazo e estimativas ajudam no acompanhamento, mas não substituem a situação oficial no INFOSCIP quando a conferência for necessária.</div>
@@ -4185,7 +4204,7 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
         </button>
       </nav>
 
-      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.113.5.5" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
+      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.113.5.6" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
       <section class="technical-search-launcher dashboard-technical-search" aria-labelledby="dashboardTechnicalSearchTitle">
         <div class="technical-search-launcher-copy">
           <span class="technical-search-launcher-icon" aria-hidden="true">🔎</span>
@@ -4703,7 +4722,7 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
             </div>
             <button class="btn btn-primary technical-search-inline-btn" id="vistoriaTechnicalSearchBtn" type="button">Pesquisar</button>
           </div>
-          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.113.5.5" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
+          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.113.5.6" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
           <div class="technical-consult-group">
             <strong class="technical-consult-label">Relacionadas a esta vistoria</strong>
             <div class="technical-it-grid" id="consultaTecnicaRelacionadas"></div>
@@ -5868,19 +5887,19 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
         <div>
           <span class="user-manager-kicker">Segurança de acesso</span>
           <h2 id="changePinTitle">Alterar minha senha</h2>
-          <p>Informe a senha atual e defina uma nova senha com 6 dígitos.</p>
+          <p>Informe a senha atual e defina uma nova senha com 6 dígitos. Seu vínculo Google será mantido.</p>
         </div>
         <button class="user-manager-close" id="changePinCloseBtn" type="button" aria-label="Fechar">×</button>
       </header>
       <form class="user-manager-form" id="changePinForm" autocomplete="off">
         <label>Senha atual
-          <input id="changePinCurrent" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+          <span class="gpv56-pin-row"><input id="changePinCurrent" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"><button type="button" class="gpv56-eye" data-gpv56-pin="changePinCurrent" aria-controls="changePinCurrent" aria-pressed="false">Mostrar</button></span>
         </label>
         <label>Nova senha
-          <input id="changePinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+          <span class="gpv56-pin-row"><input id="changePinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"><button type="button" class="gpv56-eye" data-gpv56-pin="changePinNew" aria-controls="changePinNew" aria-pressed="false">Mostrar</button></span>
         </label>
         <label>Confirmar nova senha
-          <input id="changePinConfirm" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password">
+          <span class="gpv56-pin-row"><input id="changePinConfirm" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"><button type="button" class="gpv56-eye" data-gpv56-pin="changePinConfirm" aria-controls="changePinConfirm" aria-pressed="false">Mostrar</button></span>
         </label>
         <div class="user-manager-message" id="changePinMessage" role="status" aria-live="polite"></div>
         <div class="user-manager-actions">
@@ -7011,7 +7030,7 @@ body.user-manager-open #gpvDialogModal:not([hidden]){z-index:2147483000!importan
   <script src="config.js?v=23.9.99ln"></script>
   <script src="ocupacoes.js?v=23.9.99ln"></script>
   <script src="notificacoes-infoscip.js?v=23.9.99ln"></script>
-  <script src="app.js?v=23.9.113.5.5"></script>
+  <script src="app.js?v=23.9.113.5.6"></script>
   <script src="assets/gpv-ficha-ln.js?v=23.9.99ln" defer></script>
 
 </body>
