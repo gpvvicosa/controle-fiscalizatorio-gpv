@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 10;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.5.3';
+      const APP_VERSION = '23.9.113.5.4';
       const APP_VERSION_DATE = '12/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -185,6 +185,8 @@
 
       registrarEstadoRetomadaApp_();
       let authState = { usuario: null, sessionToken: '' };
+      const gg11354=id=>document.getElementById(id);
+      let ggLoad11354=null,ggEpoch11354=0,ggBusy11354=false;
       let authPendingUserId = '';
       let authPendingBm = '';
       let authSessionTimer = 0;
@@ -1949,7 +1951,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.3', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.5.4', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3068,7 +3070,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.5.3';
+      const APP_REVISION_UI_ = '23.9.113.5.4';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -5618,6 +5620,7 @@
       }
 
       function appSeguroParaAtualizacaoAgora_() {
+        if (ggBusy11354 || gg11354('gpvGoogleDialog11354')?.open) return false;
         return document.visibilityState === 'visible' &&
           !document.hidden && !appTemInteracaoCriticaParaAtualizacao_() &&
           !campoComFocoParaAtualizacao_() &&
@@ -26333,6 +26336,7 @@ function gpv115Merge_(base,local,remote){
       }
 
       function ocultarTelaLoginBm_() {
+        ++ggEpoch11354; gg11354('gpvGoogleLoginButton11354')?.replaceChildren();
         if (!authGate) return;
         const acessoAuxiliar = Boolean(idAcessoAuxiliarNotificacoesUrl_());
         if (acessoAuxiliar) mostrarSplashAcessoAuxiliar_('Abrindo notificações da vistoria...');
@@ -26654,6 +26658,7 @@ function gpv115Merge_(base,local,remote){
       }
 
       async function concluirLoginBm_(identificador, userId = '', pin = '', newPin = '') {
+        ++ggEpoch11354; gg11354('gpvGoogleLoginButton11354')?.replaceChildren();
         const numero = normalizarIdentificadorAcessoCliente_(identificador);
         const senha = normalizarPinCliente_(pin);
         const novaSenha = normalizarPinCliente_(newPin);
@@ -34486,6 +34491,37 @@ function gpv115Merge_(base,local,remote){
         const btn=document.getElementById('gpvRecover11353'), help=document.getElementById('gpvRecoverHelp11353');
         if(!btn||!help)return;help.hidden=!help.hidden;btn.setAttribute('aria-expanded',String(!help.hidden));
       });
+
+      // V113.5.4: Google popup, server nonce, existing account only. Never persist credentials.
+      const gpvGoogleClient11354='587345808972-9a0om8k9bbr63k1ggohg9mbr94vauvcv.apps.googleusercontent.com';
+
+      function ggScript11354(){if(window.google?.accounts?.id)return Promise.resolve();if(ggLoad11354)return ggLoad11354;ggLoad11354=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;let t=setTimeout(()=>{s.remove();reject(Error('Google não respondeu. Tente novamente.'));},12000);s.onload=()=>{clearTimeout(t);window.google?.accounts?.id?resolve():reject(Error('Google indisponível.'));};s.onerror=()=>{clearTimeout(t);s.remove();reject(Error('Não foi possível carregar o Google.'));};document.head.appendChild(s);}).catch(e=>{ggLoad11354=null;throw e;});return ggLoad11354;}
+      function ggMessage11354(intent,msg){const e=gg11354(intent==='link'?'gpvGoogleLinkStatus11354':'gpvGoogleLoginStatus11354');if(e)e.textContent=msg||'';}
+      function ggCurrent11354(intent,epoch,session){return epoch===ggEpoch11354&&(intent==='link'?(gg11354('gpvGoogleDialog11354')?.open&&authState.sessionToken===session):(authGate?.classList.contains('show')&&!authState.sessionToken));}
+      async function ggStatus11354(){const d=gg11354('gpvGoogleDialog11354');const session=authState.sessionToken;const l=gg11354('gpvGoogleLink11354'),u=gg11354('gpvGoogleUnlink11354');l.disabled=u.disabled=true;try{const r=await authRequest_({mode:'google_status11354',sessionToken:session});if(!d.open||authState.sessionToken!==session)return;gg11354('gpvGoogleLinkInfo11354').textContent=r.linked?'Vinculado: '+r.email:'Nenhuma conta Google vinculada.';l.disabled=Boolean(r.linked);u.disabled=!r.linked;}catch(e){gg11354('gpvGoogleLinkInfo11354').textContent=e.message||'Não foi possível consultar o vínculo.';}}
+      async function ggStart11354(intent){
+        if(ggBusy11354|| (intent==='login'&&authEnterBtn?.disabled))return;const link=intent==='link',session=link?String(authState.sessionToken||''):'',epoch=++ggEpoch11354;
+        const target=gg11354(link?'gpvGoogleLinkButton11354':'gpvGoogleLoginButton11354');const pin=link?gg11354('gpvGooglePin11354').value:'';
+        target.replaceChildren();if(!navigator.onLine){ggMessage11354(intent,'Conecte-se à internet para usar o Google.');return;}
+        if(link&&!/^\d{6}$/.test(pin)){ggMessage11354(intent,'Informe a senha GPV atual.');return;}
+        ggBusy11354=true;ggMessage11354(intent,'Preparando acesso Google...');
+        try{const r=await authRequest_({mode:'google_challenge11354',googleIntent:intent,sessionToken:session,pin});if(link)gg11354('gpvGooglePin11354').value='';if(r.clientId!==gpvGoogleClient11354||!/^[a-f0-9]{64}$/.test(r.nonce))throw Error('Configuração Google incompatível.');await ggScript11354();if(!ggCurrent11354(intent,epoch,session))return;
+          window.google.accounts.id.initialize({client_id:gpvGoogleClient11354,nonce:r.nonce,ux_mode:'popup',auto_select:false,callback:async response=>{
+            if(ggBusy11354||!ggCurrent11354(intent,epoch,session))return;ggBusy11354=true;target.replaceChildren();ggMessage11354(intent,'Confirmando identidade...');
+            try{const f=await authRequest_({mode:'google_finish11354',googleNonce:r.nonce,googleCredential:response.credential,sessionToken:session});if(!ggCurrent11354(intent,epoch,session))return;
+              if(link){if(!f.linked)throw Error('Vínculo não confirmado.');ggMessage11354(intent,'Conta Google vinculada.');await ggStatus11354();}
+              else{if(!f.autenticado||!f.usuario?.id||!f.sessionToken)throw Error('Acesso não confirmado.');const perfis=carregarPerfisConhecidosBm_();if(perfis.some(p=>p.usuario?.id!==f.usuario.id))marcarDispositivoCompartilhadoBm_();salvarSessaoLocalBm_(f.usuario,f.sessionToken);aplicarPermissoesInterface_();ocultarTelaLoginBm_();limparEstadoPinLogin_();ggMessage11354(intent,'');if(usuarioEmTreinamento_())await mostrarAvisoAcessoGeral_('login');await carregarInicialComMotivacional_();}
+            }catch(e){ggMessage11354(intent,e.message||'Não foi possível entrar com Google.');}finally{ggBusy11354=false;}
+          }});window.google.accounts.id.renderButton(target,{theme:'outline',size:'large',text:'continue_with',shape:'rectangular',locale:'pt-BR',width:Math.min(300,Math.max(200,target.clientWidth||280))});ggMessage11354(intent,'Selecione sua conta no botão Google.');
+        }catch(e){ggMessage11354(intent,e.message||'Google indisponível.');}finally{ggBusy11354=false;}
+      }
+      gg11354('gpvGoogleStart11354')?.addEventListener('click',()=>ggStart11354('login'));
+      gg11354('gpvGoogleMenu11354')?.addEventListener('click',()=>{fecharMenuMais_();if(!validarSessaoLocalAtivaBm_())return;const d=gg11354('gpvGoogleDialog11354');if(!d.open){d.showModal();ggMessage11354('link','');gg11354('gpvGooglePin11354').value='';ggStatus11354();}});
+      gg11354('gpvGoogleLink11354')?.addEventListener('click',()=>ggStart11354('link'));
+      gg11354('gpvGoogleUnlink11354')?.addEventListener('click',async()=>{if(ggBusy11354)return;const pin=gg11354('gpvGooglePin11354').value;if(!/^\d{6}$/.test(pin)){ggMessage11354('link','Informe a senha GPV atual.');return;}if(!window.confirm('Desvincular esta conta Google? O acesso por senha será mantido.'))return;const session=authState.sessionToken;ggBusy11354=true;try{await authRequest_({mode:'google_unlink11354',pin,sessionToken:session});ggMessage11354('link','Conta desvinculada.');await ggStatus11354();}catch(e){ggMessage11354('link',e.message);}finally{gg11354('gpvGooglePin11354').value='';ggBusy11354=false;}});
+      gg11354('gpvGoogleClose11354')?.addEventListener('click',()=>gg11354('gpvGoogleDialog11354').close());
+      gg11354('gpvGoogleDialog11354')?.addEventListener('close',()=>{++ggEpoch11354;gg11354('gpvGooglePin11354').value='';gg11354('gpvGoogleLinkButton11354').replaceChildren();});
+
       authForm?.addEventListener('submit', async event => {
         event.preventDefault();
         const entrou = await concluirLoginBm_(authBmInput?.value || '', authPendingUserId, authPinInput?.value || '');
