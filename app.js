@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.8.3';
+      const APP_VERSION = '23.9.113.8.4';
       const APP_VERSION_DATE = '14/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1774,6 +1774,8 @@
           else sinalExterno.addEventListener('abort', cancelarPorSolicitacaoMaisRecente, { once: true });
         }
         const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const mutacao1384 = !requisicaoLeituraPodeRepetir_(action, data);
+        if (mutacao1384) gpv1384RemoteWrites_++;
         try {
           const response = await fetch(API_URL, {
             method: 'POST',
@@ -1845,6 +1847,7 @@
         } finally {
           clearTimeout(timer);
           sinalExterno?.removeEventListener?.('abort', cancelarPorSolicitacaoMaisRecente);
+          if (mutacao1384) gpv1384RemoteWrites_--;
         }
       }
 
@@ -1900,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.8.3', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.8.4', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -2004,6 +2007,9 @@
       // V113.8.3 — feedback visual de interação; nenhuma decisão de negócio depende dele.
       // O estado de espera acompanha a Promise real. Não simula sucesso nem toca na fila.
       const gpv1383Busy_ = new WeakSet();
+      const gpv1384Operations_ = new Set();
+      let gpv1384Writes_ = 0, gpv1384QueueUnsafe_ = false, gpv1384QueueGeneration_ = 0;
+      let gpv1384RemoteWrites_ = 0;
       const gpv1383TapTimers_ = new WeakMap();
       const gpv1383MotionReduced_ = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
       const gpv1383Controls_ = 'button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a[href], summary';
@@ -2025,6 +2031,7 @@
         if (!el) return task();
         if (gpv1383Busy_.has(el)) return;
         gpv1383Busy_.add(el);
+        if (el.id !== "updateAppBtn" && el.id !== "gpvUpdateNowBtn") gpv1384Operations_.add(el);
         const originalAria = el.getAttribute('aria-busy');
         const ownAria = originalAria === null || originalAria === 'false';
         const rect = el.getBoundingClientRect();
@@ -2037,6 +2044,7 @@
         if (status) status.textContent = label;
         const finish = () => {
           gpv1383Busy_.delete(el);
+          gpv1384Operations_.delete(el);
           el.removeAttribute('data-gpv1383-busy');
           el.removeAttribute('data-gpv1383-label');
           el.removeAttribute('data-gpv1383-static');
@@ -3079,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.8.3';
+      const APP_REVISION_UI_ = '23.9.113.8.4';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -5630,12 +5638,9 @@
         return false;
       }
 
-      const GPV_UPDATE_IDLE_MS_KB_ = 90 * 1000;
-      const GPV_UPDATE_POSTPONE_MS_KB_ = 30 * 60 * 1000;
-      let swUltimaInteracaoUsuario_ = Date.now();
-      let swAtualizacaoAdiadaAte_ = 0;
-      let swAutoAplicacaoOciosaLiberada_ = false;
+      // V113.8.4 — atualização transparente, com checagem de segurança contínua.
       let swAtualizacaoVerificacaoAutoEmCurso_ = false;
+      let sw1384CheckTimer_ = null;
       const gpvUpdateNotice_ = document.getElementById('gpvUpdateNotice');
       const gpvUpdateTitle_ = document.getElementById('gpvUpdateTitle');
       const gpvUpdateDetail_ = document.getElementById('gpvUpdateDetail');
@@ -5647,114 +5652,105 @@
         return Boolean(elemento?.matches?.('input,textarea,select,[contenteditable="true"],[role="textbox"]'));
       }
 
+      function gpv1384GpsEmOperacao_() {
+        const s = gpv137S_;
+        const active = gpv137Active_();
+        // Inclusive antes da primeira consulta após abrir o tablet: não interromper
+        // uma ocorrência ainda acompanhada pelo GPS institucional.
+        const oficial = s.official || (!s.loaded && Boolean(gpv137Secret_()));
+        return Boolean(gpv112State_().busy || s.busy ||
+          (oficial && ((active && !active.end) || s.period)));
+      }
+
+      function gpv1384Seguro_(abertura = false) {
+        if (ggBusy11354 || ggRecoveryBusy55 || gpv57RefreshBusy ||
+            gpv1384Operations_.size || gpv1384Writes_ || gpv1384QueueUnsafe_ ||
+            gpv1384RemoteWrites_ || enviandoFilaFotos_ || localDraftRemoteSyncPromise_ ||
+            gpv115Busy_ || gpv115Applying_ || gpv115Reviewing_ || gpv115LeaseBusy_ ||
+            acBusy136 || gpv105ConsultaOcupada || document.querySelector('dialog[open]') ||
+            gpv1384GpsEmOperacao_()) return false;
+        // A existência de itens persistidos na fila NÃO é atividade em andamento.
+        // appTemInteracaoCritica... verifica apenas envios ativos e telas operacionais.
+        if (document.hidden || document.visibilityState !== 'visible' ||
+            appTemInteracaoCriticaParaAtualizacao_() || campoComFocoParaAtualizacao_()) return false;
+        if (!abertura && document.body.classList.contains('daily-motivational-open')) return false;
+        // O próprio splash de atualização não é uma outra operação crítica.
+        if (document.querySelector('.loading.show:not([data-auto-update="1"])')) return false;
+        return true;
+      }
+
       function appSeguroParaAtualizacaoAgora_() {
-        if (ggBusy11354 || ggRecoveryBusy55 || gg11354('gpvRecovery55')?.open || gg11354('gpvGoogleDialog11354')?.open) return false;
-        return document.visibilityState === 'visible' &&
-          !document.hidden && !appTemInteracaoCriticaParaAtualizacao_() &&
-          !campoComFocoParaAtualizacao_() &&
-          !document.body.classList.contains('daily-motivational-open') &&
-          !document.querySelector('.loading.show');
+        return gpv1384Seguro_(false);
       }
 
       function apresentarAvisoAtualizacao_() {
         if (!gpvUpdateNotice_) return;
         const visivel = swAppLiberadoParaUso_ && swAtualizacaoPendente_ && !swRecarregamentoAtualizacaoEmCurso_;
         gpvUpdateNotice_.hidden = !visivel;
+        if (gpvUpdateNowBtn_) gpvUpdateNowBtn_.hidden = true;
+        if (gpvUpdateLaterBtn_) gpvUpdateLaterBtn_.hidden = true;
         if (!visivel) return;
-        const adiado = Date.now() < swAtualizacaoAdiadaAte_;
-        const seguro = appSeguroParaAtualizacaoAgora_();
-        gpvUpdateNotice_.classList.toggle('is-compact', adiado);
-        if (gpvUpdateTitle_) gpvUpdateTitle_.textContent = adiado ? 'Atualização pendente' : 'Nova atualização disponível';
-        if (gpvUpdateDetail_) gpvUpdateDetail_.textContent = seguro
-          ? 'Você pode atualizar agora; o app também atualizará sozinho quando ficar ocioso.'
-          : 'Conclua a vistoria ou a operação atual antes de atualizar.';
-        if (gpvUpdateNowBtn_) {
-          gpvUpdateNowBtn_.disabled = Boolean(swAtualizacaoManualSolicitada_);
-          gpvUpdateNowBtn_.textContent = adiado ? 'Atualizar' : 'Atualizar agora';
-        }
-        if (gpvUpdateLaterBtn_) gpvUpdateLaterBtn_.hidden = adiado;
+        gpvUpdateNotice_.classList.remove('is-compact');
+        const titulo = 'Atualização automática disponível';
+        const detalhe = swTentativaAtivacaoAutomaticaNestaAbertura_
+          ? 'Não foi possível aplicar agora. O app continuará disponível; será feita nova verificação ao reabrir.'
+          : gpv1384QueueUnsafe_
+            ? 'Atualização protegida: o armazenamento da fila precisa ser conferido neste aparelho.'
+            : appSeguroParaAtualizacaoAgora_()
+              ? 'Preparando atualização automática…'
+              : 'Será aplicada automaticamente quando a operação atual terminar.';
+        // Não repetir o anúncio de acessibilidade a cada verificação.
+        if (gpvUpdateTitle_ && gpvUpdateTitle_.textContent !== titulo) gpvUpdateTitle_.textContent = titulo;
+        if (gpvUpdateDetail_ && gpvUpdateDetail_.textContent !== detalhe) gpvUpdateDetail_.textContent = detalhe;
+      }
+
+      function gpv1384AgendarVerificacao_() {
+        if (sw1384CheckTimer_ !== null) return;
+        sw1384CheckTimer_ = setTimeout(() => {
+          sw1384CheckTimer_ = null;
+          verificarAtualizacaoEmOciosidade_();
+        }, 0);
       }
 
       function registrarAtualizacaoSegundoPlano_() {
-        // KB: sem reabrir o splash. Um aviso aparece depois que o app estiver pronto;
-        // a aplicação poderá ser manual ou automática em ociosidade real.
         swAtualizacaoPendente_ = true;
         if (!swAppLiberadoParaUso_) return false;
         apresentarAvisoAtualizacao_();
-        if (!swAtualizacaoSegundoPlanoAvisada_) {
-          swAtualizacaoSegundoPlanoAvisada_ = true;
-          if (appStatus) appStatus.textContent = 'Nova versão pronta. Atualize agora ou continue trabalhando.';
-          // O cartão de atualização já é o aviso único; não emitir toast duplicado.
-        }
+        gpv1384AgendarVerificacao_();
         return true;
       }
 
       function appPodeAplicarAtualizacaoSilenciosa_() {
-        if (gpv112State_().busy || gpv137S_.busy || (gpv137S_.official && gpv137Active_() && !gpv137Active_().end)) return false;
         if (!swAtualizacaoPendente_ || swRecarregamentoAtualizacaoEmCurso_) return false;
-        if (swAppLiberadoParaUso_ && !swAtualizacaoManualSolicitada_ && !swAutoAplicacaoOciosaLiberada_) return false;
-        // Nunca aplicar se uma operação crítica/etapa/modal estiver aberta.
-        if (swAppLiberadoParaUso_ && !appSeguroParaAtualizacaoAgora_()) return false;
         if (swTentativaAtivacaoAutomaticaNestaAbertura_ && !swAtualizacaoManualSolicitada_) return false;
-        return !document.hidden && document.visibilityState === 'visible' && !appTemInteracaoCriticaParaAtualizacao_() && !campoComFocoParaAtualizacao_();
+        return gpv1384Seguro_(!swAppLiberadoParaUso_);
       }
 
       function verificarAtualizacaoEmOciosidade_() {
-        if (!swAppLiberadoParaUso_ || !swAtualizacaoPendente_ || swRecarregamentoAtualizacaoEmCurso_) return;
+        if (!swAtualizacaoPendente_ || swRecarregamentoAtualizacaoEmCurso_) return;
         apresentarAvisoAtualizacao_();
-        if (swAtualizacaoVerificacaoAutoEmCurso_ || swAtualizacaoManualSolicitada_) return;
-        if (swTentativaAtivacaoAutomaticaNestaAbertura_) return;
-        if (Date.now() < swAtualizacaoAdiadaAte_) return;
-        if (Date.now() - swUltimaInteracaoUsuario_ < GPV_UPDATE_IDLE_MS_KB_) return;
-        if (!appSeguroParaAtualizacaoAgora_()) return;
-        swAutoAplicacaoOciosaLiberada_ = true;
+        if (swAtualizacaoVerificacaoAutoEmCurso_ || swAtualizacaoManualSolicitada_ ||
+            !appPodeAplicarAtualizacaoSilenciosa_()) return;
         swAtualizacaoVerificacaoAutoEmCurso_ = true;
         Promise.resolve(aplicarAtualizacaoSilenciosaSeSeguro_()).catch(() => {
-          // Uma falha nesta tentativa não pode iniciar novas tentativas automáticas
-          // em ciclo; o usuário mantém o comando manual e os dados preservados.
           swTentativaAtivacaoAutomaticaNestaAbertura_ = true;
           swRecarregamentoAtualizacaoEmCurso_ = false;
           encerrarVisualAtualizacaoAutomatica_();
         }).finally(() => {
           swAtualizacaoVerificacaoAutoEmCurso_ = false;
-          swAutoAplicacaoOciosaLiberada_ = false;
           apresentarAvisoAtualizacao_();
         });
       }
 
       function iniciarAvisoInteligenteAtualizacao_() {
-        // Apenas eventos reais do usuário adiam a recarga; o app não deve
-        // interpretar alterações programáticas no formulário como atividade.
-        const marcar = event => { if (event.isTrusted) swUltimaInteracaoUsuario_ = Date.now(); };
-        for (const evento of ['pointerdown', 'keydown', 'input', 'wheel', 'touchstart', 'touchmove']) {
-          document.addEventListener(evento, marcar, { passive:true, capture:true });
-        }
-        gpvUpdateNowBtn_?.addEventListener('click', () => {
-          swUltimaInteracaoUsuario_ = Date.now();
-          if (!appSeguroParaAtualizacaoAgora_()) {
-            apresentarAvisoAtualizacao_();
-            void avisarGpv_('Conclua a vistoria, feche os formulários e aguarde o fim dos envios antes de atualizar. A versão nova continuará disponível.', 'Atualização protegida', { tom:'warning' });
-            return;
-          }
-          swAtualizacaoAdiadaAte_ = 0;
-          void gpv1383Run_(gpvUpdateNowBtn_, 'Atualizando...', atualizarAplicativo_);
-        });
-        gpvUpdateLaterBtn_?.addEventListener('click', () => {
-          swUltimaInteracaoUsuario_ = Date.now();
-          swAtualizacaoAdiadaAte_ = Date.now() + GPV_UPDATE_POSTPONE_MS_KB_;
-          apresentarAvisoAtualizacao_();
-        });
-        // Voltar ao primeiro plano não significa ociosidade: só considerar
-        // atualização automática depois de uma nova janela sem interação.
-        document.addEventListener('visibilitychange', () => {
-          swUltimaInteracaoUsuario_ = Date.now();
-          if (document.visibilityState === 'visible') apresentarAvisoAtualizacao_();
-        });
-        window.addEventListener('focus', () => {
-          swUltimaInteracaoUsuario_ = Date.now();
-          apresentarAvisoAtualizacao_();
-        });
-        setInterval(verificarAtualizacaoEmOciosidade_, 15000);
+        // O aviso é informativo: não exige confirmação nem permite adiar 30 min.
+        if (gpvUpdateNowBtn_) gpvUpdateNowBtn_.hidden = true;
+        if (gpvUpdateLaterBtn_) gpvUpdateLaterBtn_.hidden = true;
+        const conferir = () => { if (swAtualizacaoPendente_) gpv1384AgendarVerificacao_(); };
+        document.addEventListener('visibilitychange', conferir);
+        window.addEventListener('focus', conferir);
+        // Também detecta conclusão de envios/edições sem depender de outro clique.
+        setInterval(conferir, 1000);
       }
 
       function mostrarAtualizacaoAutomatica_() {
@@ -5881,7 +5877,7 @@
       }
 
       async function aplicarAtualizacaoSilenciosaSeSeguro_() {
-        if (!swAtualizacaoPendente_) return false;
+        if (!swAtualizacaoPendente_ || swRecarregamentoAtualizacaoEmCurso_) return false;
 
         if (!appPodeAplicarAtualizacaoSilenciosa_()) {
           if (swAppLiberadoParaUso_) registrarAtualizacaoSegundoPlano_();
@@ -5910,8 +5906,8 @@
 
         if (!swAtualizacaoManualSolicitada_) swTentativaAtivacaoAutomaticaNestaAbertura_ = true;
         swRecarregamentoAtualizacaoEmCurso_ = true;
-        // KB: durante o uso, a aplicação acontece sem fazer o splash reaparecer.
-        // O splash permanece apenas para atualização detectada na abertura.
+        // Na abertura, indica a atualização durante a ativação. Em uso, o splash
+        // só aparece depois da confirmação do novo controlador e da checagem final.
         if (!swAppLiberadoParaUso_) mostrarAtualizacaoAutomatica_();
         apresentarAvisoAtualizacao_();
 
@@ -5956,7 +5952,7 @@
         if (!controladorNovoPronto) {
           swRecarregamentoAtualizacaoEmCurso_ = false;
           swTentativaAtivacaoAutomaticaNestaAbertura_ = true;
-          swAtualizacaoPendente_ = true; // mantém o aviso e o botão para tentar manualmente
+          swAtualizacaoPendente_ = true; // mantém o aviso; menu Mais oferece a alternativa manual
           swAtualizacaoManualSolicitada_ = false;
           encerrarVisualAtualizacaoAutomatica_();
           apresentarAvisoAtualizacao_();
@@ -5982,10 +5978,7 @@
 
         // Um militar pode começar a digitar enquanto o novo SW ativa.
         // Mesmo após controllerchange, não recarregar se o trabalho começou.
-        const atualizacaoFoiManual = swAtualizacaoManualSolicitada_;
-        if (document.hidden || appTemInteracaoCriticaParaAtualizacao_() || campoComFocoParaAtualizacao_() ||
-            (swAppLiberadoParaUso_ && (!appSeguroParaAtualizacaoAgora_() ||
-              (!atualizacaoFoiManual && Date.now() - swUltimaInteracaoUsuario_ < GPV_UPDATE_IDLE_MS_KB_)))) {
+        if (!gpv1384Seguro_(!swAppLiberadoParaUso_)) {
           swRecarregamentoAtualizacaoEmCurso_ = false;
           swAtualizacaoPendente_ = true;
           swTentativaAtivacaoAutomaticaNestaAbertura_ = false;
@@ -6013,7 +6006,8 @@
         // A recarga só acontece depois que o novo Service Worker já assumiu esta
         // página. Isso elimina o ciclo antigo em que a primeira recarga apenas
         // ativava o SW e a segunda era necessária para carregar o shell novo.
-        requestAnimationFrame(() => window.location.replace(url.toString()));
+        mostrarAtualizacaoAutomatica_();
+        window.location.replace(url.toString());
         return true;
       }
 
@@ -7280,41 +7274,55 @@
           store.clear();
           (lista || []).forEach(item => store.put(item));
           tx.oncomplete = () => { db.close(); resolve(); };
-          tx.onerror = () => { const err = tx.error; db.close(); reject(err); };
+          tx.onerror = tx.onabort = () => { const err = tx.error; db.close(); reject(err || new Error('Gravação local interrompida.')); };
         });
       }
 
       async function inicializarFilaOffline() {
+        gpv1384Writes_++;
         try {
-          pendingCache = await carregarFilaIndexedDb();
-          // Migra automaticamente a fila da versão Web App antiga, caso exista.
           try {
-            const legacyRaw = localStorage.getItem(PENDING_KEY);
-            const legacy = legacyRaw ? JSON.parse(legacyRaw) : [];
-            if (Array.isArray(legacy) && legacy.length) {
-              const ids = new Set(pendingCache.map(item => item?.id));
-              legacy.forEach(item => { if (item?.id && !ids.has(item.id)) pendingCache.push(item); });
-              await gravarFilaIndexedDb(pendingCache);
-              localStorage.removeItem(PENDING_KEY);
-            }
-          } catch (e) {}
-        } catch (e) {
-          try {
-            const raw = localStorage.getItem(PENDING_KEY);
-            pendingCache = raw ? JSON.parse(raw) : [];
-            if (!Array.isArray(pendingCache)) pendingCache = [];
-          } catch (fallbackError) { pendingCache = []; }
-        }
-        atualizarPainelPendentes();
-        void atualizarContagemFotosPendentes_();
+            pendingCache = await carregarFilaIndexedDb();
+            // Migra automaticamente a fila da versão Web App antiga, caso exista.
+            try {
+              const legacyRaw = localStorage.getItem(PENDING_KEY);
+              const legacy = legacyRaw ? JSON.parse(legacyRaw) : [];
+              if (Array.isArray(legacy) && legacy.length) {
+                const ids = new Set(pendingCache.map(item => item?.id));
+                legacy.forEach(item => { if (item?.id && !ids.has(item.id)) pendingCache.push(item); });
+                await gravarFilaIndexedDb(pendingCache);
+                localStorage.removeItem(PENDING_KEY);
+              }
+            } catch (e) {}
+          } catch (e) {
+            try {
+              const raw = localStorage.getItem(PENDING_KEY);
+              pendingCache = raw ? JSON.parse(raw) : [];
+              if (!Array.isArray(pendingCache)) pendingCache = [];
+            } catch (fallbackError) { pendingCache = []; }
+          }
+          atualizarPainelPendentes();
+          void atualizarContagemFotosPendentes_();
+        } finally { gpv1384Writes_--; }
       }
 
       function salvarPendentes(lista) {
         pendingCache = Array.isArray(lista) ? lista : [];
-        gravarFilaIndexedDb(pendingCache).catch(() => {
-          try { localStorage.setItem(PENDING_KEY, JSON.stringify(pendingCache)); }
-          catch (e) { showError('O navegador não conseguiu salvar a fila offline. Mantenha o aplicativo aberto e não limpe os dados do navegador.'); }
-        });
+        const generation = ++gpv1384QueueGeneration_;
+        gpv1384Writes_++;
+        gravarFilaIndexedDb(pendingCache).then(() => {
+          if (generation === gpv1384QueueGeneration_) gpv1384QueueUnsafe_ = false;
+        }).catch(() => {
+          // O fallback é mantido, mas a migração existente pode encontrar um ID
+          // antigo no IndexedDB. Não recarregar automaticamente nesse caso até
+          // que uma gravação da fila atual seja confirmada no banco principal.
+          if (generation === gpv1384QueueGeneration_) gpv1384QueueUnsafe_ = true;
+          try {
+            localStorage.setItem(PENDING_KEY, JSON.stringify(pendingCache));
+          } catch (e) {
+            showError('O navegador não conseguiu salvar a fila offline. Mantenha o aplicativo aberto e não limpe os dados do navegador.');
+          }
+        }).finally(() => { gpv1384Writes_--; });
         atualizarPainelPendentes();
       }
 
@@ -18114,13 +18122,16 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
 
       async function gravarFotoPendenteDb_(registro) {
-        const db = await abrirBancoOffline();
-        return new Promise((resolve, reject) => {
-          const tx = db.transaction(DB_PHOTO_STORE, 'readwrite');
-          tx.objectStore(DB_PHOTO_STORE).put(registro);
-          tx.oncomplete = () => { db.close(); resolve(); setTimeout(() => { void atualizarContagemFotosPendentes_(); }, 0); };
-          tx.onerror = () => { const e = tx.error; db.close(); reject(e); };
-        });
+        gpv1384Writes_++;
+        try {
+          const db = await abrirBancoOffline();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_PHOTO_STORE, 'readwrite');
+            tx.objectStore(DB_PHOTO_STORE).put(registro);
+            tx.oncomplete = () => { db.close(); resolve(); setTimeout(() => { void atualizarContagemFotosPendentes_(); }, 0); };
+            tx.onerror = tx.onabort = () => { const e = tx.error; db.close(); reject(e || new Error("Gravação local interrompida.")); };
+          });
+        } finally { gpv1384Writes_--; }
       }
 
       async function listarFotosPendentesDb_() {
@@ -18148,13 +18159,16 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
 
       async function removerFotoPendenteDb_(id) {
-        const db = await abrirBancoOffline();
-        return new Promise((resolve, reject) => {
-          const tx = db.transaction(DB_PHOTO_STORE, 'readwrite');
-          tx.objectStore(DB_PHOTO_STORE).delete(id);
-          tx.oncomplete = () => { db.close(); resolve(); setTimeout(() => { void atualizarContagemFotosPendentes_(); }, 0); };
-          tx.onerror = () => { const e = tx.error; db.close(); reject(e); };
-        });
+        gpv1384Writes_++;
+        try {
+          const db = await abrirBancoOffline();
+          return await new Promise((resolve, reject) => {
+            const tx = db.transaction(DB_PHOTO_STORE, 'readwrite');
+            tx.objectStore(DB_PHOTO_STORE).delete(id);
+            tx.oncomplete = () => { db.close(); resolve(); setTimeout(() => { void atualizarContagemFotosPendentes_(); }, 0); };
+            tx.onerror = tx.onabort = () => { const e = tx.error; db.close(); reject(e || new Error("Gravação local interrompida.")); };
+          });
+        } finally { gpv1384Writes_--; }
       }
 
       function normalizarFotosGerais_(valor) {
@@ -26732,7 +26746,6 @@ function gpv115Merge_(base,local,remote){
         if (!mostrar) {
           await loadInitialData();
           swAppLiberadoParaUso_ = true;
-          swUltimaInteracaoUsuario_ = Date.now();
           if (swAtualizacaoPendente_) registrarAtualizacaoSegundoPlano_();
           return;
         }
@@ -26775,7 +26788,6 @@ function gpv115Merge_(base,local,remote){
         // A partir daqui a sessão está interativa: qualquer versão descoberta depois
         // permanece em segundo plano e não faz a saudação reaparecer automaticamente.
         swAppLiberadoParaUso_ = true;
-        swUltimaInteracaoUsuario_ = Date.now();
         if (swAtualizacaoPendente_) registrarAtualizacaoSegundoPlano_();
         if (erroCarga) throw erroCarga;
         void ggOffer11355();
@@ -27298,7 +27310,7 @@ function gpv115Merge_(base,local,remote){
 
         if (!appSeguroParaAtualizacaoAgora_()) {
           avisarGpv_(
-            'Há uma vistoria, formulário ou operação em andamento. Conclua essa etapa e atualize pelo aviso. Nada será interrompido.',
+            'Há uma vistoria, formulário, GPS ou operação em andamento. A atualização será aplicada automaticamente assim que for seguro. Nada será interrompido.',
             'Atualização protegida',
             { tom:'warning' }
           );
@@ -27327,7 +27339,7 @@ function gpv115Merge_(base,local,remote){
           if (!worker && swBuscaPromise111_ && navigator.serviceWorker.controller === controladorAntes) {
             swAtualizacaoManualSolicitada_ = false;
             if (updateAppBtn) updateAppBtn.disabled = false;
-            appStatus.textContent = 'Verificação em andamento. O aplicativo avisará quando a nova versão estiver pronta.';
+            appStatus.textContent = 'Verificação em andamento. O aplicativo aplicará a nova versão automaticamente quando for seguro.';
             return;
           }
           if (!worker) {
@@ -34939,6 +34951,8 @@ function gpv115Merge_(base,local,remote){
           if (!swControladorAntesDaAtualizacao_) swControladorAntesDaAtualizacao_ = anterior;
           swAtualizacaoPendente_ = true;
           if (swRecarregamentoAtualizacaoEmCurso_) return;
+          // Se a ativação terminou depois do timeout, pode recarregar com segurança.
+          swTentativaAtivacaoAutomaticaNestaAbertura_ = false;
           if (swAppLiberadoParaUso_) registrarAtualizacaoSegundoPlano_();
           else void aplicarAtualizacaoSilenciosaSeSeguro_();
         });
@@ -34947,7 +34961,7 @@ function gpv115Merge_(base,local,remote){
             await obterRegistroAtualizacao111_();
             // Verificação periódica para aparelhos/abas que permanecem abertos por
             // muitas horas ou dias. Versão pronta é avisada e aplicada apenas
-            // com confirmação ou em ociosidade, após as verificações de segurança.
+            // automaticamente após as verificações de segurança.
             setInterval(() => {
               if (document.visibilityState === 'visible') void verificarAtualizacaoSilenciosaPwa_();
             }, 30 * 60 * 1000);
