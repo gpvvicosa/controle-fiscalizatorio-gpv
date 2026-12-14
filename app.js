@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.7';
+      const APP_VERSION = '23.9.113.8.1';
       const APP_VERSION_DATE = '14/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1900,7 +1900,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.7', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.8.1', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3020,7 +3020,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.7';
+      const APP_REVISION_UI_ = '23.9.113.8.1';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -4001,8 +4001,21 @@
         return geral ? 'Foto geral da vistoria' : 'Foto de irregularidade';
       }
 
+      // V113.8.1 — permanent business failures are kept, not retried indefinitely.
+      function gpv1381ErroImpeditivo_(erro){
+        const c=String(erro?.code||''), m=normalize(String(erro?.message||erro||''));
+        if(['AUTH_REQUIRED','REQUEST_CANCELLED','RESPONSE_FORMAT'].includes(c))return false;
+        return ['PF_REVIEW_REQUIRED','COLAB_NATIVE_REVIEW'].includes(c)||/nao esta em situacao aberta compativel com vistoria acessoria|nao foi possivel confirmar um pf autuado|pf exige revisao:|historico contraditorio: vistoria acessoria|vistoria acessoria exige (um |o )?(pf|processo fiscalizatorio)|o pf vinculado nao corresponde|a vistoria foi modificada por outro militar|vistoria encerrada por outro militar|resultado incompativel com vistoria acessoria|campo(s)? obrigatorio(s)?|preencha os seguintes campos|faltam campos obrigatorios/.test(m);
+      }
+      function gpv1381Bloqueado_(item){return Boolean(item?.syncBlocked1381||item?.syncReview1381||gpv1381ErroImpeditivo_({code:item?.syncErrorCode1381,message:item?.ultimoErro}));}
+      function gpv1381TemEnvioAuto_(){return obterPendentes().some(i=>!gpv1381Bloqueado_(i))||Number(photoPendingCountCache_||0)>0;}
+      function gpv1381PodeTentar_(item,automatico,id=''){
+        if(id)return String(item?.id)===String(id)&&!item?.syncReview1381;
+        return !gpv1381Bloqueado_(item)&&(!automatico||Number(item?.syncNext1381||0)<=Date.now());
+      }
       function estadoItemSync_(item, enviando) {
         if (enviando) return { classe:'sending', rotulo:'Enviando' };
+        if(item?.tipoPendencia!=='foto'&&gpv1381Bloqueado_(item))return {classe:'error',rotulo:item.syncReview1381?'Em revisão — não enviado':'Envio bloqueado — revisar'};
         if (String(item?.ultimoErro || '').trim()) return { classe:'error', rotulo:'Falha — aguardando nova tentativa' };
         return { classe:'pending', rotulo:'Aguardando envio' };
       }
@@ -4021,6 +4034,7 @@
         try {
           const { vistorias, fotos } = await obterPendenciasCentralSync_();
           const total = vistorias.length + fotos.length;
+          const bloqueadas=vistorias.filter(gpv1381Bloqueado_).length;
           const geral = fotos.filter(item => item?.tipoFoto === 'geral' || String(item?.itemId || '') === FOTO_GERAL_ITEM_ID_).length;
           const irreg = fotos.length - geral;
           const falhas = [...vistorias, ...fotos].filter(item => String(item?.ultimoErro || '').trim()).length;
@@ -4035,7 +4049,7 @@
           if (syncCenterStatus) {
             syncCenterStatus.className = `sync-center-status ${total ? (navigator.onLine ? 'warning' : 'offline') : 'ok'}`;
             syncCenterStatus.textContent = total
-              ? `${navigator.onLine ? 'Online' : 'Offline'} · ${resumoPendenciasSincronizacao_(vistorias.length, fotos.length)} aguardando envio.`
+              ? `${navigator.onLine ? 'Online' : 'Offline'} · ${resumoPendenciasSincronizacao_(vistorias.length, fotos.length)} aguardando envio.${bloqueadas?' '+bloqueadas+' com envio bloqueado.':''}`
               : `${navigator.onLine ? 'Online' : 'Offline'} · Tudo sincronizado neste aparelho.`;
           }
 
@@ -4058,6 +4072,7 @@
                   ? [item.edificacao, item.endereco].filter(Boolean).join(' · ')
                   : detalheVistoriaPendenteSync_(item);
                 const erro = String(item.ultimoErro || '').trim();
+                const bloqueado=!foto&&gpv1381Bloqueado_(item);
                 const tentativa = Number(item.ultimaTentativaEm || 0);
                 return `<article class="sync-center-item is-${estado.classe}">
                   <div class="sync-center-item-head"><span class="sync-center-kind">${foto ? 'Foto' : 'Vistoria'}</span><span class="sync-center-state">${escapeHtml(estado.rotulo)}</span></div>
@@ -4065,13 +4080,14 @@
                   ${detalhe ? `<p>${escapeHtml(detalhe)}</p>` : ''}
                   <div class="sync-center-item-meta"><span>${tentativa ? `Última tentativa: ${escapeHtml(horarioSincronizacao_(tentativa))}` : 'Ainda não houve falha de envio.'}</span>${Number(item.tentativas || 0) ? `<span>Tentativas com falha: ${Number(item.tentativas || 0)}</span>` : ''}</div>
                   ${erro ? `<div class="sync-center-item-error">${escapeHtml(erro)}</div>` : ''}
+                  ${bloqueado?`<p class="gpv1381-queue-help">Registro e fotos preservados. Corrija a causa do bloqueio antes de reenviar.</p><div class="gpv1381-queue-actions">${item.payload?.pf?`<button type="button" data-sync-pf1381="${escapeAttr(id)}">Conferir PF anterior</button>`:''}${item.payload?._gpv115Final?`<button type="button" data-sync-edit1381="${escapeAttr(id)}">Revisar preenchimento</button>`:''}<button type="button" data-sync-retry1381="${escapeAttr(id)}" ${enviando||item.syncReview1381?'disabled':''}>Tentar novamente</button></div>`:''}
                   <button class="sync-center-discard" type="button" data-sync-discard-kind="${foto ? 'foto' : 'vistoria'}" data-sync-discard-id="${escapeAttr(id)}">Descartar</button>
                 </article>`;
               }).join('');
             }
           }
           if (syncCenterRunBtn) {
-            syncCenterRunBtn.disabled = !navigator.onLine || total === 0 || !usuarioPodeOperar_() || sendingQueue || enviandoFilaFotos_;
+            syncCenterRunBtn.disabled = !navigator.onLine || total === 0 || !gpv1381TemEnvioAuto_() || !usuarioPodeOperar_() || sendingQueue || enviandoFilaFotos_;
             syncCenterRunBtn.textContent = (sendingQueue || enviandoFilaFotos_) ? 'Sincronizando...' : 'Sincronizar agora';
           }
           atualizarResumoSincronizacao_();
@@ -4122,7 +4138,7 @@
           atualizarPainelPendentes();
           atualizarCentralSincronizacaoSeAberta_();
           if (totalPendenciasSincronizacao_() <= 0) cancelarSincronizacaoAutomaticaAgendada_(true);
-          else if (navigator.onLine && usuarioPodeOperar_()) agendarSincronizacaoAutomatica_('pendências ainda aguardando envio');
+          else if (navigator.onLine && usuarioPodeOperar_() && gpv1381TemEnvioAuto_()) agendarSincronizacaoAutomatica_('pendências ainda aguardando envio');
         });
 
         return syncAllPromise_;
@@ -4135,14 +4151,14 @@
       }
 
       function agendarSincronizacaoAutomatica_(motivo = '', atrasoForcado = null) {
-        if (!navigator.onLine || !usuarioPodeOperar_() || totalPendenciasSincronizacao_() <= 0) return false;
+        if (!navigator.onLine || !usuarioPodeOperar_() || !gpv1381TemEnvioAuto_()) return false;
         if (syncRetryTimer_ || sendingQueue || enviandoFilaFotos_) return false;
         const atraso = Number.isFinite(Number(atrasoForcado))
           ? Math.max(250, Number(atrasoForcado))
           : SYNC_RETRY_DELAYS_MS_[Math.min(syncRetryAttempt_, SYNC_RETRY_DELAYS_MS_.length - 1)];
         syncRetryTimer_ = setTimeout(() => {
           syncRetryTimer_ = null;
-          if (!navigator.onLine || !usuarioPodeOperar_() || totalPendenciasSincronizacao_() <= 0) return;
+          if (!navigator.onLine || !usuarioPodeOperar_() || !gpv1381TemEnvioAuto_()) return;
           syncRetryAttempt_ += 1;
           if (appStatus && motivo) appStatus.textContent = `Sincronização automática: ${motivo}.`;
           void sincronizarTudoPendente_(true);
@@ -4153,7 +4169,7 @@
       function iniciarMonitorSincronizacaoAutomatica_() {
         if (syncPeriodicTimer_) return;
         syncPeriodicTimer_ = setInterval(() => {
-          if (!navigator.onLine || !usuarioPodeOperar_() || totalPendenciasSincronizacao_() <= 0) return;
+          if (!navigator.onLine || !usuarioPodeOperar_() || !gpv1381TemEnvioAuto_()) return;
           agendarSincronizacaoAutomatica_('nova tentativa automática', 500);
         }, 60 * 1000);
       }
@@ -4230,6 +4246,7 @@
       // ===========================================================================
       const GPV_PENDING_CATEGORY_META_ = Object.freeze({
         liberacao_notificada: { rotulo:'Liberações notificadas', curto:'Liberação notificada', classe:'warning' },
+        pendencia_cadastral: { rotulo:'Pendências cadastrais', curto:'Cadastro a complementar', classe:'warning' },
         pendencia_documental: { rotulo:'Pendências documentais', curto:'Pendência documental', classe:'warning' },
         fiscal_aberto: { rotulo:'Fiscalizações abertas', curto:'Processo fiscal aberto', classe:'danger' },
         multa_conferir: { rotulo:'Conferir multa', curto:'Conferir multa', classe:'danger' },
@@ -4251,6 +4268,7 @@
         return [
           ['liberacao_notificada', Number(resumo.liberacoesNotificadas || 0)],
           ['pendencia_documental', Number(resumo.pendenciasDocumentais || 0)],
+          ['pendencia_cadastral', Number(resumo.pendenciasCadastrais || 0)],
           ['fiscal_aberto', Number(resumo.fiscalizacoesAbertas || 0)],
           ['multa_conferir', Number(resumo.conferirMulta || 0)],
           ['reconciliacao', Number(resumo.reconciliacoes || 0)],
@@ -7248,6 +7266,13 @@
           lista.push({ id, criadoEm: Date.now(), payload: { ...payload, _appRegistroId: id } });
           salvarPendentes(lista);
           if (navigator.onLine && usuarioPodeOperar_()) agendarSincronizacaoAutomatica_('novo item na fila', 900);
+        } else {
+          const anterior=lista.find(item=>item?.id===id);
+          if(anterior?.syncReview1381&&payload?._gpv115Final&&String(payload._appRegistroId||'')===id){
+            // Apenas a finalização normal, com revisão colaborativa, substitui o conteúdo da fila.
+            salvarPendentes(lista.map(item=>item.id===id?{...item,payloadAnterior1381:item.payloadAnterior1381||item.payload,payload:{...payload,_appRegistroId:id},syncReview1381:false,syncBlocked1381:false,syncErrorCode1381:'',syncNext1381:0,ultimoErro:'',tentativas:0}:item));
+            if(navigator.onLine&&usuarioPodeOperar_())agendarSincronizacaoAutomatica_('vistoria revisada',900);
+          }
         }
         return id;
       }
@@ -7262,6 +7287,11 @@
           return { ...item, ...alteracoes };
         });
         salvarPendentes(lista);
+        if(Object.prototype.hasOwnProperty.call(alteracoes,'syncBlocked1381')||Object.prototype.hasOwnProperty.call(alteracoes,'syncReview1381')){
+          const novo=lista.find(i=>String(i?.id)===String(id));
+          const visivel=recordsState?.itens?.find(i=>i.chave===`LOCAL:${id}`);
+          if(novo&&visivel){visivel.syncBloqueado1381=gpv1381Bloqueado_(novo);visivel.origem=visivel.syncBloqueado1381?'Envio bloqueado':'Aguardando sincronização';if(document.body.classList.contains('records-mode'))renderizarRegistros_();}
+        }
       }
 
       function resumoPendenciasSincronizacao_(vistorias, fotos) {
@@ -7322,7 +7352,8 @@
         const vistorias = obterPendentes().length;
         const fotos = Number(photoPendingCountCache_ || 0);
         const quantidade = vistorias + fotos;
-        const possuiFalhaVistoria = obterPendentes().some(item => String(item?.ultimoErro || '').trim());
+        const possuiFalhaVistoria = obterPendentes().some(item => String(item?.ultimoErro || '').trim()||gpv1381Bloqueado_(item));
+        const bloqueadas1381=obterPendentes().filter(gpv1381Bloqueado_).length;
         // Objetividade em campo: não abre aviso visual só porque um envio está ocorrendo
         // por alguns segundos. O painel aparece offline ou após falha real de vistoria.
         pendingPanel.classList.toggle('show', quantidade > 0 && (!navigator.onLine || possuiFalhaVistoria));
@@ -7331,11 +7362,11 @@
           : 'Nenhum envio pendente';
         pendingText.textContent = quantidade
           ? (navigator.onLine
-              ? 'O envio ocorre automaticamente. Use o botão apenas se quiser tentar novamente agora.'
+              ? (bloqueadas1381?'Há vistorias com envio bloqueado. Acesse Mais → Sincronização para revisar.':'O envio ocorre automaticamente. Use o botão apenas se quiser tentar novamente agora.')
               : 'Tudo permanece salvo neste aparelho até a internet voltar.')
           : '';
         const sincronizando = sendingQueue || enviandoFilaFotos_;
-        sendPendingBtn.disabled = !navigator.onLine || sincronizando || quantidade === 0 || !usuarioPodeOperar_();
+        sendPendingBtn.disabled = !navigator.onLine || sincronizando || quantidade === 0 || !gpv1381TemEnvioAuto_() || !usuarioPodeOperar_();
         sendPendingBtn.textContent = sincronizando ? 'Sincronizando...' : 'Sincronizar agora';
         atualizarResumoSincronizacao_();
         queueMicrotask(() => atualizarResumoOperacionalHome_());
@@ -7407,7 +7438,7 @@
         }, atraso));
       }
 
-      async function enviarPendentes(automatico = false) {
+      async function enviarPendentes(automatico = false, somenteId1381 = '') {
         if (sendingQueue || !navigator.onLine) {
           atualizarPainelPendentes();
           return;
@@ -7423,7 +7454,8 @@
         let dduConcluidoEnviado = false;
         try {
           for (const item of [...lista]) {
-            if (!navigator.onLine) break;
+            if (!navigator.onLine || !usuarioPodeOperar_()) break;
+            if(!gpv1381PodeTentar_(item,automatico,somenteId1381))continue;
             const itemIdSync = String(item?.id || '');
             syncSendingRecordIds_.add(itemIdSync);
             atualizarCentralSincronizacaoSeAberta_();
@@ -7441,9 +7473,12 @@
               atualizarMetadadosPendente_(item.id, {
                 ultimaTentativaEm: Date.now(),
                 ultimoErro: String(erro?.message || 'Falha de comunicação').replace(/\s+/g, ' ').trim().slice(0, 300),
-                tentativas: Number(item?.tentativas || 0) + 1
+                tentativas: Number(item?.tentativas || 0) + 1,
+                syncBlocked1381:gpv1381ErroImpeditivo_(erro),syncErrorCode1381:String(erro?.code||''),
+                syncNext1381:Date.now()+Math.min(900000,15000*Math.pow(2,Math.min(Number(item?.tentativas||0),6)))
               });
-              break;
+              if(erro?.code==='AUTH_REQUIRED'||erro?.status===401)break;
+              // Falha isolada não impede o próximo registro.
             } finally {
               syncSendingRecordIds_.delete(itemIdSync);
               atualizarCentralSincronizacaoSeAberta_();
@@ -8590,6 +8625,7 @@
       // visível o resultado original quando uma fiscalização antiga foi encerrada
       // por regularização/liberação posterior compatível.
       function statusPainelItemHtml_(item) {
+        if(item?.syncBloqueado1381)return `<span class="records-status-stack"><span style="color:#a31919;font-weight:700">Não confirmado</span><small>Informado: ${escapeHtml(item.sancao||'—')}</small></span>`;
         const atual = padronizarSancaoPainelIF_(item?.sancao || '') || 'Sem situação';
         const original = padronizarSancaoPainelIF_(item?.sancaoOriginal || '');
         const mudou = Boolean(original && normalize(original) !== normalize(atual));
@@ -8694,7 +8730,7 @@
       // Prioriza textos já gravados pelo sistema/planilha e só usa descrições neutras como contingência.
       function proximaAcaoPainel_(item) {
         if (item?.confirmacaoServidorPendentePainel) return { principal: 'Vistoria registrada', detalhe: 'Atualizando o Painel Fiscalizatório' };
-        if (item?.sincronizacaoPendente) return { principal: 'Sincronizando com a planilha', detalhe: 'Registro já salvo neste aparelho' };
+        if (item?.sincronizacaoPendente) return item.syncBloqueado1381?{principal:'Envio bloqueado — revisar',detalhe:'Resultado informado, não confirmado. Consulte Mais → Sincronização.'}:{ principal: 'Sincronizando com a planilha', detalhe: 'Registro já salvo neste aparelho' };
         const acaoSugerida = String(item?.acaoSugerida || '').trim();
         const alertaPrazo = String(item?.alertaPrazo || '').trim();
         const pendenciaDocumental = String(item?.pendenciaDocumental || '').trim();
@@ -10245,7 +10281,8 @@
           pendenciaDocumental: String(p.pendenciaDocumental || '').trim(),
           numeroAuto: String(p.numeroAuto || '').trim(),
           origemHistorica: false,
-          origem: 'Aguardando sincronização',
+          origem: gpv1381Bloqueado_(item)?'Envio bloqueado':'Aguardando sincronização',
+          syncBloqueado1381:gpv1381Bloqueado_(item),
           chave: `LOCAL:${String(item?.id || p._appRegistroId || criarIdRegistro())}`,
           sincronizacaoPendente: true
         };
@@ -10265,6 +10302,7 @@
         };
         (pendentes || []).forEach(item => {
           resumo.total += 1;
+          if(item?.syncBloqueado1381){resumo.outros+=1;return;}
           const n = normalize(item?.sancao || '');
           if (n === normalize('Autuado')) resumo.autuado += 1;
           else if (n === normalize('Advertência')) resumo.advertencia += 1;
@@ -16496,6 +16534,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         }
       }
 
+      function gpv138PfKey_(v){return normalize(v).replace(/[^a-z0-9]/g,'');}
       function atualizarVinculoAcessoria_() {
         if (!acessoriaVinculoStatus) return;
         if (!ehVistoriaAcessoria_()) {
@@ -16506,9 +16545,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const pf = String(processPfInput?.value || '').trim();
         const vinculado = processoAcessoriaVinculado &&
           pf &&
-          normalize(processoAcessoriaVinculado.pf || '') === normalize(pf);
+          gpv138PfKey_(processoAcessoriaVinculado.pf) === gpv138PfKey_(pf);
         if (!vinculado) {
-          acessoriaVinculoStatus.textContent = 'Localize e selecione um processo fiscalizatório anterior de local já autuado.';
+          acessoriaVinculoStatus.textContent = 'O app pesquisa automaticamente o PF pelo endereço. Se houver mais de um processo, selecione o correto.';
           acessoriaVinculoStatus.className = 'lookup-status show info';
           return;
         }
@@ -19275,6 +19314,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const eventoDeclaratorio = ehEventoDeclaratorio_();
         const pet = ehPet_();
         const localizacaoCapturada = localizacaoValidaFormulario_();
+        const ato138 = !ehVistoriaAcessoria_() && ['autuado','advertencia','notificado','interditado'].includes(normalize(value('sancao')));
         const checks = [
           ['tipoVistoria', 'Tipo de vistoria'],
           ['sancao', 'Situação / resultado'],
@@ -19283,15 +19323,12 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           ...(eventoDeclaratorio
             ? [
                 ['eventoDeclaracaoNumero', 'Nº da declaração INFOSCIP'],
-                ['nomeResponsavel', 'Nome do responsável que acompanhou a vistoria'],
-                ['mae', 'Mãe']
+                ['nomeResponsavel', 'Nome do responsável que acompanhou a vistoria']
               ]
             : [
-                ...(ehFluxoLiberacao_() ? [] : [['licenciamento', 'Situação do licenciamento'], ['possuiPscip', 'Possui PSCIP?']]),
+                ...(ehFluxoLiberacao_() ? [] : [['licenciamento','Situação do licenciamento'], ...(!ehVistoriaAcessoria_() && value('licenciamento')==='dispensado' && normalize(value('sancao'))==='regularizado' ? [] : [['possuiPscip','Possui PSCIP?']])]),
                 ...(ehFluxoFiscalizacao_() ? [['area', 'Área da edificação (m²)']] : []),
-                ['cnpj', 'CNPJ ou CPF'],
-                ['nomeResponsavel', 'Nome do responsável'],
-                ['mae', 'Mãe']
+                ...(ato138 ? [['cnpj','CNPJ ou CPF'],['nomeResponsavel','Nome do responsável']] : [])
               ])
         ];
         const missing = [];
@@ -19416,10 +19453,10 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           if (
             pfAtual &&
             (!processoAcessoriaVinculado ||
-              normalize(processoAcessoriaVinculado.pf || '') !== normalize(pfAtual))
+              gpv138PfKey_(processoAcessoriaVinculado.pf) !== gpv138PfKey_(pfAtual))
           ) {
             const candidatoExato = (Array.isArray(processoPfCandidatos) ? processoPfCandidatos : [])
-              .find(item => normalize(item?.pf || '') === normalize(pfAtual));
+              .find(item => gpv138PfKey_(item?.pf) === gpv138PfKey_(pfAtual));
 
             if (candidatoExato) {
               processoAcessoriaVinculado = { ...candidatoExato };
@@ -19428,7 +19465,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
               renderizarAlertaProcessoAnterior_([
                 candidatoExato,
                 ...processoPfCandidatos.filter(item =>
-                  normalize(item?.pf || '') !== normalize(pfAtual)
+                  gpv138PfKey_(item?.pf) !== gpv138PfKey_(pfAtual)
                 )
               ]);
             }
@@ -19436,7 +19473,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
 
           const vinculoOk = processoAcessoriaVinculado &&
             pfAtual &&
-            normalize(processoAcessoriaVinculado.pf || '') === normalize(pfAtual);
+            gpv138PfKey_(processoAcessoriaVinculado.pf) === gpv138PfKey_(pfAtual);
 
           if (!pfAtual) {
             processPfInput?.classList.add('invalid');
@@ -19447,7 +19484,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           if (!vinculoOk) {
             return mostrarPendenciaValidacaoGuiada_(
               processPfInput,
-              'Vistoria Acessória exige um processo fiscalizatório anterior vinculado. Aguarde a localização do PF ou confira se o número informado corresponde ao processo encontrado.',
+              'Não foi possível confirmar um PF anterior autuado e aberto neste endereço. Confira o endereço ou selecione o processo localizado. Se necessário, use Concluir parcialmente para preservar a vistoria.',
               1,
               showMessage
             );
@@ -23639,6 +23676,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
           cidade: cityValue(),
           endereco: value('endereco'),
           numero: value('numero'),
+          bairro: value('bairro'),
           eventoDeclaratorio: false,
           vistoriaAcessoria: ehVistoriaAcessoria_()
         };
@@ -23646,7 +23684,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
 
       function chaveFiltrosProcessoPf_(f) {
         const modo = f.eventoDeclaratorio ? 'evento' : (f.vistoriaAcessoria ? 'acessoria' : 'processo');
-        return [modo, digits(f.identificador || ''), normalizarPscipTela_(f.pscip || ''), normalize(f.pf || ''), normalize(f.cidade || ''), normalize(f.endereco || ''), normalize(f.numero || '')].join('|');
+        return [modo, digits(f.identificador || ''), normalizarPscipTela_(f.pscip || ''), normalize(f.pf || ''), normalize(f.cidade || ''), normalize(f.endereco || ''), normalize(f.numero || ''),normalize(f.bairro || '')].join('|');
       }
 
       function filtrosSuficientesProcessoPf_(f) {
@@ -24328,7 +24366,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
           const autoAtual = prepare ? preparePfAutoAtual : processoPfAutoAtual;
           const atual = String(inputPf.value || '').trim();
           const pfCandidato = String(candidato.pf || '').trim();
-          const atualEhMesmoPf = Boolean(atual && normalize(atual) === normalize(pfCandidato));
+          const atualEhMesmoPf = Boolean(atual && gpv138PfKey_(atual) === gpv138PfKey_(pfCandidato));
 
           // V23.9.99bm — na Vistoria Acessória, um PF já preenchido não pode
           // impedir o vínculo quando a consulta encontrou exatamente o mesmo PF.
@@ -24344,7 +24382,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
               atualizarOpcoesSancaoPorFluxo_();
               sincronizarVistoriaAcessoria_();
             }
-            inputPf.dispatchEvent(new Event('input', { bubbles: true }));
+            if (atual !== inputPf.value) inputPf.dispatchEvent(new Event('input', { bubbles: true }));
           }
         }
 
@@ -24399,7 +24437,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
           resultados.hidden = true;
           const input = prepare ? preparePfInput : processPfInput;
           const autoAtual = prepare ? preparePfAutoAtual : processoPfAutoAtual;
-          if (input && autoAtual && String(input.value || '').trim() === autoAtual) input.value = '';
+          if ((prepare || !ehVistoriaAcessoria_()) && input && autoAtual && String(input.value || '').trim() === autoAtual) input.value = '';
           if (prepare) preparePfAutoAtual = ''; else processoPfAutoAtual = '';
           if (status) {
             const pfInformado = String((prepare ? preparePfInput : processPfInput)?.value || '').trim();
@@ -24419,7 +24457,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         if (!prepare && ehVistoriaAcessoria_()) {
           const pfDigitado = String(processPfInput?.value || '').trim();
           const candidatoExato = pfDigitado
-            ? candidatos.find(item => normalize(item?.pf || '') === normalize(pfDigitado))
+            ? candidatos.find(item => gpv138PfKey_(item?.pf) === gpv138PfKey_(pfDigitado))
             : null;
 
           if (candidatoExato) {
@@ -24434,7 +24472,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         }
         const inputAtual = prepare ? preparePfInput : processPfInput;
         const autoAtual = prepare ? preparePfAutoAtual : processoPfAutoAtual;
-        if (inputAtual && autoAtual && String(inputAtual.value || '').trim() === autoAtual && !candidatos.some(item => String(item.pf || '').trim() === autoAtual)) inputAtual.value = '';
+        if ((prepare || !ehVistoriaAcessoria_()) && inputAtual && autoAtual && String(inputAtual.value || '').trim() === autoAtual && !candidatos.some(item => String(item.pf || '').trim() === autoAtual)) inputAtual.value = '';
         if (prepare) preparePfAutoAtual = ''; else processoPfAutoAtual = '';
         if (status) {
           status.textContent = prepare
@@ -24458,6 +24496,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
         if (!filtrosSuficientesProcessoPf_(filtros)) { limparResultadoProcessoPf_(origem); return; }
         const prepare = origem === 'prepare';
         const seq = prepare ? ++preparePfLookupSequencia : ++processoPfLookupSequencia;
+        const idConsulta=String(currentRecordId||''),usuarioConsulta=String(authState.usuario?.id||'');
         const chave = chaveFiltrosProcessoPf_(filtros);
         const status = prepare ? preparePfLookupStatus : processPfLookupStatus;
         if (status) {
@@ -24476,8 +24515,8 @@ Deseja usar o endereço cadastral do CNPJ?`,
           status.className = 'lookup-status show info';
         }
         try {
-          const resposta = await apiRequest('config', { consulta:'processo_pf', filtros }, 10000);
-          if ((prepare ? preparePfLookupSequencia : processoPfLookupSequencia) !== seq) return;
+          const resposta = await apiRequest('config', { consulta:'processo_pf', filtros }, !prepare&&ehVistoriaAcessoria_()?25000:10000);
+          if ((prepare ? preparePfLookupSequencia : processoPfLookupSequencia) !== seq || (!prepare && idConsulta!==String(currentRecordId||'')) || usuarioConsulta!==String(authState.usuario?.id||'')) return;
           if (chaveFiltrosProcessoPf_(filtrosProcessoPf_(origem)) !== chave) return;
           const candidatos = Array.isArray(resposta?.candidatos) ? resposta.candidatos : [];
           if (!prepare) {
@@ -24486,12 +24525,13 @@ Deseja usar o endereço cadastral do CNPJ?`,
             atualizarVisibilidadeConferenciaMulta_();
           }
           renderizarCandidatosProcessoPf_(origem, candidatos);
-          if (!candidatos.length && resposta?.documentoEmOutroEndereco && status) {
+          if(!prepare&&ehVistoriaAcessoria_()&&resposta?.motivoPf&&status){status.textContent=resposta.motivoPf;status.className='lookup-status show error';}
+          if (!candidatos.length && resposta?.documentoEmOutroEndereco && status && (prepare || !ehVistoriaAcessoria_())) {
             status.textContent = 'Este CNPJ/CPF possui registro em outro endereço. O histórico daquele local não foi vinculado à vistoria atual.';
             status.className = 'lookup-status show info';
           }
         } catch (erro) {
-          if ((prepare ? preparePfLookupSequencia : processoPfLookupSequencia) !== seq) return;
+          if ((prepare ? preparePfLookupSequencia : processoPfLookupSequencia) !== seq || (!prepare && idConsulta!==String(currentRecordId||'')) || usuarioConsulta!==String(authState.usuario?.id||'')) return;
           if (!prepare) {
             processoTemHistoricoFiscalizacaoValido = false;
             processoHistoricoFiscalizacaoConsultado = false;
@@ -25510,6 +25550,10 @@ function gpv115Merge_(base,local,remote){
         if (endereco && !bairro) adicionarAlerta('Endereço sem bairro informado. Confira se o dado está disponível.');
         if (!endereco && gps) adicionarAlerta('A vistoria está identificada por localização GPS, mas o logradouro não foi informado. Confira se deseja manter o registro dessa forma.');
 
+        if (!eventoDeclaratorio && !String(value('cnpj')||'').trim()) adicionarAlerta('CNPJ/CPF do estabelecimento: complementar posteriormente pela Ficha.');
+        if (!String(value('nomeResponsavel')||'').trim()) adicionarAlerta('Nome do responsável: complementar posteriormente pela Ficha.');
+        if (!String(value('mae')||'').trim()) adicionarAlerta('Nome da mãe: complementar posteriormente pela Ficha.');
+        if (!String(value('nascimento')||'').trim()) adicionarAlerta('Data de nascimento: complementar posteriormente pela Ficha.');
         // Contato do responsável continua opcional; apenas sinaliza ausência total de contato.
         if (!eventoDeclaratorio && String(value('nomeResponsavel') || '').trim()) {
           const telefone = String(value('telefone') || '').trim();
@@ -25796,11 +25840,11 @@ function gpv115Merge_(base,local,remote){
             <small>${escapeHtml(resumoEndereco)}</small>
             ${gpsCapturado ? `<em>✓ ${escapeHtml(origemLocalizacaoRevisao === 'mapa' ? 'Ponto escolhido no mapa' : (origemLocalizacaoRevisao === 'gps_auto' ? 'GPS automático capturado' : 'GPS capturado'))}</em>` : ''}
           </div>
-          ${secoesHtml}
+          <details class="gpv138-review-details"><summary>Conferir todos os dados (opcional)</summary>${secoesHtml}</details>
         `;
         if (reviewIntelligentNotice) {
           if (alertasConferencia.length) {
-            reviewIntelligentNotice.innerHTML = `<div class="review-intelligent-head"><span aria-hidden="true">⚠</span><div><strong>Conferência inteligente</strong><small>${alertasConferencia.length} ponto${alertasConferencia.length === 1 ? '' : 's'} para conferir antes de registrar. São alertas não impeditivos.</small></div></div><ul>${alertasConferencia.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
+            reviewIntelligentNotice.innerHTML = `<div class="review-intelligent-head"><span aria-hidden="true">⚠</span><div><strong>Conferência inteligente</strong><small>${alertasConferencia.length} ponto${alertasConferencia.length === 1 ? '' : 's'} para conferência ou complementação posterior. Não impedem o registro.</small></div></div><ul>${alertasConferencia.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
             reviewIntelligentNotice.hidden = false;
           } else {
             reviewIntelligentNotice.hidden = true;
@@ -25840,7 +25884,7 @@ function gpv115Merge_(base,local,remote){
             reviewClosureNotice.hidden = false;
           }
         }
-        reviewConfirmBtn.textContent = usuarioPodeOperar_() ? '✓ Confirmar e registrar' : 'Concluir treinamento';
+        reviewConfirmBtn.textContent = usuarioPodeOperar_() ? '✓ Registrar vistoria' : 'Concluir treinamento';
         reviewModal.hidden = false;
         document.body.classList.add('review-open');
 
@@ -25945,6 +25989,13 @@ function gpv115Merge_(base,local,remote){
               'info'
             );
           }
+        }
+        if (ehVistoriaAcessoria_() && navigator.onLine) {
+          const registroConsulta=String(currentRecordId||''),militarConsulta=String(authState.usuario?.id||'');
+          clearTimeout(processoPfLookupTimer);
+          processoAcessoriaVinculado=null; processoPfCandidatos=[];
+          await consultarProcessoPf_('form');
+          if(registroConsulta!==String(currentRecordId||'')||militarConsulta!==String(authState.usuario?.id||''))return;
         }
         if (!gpv1361Verificar_(() => validateRequired(true))) return;
         if (!(await conferirCidadeFinalAntesRegistro_())) return;
@@ -32182,6 +32233,7 @@ function gpv115Merge_(base,local,remote){
             currentRecordId = String(item.rascunhoId || currentRecordId);
             gpv115TakeRead_(detalhe,String(item.rascunhoId));
             applyPayload(detalhe.payload, item.rascunhoId);
+            if(ehVistoriaAcessoria_()&&!value('pf')&&item.pf&&normalize(cityValue())===normalize(item.cidade||'')&&normalize(value('endereco'))===normalize(item.endereco||'')&&normalize(value('numero'))===normalize(item.numero||'')){processPfInput.value=String(item.pf);agendarConsultaProcessoPf_('form',80);}
             mostrarIrregularidadesPreviasNaFicha_(item.irregularidadesPrevias || '');
             preparacaoEmUsoId = String(item.id || preparacaoEmUsoId || '');
             atualizarBotaoCancelarPreenchimentoTopo_();
@@ -33345,7 +33397,7 @@ function gpv115Merge_(base,local,remote){
         if (
           ehVistoriaAcessoria_() &&
           processoAcessoriaVinculado &&
-          normalize(processPfInput.value || '') !== normalize(processoAcessoriaVinculado.pf || '')
+          gpv138PfKey_(processPfInput.value) !== gpv138PfKey_(processoAcessoriaVinculado.pf)
         ) {
           processoAcessoriaVinculado = null;
           sincronizarVistoriaAcessoria_();
@@ -34067,7 +34119,43 @@ function gpv115Merge_(base,local,remote){
       syncCenterRefreshBtn?.addEventListener('click', () => { void atualizarCentralSincronizacao_(); });
       syncCenterRunBtn?.addEventListener('click', () => { void sincronizarTudoPendente_(false); });
       syncCenterModal?.addEventListener('click', event => { if (event.target === syncCenterModal) fecharCentralSincronizacao_(); });
+      async function gpv1381ConferirPf_(id){
+        const item=obterPendentes().find(i=>String(i.id)===String(id)),p=item?.payload;
+        if(!p?.pf||!navigator.onLine||!usuarioPodeOperar_())return void avisarGpv_('Conecte-se para conferir o PF anterior.','Sincronização');
+        try{
+          const r=await apiRequest('config',{consulta:'pf_revisao1381',filtros:{pf:p.pf,cidade:p.cidade,endereco:p.endereco,numero:p.numero,bairro:p.bairro}},35000,{noRetry:true});
+          const rows=Array.isArray(r.historicoPf)?r.historicoPf:[];
+          if(!rows.length)return void avisarGpv_(r.motivoPf||'PF não localizado.','Conferir PF');
+          const op=await escolherOpcaoGpv_((r.motivoPf||'PF localizado.')+' Selecione uma Ficha para conferir o histórico. Nenhum resultado será alterado automaticamente.',rows.map((x,i)=>({valor:i,titulo:[x.carimbo,x.sancao,x.contraditorio?'Histórico contraditório':''].filter(Boolean).join(' · '),subtitulo:[x.tipo,x.demanda,[x.endereco,x.numero,x.cidade].filter(Boolean).join(', '),x.resultadoAcessoria,x.situacaoAnterior].filter(Boolean).join(' · ')})),'Histórico do PF '+p.pf);
+          if(Number.isInteger(op)&&rows[op]?.chave){fecharCentralSincronizacao_();await abrirDetalheRegistro_(rows[op].chave,Number(rows[op].linha)||0);}
+        }catch(e){void avisarGpv_(String(e.message||e),'Conferir PF');}
+      }
+      async function gpv1381RevisarFila_(id){
+        const item=obterPendentes().find(i=>String(i.id)===String(id)),p=item?.payload;
+        if(!p?._gpv115Final||!navigator.onLine||!usuarioPodeOperar_()||sendingQueue)return void avisarGpv_('Aguarde a fila e conecte-se para revisar o preenchimento colaborativo.','Sincronização');
+        if(item.syncReview1381&&lerRascunhoLocalPorId_(id)?.payload){fecharCentralSincronizacao_();await abrirRascunhoLocalPorId_(id);return;}
+        if(!await confirmarGpv_('Reabrir a mesma vistoria para revisão? A cópia original permanecerá na fila. Você poderá corrigir os campos ou concluir parcialmente sem criar outro registro.','Revisar preenchimento'))return;
+        if(sendingQueue||!usuarioPodeOperar_()||!obterPendentes().some(i=>i.id===item.id&&i.payload===p))return;
+        const uid=String(authState.usuario?.id||'');
+        atualizarMetadadosPendente_(id,{syncBlocked1381:true,syncReview1381:true});
+        try{
+          const d=await apiRequest('config',{consulta:'rascunho',id},25000,{noRetry:true});
+          if(uid!==String(authState.usuario?.id||'')||!usuarioPodeOperar_())return;
+          if(!d?.payload?._gpv115||String(d.payload._appRegistroId||'')!==String(id)||!['em_andamento','parcial'].includes(d.estado))throw Error('Rascunho compartilhado não disponível para revisão.');
+          if(!gpv115Eq_(gpv115Clean_(p),gpv115Clean_(d.payload))||Object.keys(d.payload._gpv115.pending||{}).length)throw Error('Há alterações ou divergências em outro aparelho. A cópia local foi preservada; confira o rascunho compartilhado antes de prosseguir.');
+          if(String(currentRecordId||'')!==String(id)&&rascunhoAtualEmAndamento_())saveDraft();
+          // Só retira as marcas locais de finalização após conferir o mesmo ID e conteúdo no servidor.
+          const ids=lerRascunhosFinalizadosLocais_(), assinaturas=lerAssinaturasFinalizadasLocais_();
+          delete ids[id];delete assinaturas[assinaturaRascunhoPayload_(p)];
+          localStorage.setItem(draftFinalizadosKey_(),JSON.stringify(ids));localStorage.setItem(draftAssinaturasFinalizadasKey_(),JSON.stringify(assinaturas));
+          gpv115Put_(id,d.payload,d.payload._gpv115);currentRecordId=String(id);applyPayload(d.payload,id);saveDraft();
+          fecharCentralSincronizacao_();await mostrarVistaFormulario_();appStatus.textContent='Revisão da mesma vistoria — cópia anterior preservada na fila. Registre após corrigir ou conclua parcialmente.';
+        }catch(e){atualizarMetadadosPendente_(id,{syncReview1381:!!item.syncReview1381});void avisarGpv_(String(e.message||e),'Revisão da vistoria');}
+      }
       syncCenterList?.addEventListener('click', event => {
+        const pf1381=event.target.closest('[data-sync-pf1381]');if(pf1381){void gpv1381ConferirPf_(pf1381.dataset.syncPf1381);return;}
+        const edit1381=event.target.closest('[data-sync-edit1381]');if(edit1381){void gpv1381RevisarFila_(edit1381.dataset.syncEdit1381);return;}
+        const retry1381=event.target.closest('[data-sync-retry1381]');if(retry1381){if(!sendingQueue&&navigator.onLine&&usuarioPodeOperar_())void enviarPendentes(false,retry1381.dataset.syncRetry1381);return;}
         const botao = event.target.closest('[data-sync-discard-id]');
         if (!botao) return;
         void descartarPendenciaCentral_(String(botao.dataset.syncDiscardKind || ''), String(botao.dataset.syncDiscardId || ''));
@@ -34799,27 +34887,15 @@ function gpv115Merge_(base,local,remote){
       // Horários complementares: nunca fabricar uma chegada nem exigir preenchimento sem GPS.
       async function gpv112ConfirmStart_(){
         if(!gpv112Allowed_())return true;
-        const user=String(authState.usuario.id),rid=currentRecordId;
         const el=document.getElementById('gpv112Inicio'),end=document.getElementById('gpv112Termino');
-        if(!el||!end){await avisarGpv_('Os campos de horários não estão disponíveis. Reabra o formulário.','Horários da ocorrência');return false;}
+        if(!el||!end)return true;
         const original={inicio:el.value,termino:end.value};
-        const candidata=original.inicio?'':gpv112Arrival_();
-        const sugestao=candidata&&gpv112Valid_({inicio:candidata,termino:''})?candidata:'';
-        const h={inicio:original.inicio||sugestao,termino:original.termino};
-        // Sem horários complementares: o fluxo normal conserva o carimbo original de registro.
-        if(!h.inicio&&!h.termino)return true;
-        const valido=gpv112Valid_(h);
-        if(valido)return true; // Correção manual opcional válida não exige nova confirmação.
-        const opcoes=[];
-        if(valido)opcoes.push({valor:'confirmar',titulo:'Confirmar horários',subtitulo:'Registrar os horários da ocorrência'});
-        opcoes.push({valor:'sem_horarios',titulo:'Continuar sem horários da ocorrência',subtitulo:'Manter somente a data e hora normal do registro da vistoria'},{valor:'corrigir',titulo:'Revisar horários',subtitulo:'Voltar ao formulário; preenchimento opcional'});
-        const escolha=await escolherOpcaoGpv_(valido?((sugestao?'O GPS sugere a chegada abaixo. Confirme se corresponde ao local real.\n':'Confira os horários informados.\n')+'Início: '+gpv112Fmt_(h.inicio)+'\nTérmino: '+(h.termino?gpv112Fmt_(h.termino):'Em aberto')+'\nSalvar a vistoria não encerra automaticamente a ocorrência.'): 'Os horários complementares estão incompletos ou inválidos. Você pode corrigi-los ou registrar a vistoria normalmente sem esses horários.',opcoes,'Horários da ocorrência');
-        if(!gpv112Allowed_()||String(authState.usuario.id)!==user||currentRecordId!==rid)return false;
-        if(el.value!==original.inicio||end.value!==original.termino){await avisarGpv_('Os horários mudaram durante a conferência. Confira novamente.','Horários');return false;}
-        if(escolha==='sem_horarios'){el.value='';end.value='';scheduleDraftSave();return true;}
-        if(escolha!=='confirmar'||!valido){gpv112Focus_();return false;}
-        if(sugestao){el.value=sugestao;el.dispatchEvent(new Event('change',{bubbles:true}));}
-        return true;
+        if(!original.inicio&&!original.termino||gpv112Valid_(original))return true;
+        // Exceção apenas para rascunhos antigos com valores manuais inválidos.
+        const uid=String(authState.usuario.id),rid=currentRecordId;
+        if(!await confirmarGpv_('Este rascunho antigo possui horários manuais inconsistentes. Registrar sem esses horários e corrigir posteriormente na Ficha?','Horários antigos inconsistentes'))return false;
+        if(!gpv112Allowed_()||String(authState.usuario.id)!==uid||currentRecordId!==rid||el.value!==original.inicio||end.value!==original.termino)return false;
+        el.value='';end.value='';scheduleDraftSave();return true;
       }
       function gpv112Suggestion_(){
         const btn=document.getElementById('gpv112UseGps');if(btn)btn.hidden=true;
@@ -34847,7 +34923,7 @@ function gpv115Merge_(base,local,remote){
       function gpv112RenderDashboard_(){
         const box=document.getElementById('gpv112Dashboard');if(!box)return;
         const allowed=gpv112Allowed_(),formbox=document.getElementById('gpv112Form'),list=document.getElementById('gpv112OpenList');
-        if(formbox)formbox.hidden=!allowed;
+        if(formbox)formbox.hidden=true; // V113.8: horários somente na Ficha; IDs legados preservados.
         const toggle=document.getElementById('gpv112Toggle'),baseBtn=document.getElementById('gpv112Base'),indicator=document.getElementById('gpv112Indicator');
         if(toggle)toggle.hidden=!allowed;if(baseBtn)baseBtn.hidden=true;if(indicator)indicator.hidden=!allowed;
         if(!allowed){box.hidden=true;if(list){list.replaceChildren();delete list.dataset.gpv112User;delete list.dataset.gpv112Signature;}return;}
