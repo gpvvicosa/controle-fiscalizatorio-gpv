@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.8.2';
+      const APP_VERSION = '23.9.113.8.3';
       const APP_VERSION_DATE = '14/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1900,7 +1900,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.8.2', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.8.3', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -1953,6 +1953,7 @@
         if (!texto) return '';
         const n = texto.toLocaleLowerCase('pt-BR');
         if (/não foi possível|falha|erro ao|verifique os campos obrigatórios|não conseguiu|não foi salvo|não foi salva|não confirmad|não efetivad/.test(n)) return 'error';
+        if (/salv[oa] (?:neste|no) aparelho|guardad[oa] offline/.test(n)) return 'info';
         if (/sem internet|aguardando internet|aguardando sincronização|aguardando envio|aguardando confirmação|continua salvo neste aparelho|não respondeu|demorou mais|salvando|enviando|atualizando|processando|verificando/.test(n)) return 'warning';
         if (/^✓|com sucesso|salva e vinculada|salva\(s\)|salvo\(s\)|salva no aparelho|situação atualizada|resultado da vistoria corrigido|sincronizada|sincronizado|correção efetivada|corrigido|corrigida|programação excluída|link copiado|fotografia salva|concluída|concluído|registrada|registrado|aplicada|aplicado|atualizada|atualizado|excluída|excluído/.test(n)) return 'success';
         return '';
@@ -1999,6 +2000,64 @@
         new MutationObserver(observar).observe(appStatus, { childList:true, subtree:true, characterData:true });
       }
       instalarFeedbackPremiumAppStatus_();
+
+      // V113.8.3 — feedback visual de interação; nenhuma decisão de negócio depende dele.
+      // O estado de espera acompanha a Promise real. Não simula sucesso nem toca na fila.
+      const gpv1383Busy_ = new WeakSet();
+      const gpv1383TapTimers_ = new WeakMap();
+      const gpv1383MotionReduced_ = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+      const gpv1383Controls_ = 'button, input[type="button"], input[type="submit"], input[type="reset"], [role="button"], a[href], summary';
+      function gpv1383Tap_(event) {
+        if (!event.isTrusted) return;
+        const el = event.target?.closest?.(gpv1383Controls_);
+        if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true' || gpv1383Busy_.has(el)) return;
+        clearTimeout(gpv1383TapTimers_.get(el));
+        el.removeAttribute('data-gpv1383-tap');
+        // Reinicia somente a animação visual, inclusive em toques seguidos.
+        void el.offsetWidth;
+        el.setAttribute('data-gpv1383-tap','');
+        gpv1383TapTimers_.set(el,setTimeout(()=>el.removeAttribute('data-gpv1383-tap'),300));
+        if (event.pointerType === 'touch' && !gpv1383MotionReduced_()) {
+          try { navigator.vibrate?.(8); } catch (_) {} // opcional, depende do aparelho
+        }
+      }
+      function gpv1383Run_(el, label, task, showLabel = true) {
+        if (!el) return task();
+        if (gpv1383Busy_.has(el)) return;
+        gpv1383Busy_.add(el);
+        const originalAria = el.getAttribute('aria-busy');
+        const ownAria = originalAria === null || originalAria === 'false';
+        const rect = el.getBoundingClientRect();
+        el.setAttribute('data-gpv1383-busy','');
+        if (getComputedStyle(el).position === 'static') el.setAttribute('data-gpv1383-static','');
+        if (showLabel && rect.width >= 116 && rect.height >= 28) el.setAttribute('data-gpv1383-label', label);
+        if (ownAria) el.setAttribute('aria-busy','true');
+        // Não altera disabled, rótulo original, valor, foco ou listeners do controle.
+        const status = document.getElementById('gpv1383InteractionStatus');
+        if (status) status.textContent = label;
+        const finish = () => {
+          gpv1383Busy_.delete(el);
+          el.removeAttribute('data-gpv1383-busy');
+          el.removeAttribute('data-gpv1383-label');
+          el.removeAttribute('data-gpv1383-static');
+          if (ownAria && el.getAttribute('aria-busy') === 'true') {
+            if (originalAria === null) el.removeAttribute('aria-busy');
+            else el.setAttribute('aria-busy', originalAria);
+          }
+          if (status && status.textContent === label) status.textContent = '';
+        };
+        const failed = error => {
+          console.error('GPV: operação de interface interrompida', error);
+          // Mensagem neutra: uma falha de interface não comprova falha de gravação.
+          mostrarFeedbackPremium_('Não foi possível concluir a operação nesta tela. Confira o estado do registro antes de repetir.', 'error');
+        };
+        try {
+          // Executa no mesmo evento: preserva ativações do usuário (clipboard/print/popups).
+          return Promise.resolve(task()).catch(failed).finally(finish);
+        } catch (error) { try { failed(error); } finally { finish(); } }
+      }
+      document.addEventListener('click', gpv1383Tap_, true);
+
 
       // V23.9.99ft — padrão semântico global dos botões de ação:
       // vermelho = cancelar/destruir; laranja = revisar/editar/corrigir; verde = confirmar/salvar/concluir.
@@ -3020,7 +3079,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.8.2';
+      const APP_REVISION_UI_ = '23.9.113.8.3';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -5678,7 +5737,7 @@
             return;
           }
           swAtualizacaoAdiadaAte_ = 0;
-          void atualizarAplicativo_();
+          void gpv1383Run_(gpvUpdateNowBtn_, 'Atualizando...', atualizarAplicativo_);
         });
         gpvUpdateLaterBtn_?.addEventListener('click', () => {
           swUltimaInteracaoUsuario_ = Date.now();
@@ -21282,7 +21341,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         if (!botao) return;
         event.preventDefault();
         if (form?.contains(botao)) ativarInicioEfetivoVistoria_('consulta de CEP no formulário');
-        void buscarCepContexto_(String(botao.dataset.cepLookupContext || ''));
+        void gpv1383Run_(botao, 'Consultando CEP...', () => buscarCepContexto_(String(botao.dataset.cepLookupContext || '')));
       });
 
       function aplicarEnderecoDaLocalizacao_(resultado, substituir = false) {
@@ -22189,7 +22248,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       document.addEventListener('click', event => {
         const btn = event.target.closest?.('[data-gpv11214-cnpj]');
         if (!btn) return;
-        event.preventDefault(); void consultarCnpjVinculo11214_(btn);
+        event.preventDefault(); void gpv1383Run_(btn, 'Consultando...', () => consultarCnpjVinculo11214_(btn));
       });
 
       async function completarEnderecoCnpjPorCep_(result) {
@@ -32667,8 +32726,8 @@ function gpv115Merge_(base,local,remote){
         botao?.addEventListener('pointerup', event => acionarFluxoVistoriaSeguro_(fluxo, event));
         botao?.addEventListener('click', event => acionarFluxoVistoriaSeguro_(fluxo, event));
       });
-      document.getElementById('partialBtn')?.addEventListener('click', concluirParcialmente_);
-      document.getElementById('continueSharedBtn')?.addEventListener('click', continuarRascunhoCompartilhado_);
+      document.getElementById('partialBtn')?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando parcialmente...', concluirParcialmente_); });
+      document.getElementById('continueSharedBtn')?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Localizando vistoria...', continuarRascunhoCompartilhado_); });
       document.getElementById('localDraftSummaryCard')?.addEventListener('click', abrirListaRascunhosLocais_);
       document.getElementById('localDraftsModalCloseBtn')?.addEventListener('click', fecharGerenciadorRascunhosLocais_);
       document.getElementById('localDraftsModalNewBtn')?.addEventListener('click', async () => {
@@ -32720,7 +32779,7 @@ function gpv115Merge_(base,local,remote){
       dashboardGoalsOpenBtn?.addEventListener('click', abrirMetas_);
       dashboardGoalsPanel?.addEventListener('dblclick', abrirMetas_);
       goalsModalCloseBtn?.addEventListener('click', fecharMetas_);
-      goalsModalPrintBtn?.addEventListener('click', imprimirOuSalvarMetas_);
+      goalsModalPrintBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Preparando relatório...', imprimirOuSalvarMetas_); });
       goalsTabSummaryBtn?.addEventListener('click', () => selecionarAbaMetas_('resumo'));
       goalsTabDetailsBtn?.addEventListener('click', () => { void abrirDetalhesMetas_(); });
       goalsModalDetails?.addEventListener('click', event => {
@@ -32770,7 +32829,7 @@ function gpv115Merge_(base,local,remote){
       document.addEventListener('keydown', event => {
         if (event.key === 'Escape' && programmedListModal && !programmedListModal.hidden) fecharListaProgramadas_();
       });
-      dduRegisterCloseBtn?.addEventListener('click', fecharCadastroDdu_); dduRegisterCancelBtn?.addEventListener('click', fecharCadastroDdu_); dduRegisterSaveBtn?.addEventListener('click', salvarDdu_);
+      dduRegisterCloseBtn?.addEventListener('click', fecharCadastroDdu_); dduRegisterCancelBtn?.addEventListener('click', fecharCadastroDdu_); dduRegisterSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarDdu_); });
       document.getElementById('dduPdfFile')?.addEventListener('change', event => {
         const selecionados = Array.from(event.target.files || []);
         try {
@@ -32904,7 +32963,7 @@ function gpv115Merge_(base,local,remote){
       desktopPrepareInspectionBtn?.addEventListener('click', () => { fecharListaProgramadas_(); abrirModalPreparacao_({ retornarProgramadas: true }); });
       prepareInspectionCloseBtn?.addEventListener('click', fecharModalPreparacao_);
       prepareInspectionCancelBtn?.addEventListener('click', fecharModalPreparacao_);
-      prepareInspectionSaveBtn?.addEventListener('click', salvarPreparacaoVistoria_);
+      prepareInspectionSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarPreparacaoVistoria_); });
       prepareDwgFile?.addEventListener('change', event => {
         const selecionados = Array.from(event.target.files || []);
         try {
@@ -33007,12 +33066,12 @@ function gpv115Merge_(base,local,remote){
         }
         solicitarConsultaCnpjPreparacao_(numero).catch(() => {});
       });
-      programmedRefreshBtn?.addEventListener('click', () => {
+      programmedRefreshBtn?.addEventListener('click', event => {
         if (!navigator.onLine) {
           avisarGpv_('Conecte o aparelho à internet para atualizar as Vistorias Programadas.', 'Sem internet', { tom:'warning' });
           return;
         }
-        carregarPreparacoesVistoria_({ forcar:true }).catch(() => {});
+        void gpv1383Run_(event.currentTarget, 'Atualizando...', () => carregarPreparacoesVistoria_({ forcar:true }).catch(() => {}), false);
       });
       document.querySelectorAll('[data-prepared-filter]').forEach(btn => btn.addEventListener('click', () => {
         definirFiltroPreparacoes_(btn.dataset.preparedFilter || 'todas');
@@ -33466,7 +33525,7 @@ function gpv115Merge_(base,local,remote){
       situacaoMultaInfoscipSelect?.addEventListener('change', () => { scheduleDraftSave(); agendarConsultaEncerramentoFiscal_(); });
       recordInfoscipCopyBtn?.addEventListener('click', copiarHistoricoInfoscipFiscalizacao_);
       recordInfoscipModelSelect?.addEventListener('change', atualizarTextoHistoricoInfoscipFiscalizacao_);
-      recordRedsCopyBtn?.addEventListener('click', copiarRelatorioReds_);
+      recordRedsCopyBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Copiando...', copiarRelatorioReds_); });
       recordRedsModelSelect?.addEventListener('change', () => {
         atualizarTextoRelatorioRedsFiscalizacao_();
         const chaveInfoscip = recordRedsModelSelect.value === 'clcbSeraAnulado'
@@ -33482,10 +33541,10 @@ function gpv115Merge_(base,local,remote){
         campo?.addEventListener('input', atualizarTextoRelatorioRedsFiscalizacao_);
       });
       recordAutoNumberInput?.addEventListener('input', atualizarTextoRelatorioRedsFiscalizacao_);
-      recordAutoNumberSaveBtn?.addEventListener('click', salvarNumeroAutoRegistro_);
+      recordAutoNumberSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarNumeroAutoRegistro_); });
       recordWhatsappNavBtn?.addEventListener('click', abrirWhatsAppNavegacaoFicha_);
-      recordNotificationsCopyAllBtn?.addEventListener('click', copiarTodasNotificacoesFicha_);
-      recordNotificationsPdfBtn?.addEventListener('click', abrirPdfNotificacaoInfoscipFicha_);
+      recordNotificationsCopyAllBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Copiando...', copiarTodasNotificacoesFicha_); });
+      recordNotificationsPdfBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Preparando PDF...', abrirPdfNotificacaoInfoscipFicha_); });
       recordNotificationsTopBtn?.addEventListener('click', abrirNotificacoesFicha_);
       recordNotificationsList?.addEventListener('click', event => {
         const botao = event.target.closest('[data-record-notification-copy]');
@@ -33765,7 +33824,7 @@ function gpv115Merge_(base,local,remote){
       ocupacaoSelectorModal?.addEventListener('click', event => {
         if (event.target === ocupacaoSelectorModal) fecharSeletorOcupacao_();
       });
-      submitBtn.addEventListener('click', submit);
+      submitBtn.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Preparando registro...', submit, false); });
       clearBtn.addEventListener('click', async () => {
         if (usuarioPodeOperar_()) {
           await cancelarVistoriaNaoProgramadaAtual_();
@@ -33808,7 +33867,7 @@ function gpv115Merge_(base,local,remote){
       // KC: aciona somente o modal já homologado, sem iniciar a vistoria nem bypassar permissões.
       dashboardPrepareInspectionBtn?.addEventListener('click', () => abrirModalPreparacao_());
       recordsTabBtn?.addEventListener('click', () => mostrarVistaPlanilha_());
-      recordsRefreshBtn?.addEventListener('click', () => carregarRegistros_(false, { forcar: true, motivo: 'atualização manual' }));
+      recordsRefreshBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Atualizando painel...', () => carregarRegistros_(false, { forcar: true, motivo: 'atualização manual' }), false); });
       iniciarFiltrosPainelPremium_();
       recordsClearFiltersBtn?.addEventListener('click', () => {
         limparFiltrosVisiveisPainel_();
@@ -33934,7 +33993,7 @@ function gpv115Merge_(base,local,remote){
         const botaoFicha = event.target.closest('[data-open-record-detail]');
         if (botaoFicha) {
           event.stopPropagation();
-          abrirDetalheRegistro_(botaoFicha.dataset.openRecordDetail || '', Number(botaoFicha.dataset.recordLine || 0));
+          void gpv1383Run_(botaoFicha, 'Carregando ficha...', () => abrirDetalheRegistro_(botaoFicha.dataset.openRecordDetail || '', Number(botaoFicha.dataset.recordLine || 0)));
           return;
         }
         if (event.target.closest('a, button, input, select, textarea')) return;
@@ -34022,7 +34081,7 @@ function gpv115Merge_(base,local,remote){
       recordResultCorrectionBtn?.addEventListener('click', abrirCorrecaoResultadoVistoria_);
       recordResultCorrectionCloseBtn?.addEventListener('click', fecharCorrecaoResultadoVistoria_);
       recordResultCorrectionCancelBtn?.addEventListener('click', fecharCorrecaoResultadoVistoria_);
-      recordResultCorrectionSaveBtn?.addEventListener('click', salvarCorrecaoResultadoVistoria_);
+      recordResultCorrectionSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarCorrecaoResultadoVistoria_); });
       recordResultCorrectionModal?.addEventListener('click', event => { if (event.target === recordResultCorrectionModal) fecharCorrecaoResultadoVistoria_(); });
       recordCorrectionCloseBtn?.addEventListener('click', fecharCorrecaoRegistro_);
       recordCorrectionCancelBtn?.addEventListener('click', fecharCorrecaoRegistro_);
@@ -34042,7 +34101,7 @@ function gpv115Merge_(base,local,remote){
         recordCorrectionReason.classList.remove('record-correction-invalid');
         recordCorrectionReason.removeAttribute('aria-invalid');
       });
-      recordCorrectionSaveBtn?.addEventListener('click', salvarCorrecaoRegistro_);
+      recordCorrectionSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarCorrecaoRegistro_); });
       recordCorrectionModal?.addEventListener('click', event => { if (event.target === recordCorrectionModal) fecharCorrecaoRegistro_(); });
       recordCorrectionFields?.addEventListener('change', event => {
         const campo = event.target.closest?.('[data-correction-id]');
@@ -34096,19 +34155,19 @@ function gpv115Merge_(base,local,remote){
       recordDocumentRegularizationType?.addEventListener('change', atualizarCamposRegularizacaoRapidaFicha_);
       recordDocumentRegularizationCloseBtn?.addEventListener('click', fecharRegularizacaoDocumentalFicha_);
       recordDocumentRegularizationCancelBtn?.addEventListener('click', fecharRegularizacaoDocumentalFicha_);
-      recordDocumentRegularizationSaveBtn?.addEventListener('click', salvarRegularizacaoDocumentalFicha_);
+      recordDocumentRegularizationSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarRegularizacaoDocumentalFicha_); });
       recordDocumentRegularizationModal?.addEventListener('click', event => { if (event.target === recordDocumentRegularizationModal) fecharRegularizacaoDocumentalFicha_(); });
       recordReleaseDocumentSettlementBtn?.addEventListener('click', abrirSaneamentoDocumentalLiberacaoFicha_);
       recordReleaseDocumentSettlementHighlightBtn?.addEventListener('click', abrirSaneamentoDocumentalLiberacaoFicha_);
       recordReleaseDocumentSettlementCloseBtn?.addEventListener('click', fecharSaneamentoDocumentalLiberacaoFicha_);
       recordReleaseDocumentSettlementCancelBtn?.addEventListener('click', fecharSaneamentoDocumentalLiberacaoFicha_);
-      recordReleaseDocumentSettlementSaveBtn?.addEventListener('click', salvarSaneamentoDocumentalLiberacaoFicha_);
+      recordReleaseDocumentSettlementSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarSaneamentoDocumentalLiberacaoFicha_); });
       recordReleaseDocumentSettlementModal?.addEventListener('click', event => { if (event.target === recordReleaseDocumentSettlementModal) fecharSaneamentoDocumentalLiberacaoFicha_(); });
       recordFineNoBtn?.addEventListener('click', () => salvarConferenciaMultaFicha_('Não possui multa em aberto'));
       recordFineYesBtn?.addEventListener('click', () => salvarConferenciaMultaFicha_('Possui multa em aberto'));
       recordStatusUpdateCloseBtn?.addEventListener('click', fecharAtualizacaoSituacaoInfoscip_);
       recordStatusUpdateCancelBtn?.addEventListener('click', fecharAtualizacaoSituacaoInfoscip_);
-      recordStatusUpdateSaveBtn?.addEventListener('click', salvarAtualizacaoSituacaoInfoscip_);
+      recordStatusUpdateSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarAtualizacaoSituacaoInfoscip_); });
       recordStatusUpdateModal?.addEventListener('click', event => { if (event.target === recordStatusUpdateModal) fecharAtualizacaoSituacaoInfoscip_(); });
       moreMenuTriggers.forEach(btn => btn.addEventListener('click', event => {
         event.stopPropagation();
@@ -34178,8 +34237,8 @@ function gpv115Merge_(base,local,remote){
       });
       syncCenterBtn?.addEventListener('click', abrirCentralSincronizacao_);
       syncCenterCloseBtn?.addEventListener('click', fecharCentralSincronizacao_);
-      syncCenterRefreshBtn?.addEventListener('click', () => { void atualizarCentralSincronizacao_(); });
-      syncCenterRunBtn?.addEventListener('click', () => { void sincronizarTudoPendente_(false); });
+      syncCenterRefreshBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Atualizando lista...', atualizarCentralSincronizacao_); });
+      syncCenterRunBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Sincronizando...', () => sincronizarTudoPendente_(false), false); });
       syncCenterModal?.addEventListener('click', event => { if (event.target === syncCenterModal) fecharCentralSincronizacao_(); });
       async function gpv1381ConferirPf_(id){
         const item=obterPendentes().find(i=>String(i.id)===String(id)),p=item?.payload;
@@ -34215,15 +34274,15 @@ function gpv115Merge_(base,local,remote){
         }catch(e){atualizarMetadadosPendente_(id,{syncReview1381:!!item.syncReview1381});void avisarGpv_(String(e.message||e),'Revisão da vistoria');}
       }
       syncCenterList?.addEventListener('click', event => {
-        const pf1381=event.target.closest('[data-sync-pf1381]');if(pf1381){void gpv1381ConferirPf_(pf1381.dataset.syncPf1381);return;}
-        const edit1381=event.target.closest('[data-sync-edit1381]');if(edit1381){void gpv1381RevisarFila_(edit1381.dataset.syncEdit1381);return;}
-        const retry1381=event.target.closest('[data-sync-retry1381]');if(retry1381){if(!sendingQueue&&navigator.onLine&&usuarioPodeOperar_())void enviarPendentes(false,retry1381.dataset.syncRetry1381);return;}
+        const pf1381=event.target.closest('[data-sync-pf1381]');if(pf1381){void gpv1383Run_(pf1381, 'Pesquisando PF...', () => gpv1381ConferirPf_(pf1381.dataset.syncPf1381));return;}
+        const edit1381=event.target.closest('[data-sync-edit1381]');if(edit1381){void gpv1383Run_(edit1381, 'Abrindo revisão...', () => gpv1381RevisarFila_(edit1381.dataset.syncEdit1381));return;}
+        const retry1381=event.target.closest('[data-sync-retry1381]');if(retry1381){if(!sendingQueue&&navigator.onLine&&usuarioPodeOperar_())void gpv1383Run_(retry1381, 'Reenviando...', () => enviarPendentes(false,retry1381.dataset.syncRetry1381));return;}
         const botao = event.target.closest('[data-sync-discard-id]');
         if (!botao) return;
         void descartarPendenciaCentral_(String(botao.dataset.syncDiscardKind || ''), String(botao.dataset.syncDiscardId || ''));
       });
 
-      useCurrentLocationBtn?.addEventListener('click', () => { ativarInicioEfetivoVistoria_('uso da localização atual'); void usarLocalizacaoAtual_(); });
+      useCurrentLocationBtn?.addEventListener('click', event => { ativarInicioEfetivoVistoria_('uso da localização atual'); void gpv1383Run_(event.currentTarget, 'Localizando...', usarLocalizacaoAtual_, false); });
       // V23.9.99db: escuta em captura para o botão continuar funcional mesmo se o
       // formulário for restaurado/reorganizado pelo PWA durante a abertura.
       document.addEventListener('click', event => {
@@ -34297,7 +34356,7 @@ function gpv115Merge_(base,local,remote){
         definirMensagemModeloReds_('');
       });
       redsTemplatePreviewBtn?.addEventListener('click', visualizarExemploModeloReds_);
-      redsTemplateSaveBtn?.addEventListener('click', salvarModeloRedsAtual_);
+      redsTemplateSaveBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Salvando...', salvarModeloRedsAtual_); });
       redsTemplateRestoreBtn?.addEventListener('click', restaurarModeloRedsAtual_);
       duvidasMenuBtn?.addEventListener('click', abrirDuvidas_);
       duvidasCloseBtn?.addEventListener('click', fecharDuvidas_);
@@ -34509,7 +34568,7 @@ function gpv115Merge_(base,local,remote){
         tutorialStepIndex += 1;
         renderizarTutorial_();
       });
-      updateAppBtn?.addEventListener('click', atualizarAplicativo_);
+      updateAppBtn?.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Atualizando...', atualizarAplicativo_); });
       aboutSystemBtn?.addEventListener('click', abrirSobreSistema_);
       deviceNameBtn?.addEventListener('click', definirNomeDispositivo_);
       aboutSystemCloseBtn?.addEventListener('click', fecharSobreSistema_);
@@ -34748,10 +34807,12 @@ function gpv115Merge_(base,local,remote){
       ac136('ConfirmGo')?.addEventListener('click',async()=>{if(acBusy136||!acPending136||!acData136)return;const pin=ac136('CurrentPin').value;if(!/^\d{6}$/.test(pin)){acMsg136('Informe a senha atual de seis dígitos.');return;}const req=acPending136,epoch=acEpoch136,token=authState.sessionToken;acBusy136=true;ac136('ConfirmGo').disabled=true;acResetConfirm136();acMsg136('Processando...');try{const r=await authRequest_({...req,pin,sessionToken:token});if(!acLive136(epoch,token))return;if(req.mode==='account_email_start1136'){if(!r.challengeId)throw Error('Envio não confirmado.');acChallenge136=r.challengeId;ac136('EmailStep').hidden=false;ac136('Code').focus();acMsg136('Código enviado. Confira o e-mail informado.');}else{acChallenge136='';ac136('EmailStep').hidden=true;if(await acLoad136()&&acLive136(epoch,token))acMsg136('Alteração confirmada.');}}catch(e){if(acLive136(epoch,token))acMsg136(e.message||'Não foi possível concluir.');}finally{acBusy136=false;ac136('ConfirmGo').disabled=false;}});
       ac136('EmailConfirm')?.addEventListener('click',async()=>{if(acBusy136||!acChallenge136)return;const code=ac136('Code').value;if(!/^\d{6}$/.test(code)){acMsg136('Informe o código de seis dígitos.');return;}const epoch=acEpoch136,token=authState.sessionToken;acBusy136=true;ac136('EmailConfirm').disabled=true;ac136('Code').value='';try{const r=await authRequest_({mode:'account_email_finish1136',sessionToken:token,challengeId:acChallenge136,code});if(!acLive136(epoch,token))return;if(!r.verified)throw Error('Confirmação não concluída.');acChallenge136='';ac136('EmailStep').hidden=true;ac136('NewEmail').value='';if(await acLoad136()&&acLive136(epoch,token))acMsg136('E-mail confirmado. Já pode ser usado para recuperar sua senha.');}catch(e){if(acLive136(epoch,token))acMsg136(e.message||'Não foi possível confirmar.');}finally{acBusy136=false;ac136('EmailConfirm').disabled=false;}});
 
-      authForm?.addEventListener('submit', async event => {
+      authForm?.addEventListener('submit', event => {
         event.preventDefault();
-        const entrou = await concluirLoginBm_(authBmInput?.value || '', authPendingUserId, authPinInput?.value || '');
-        if (entrou) await carregarInicialComMotivacional_();
+        void gpv1383Run_(authEnterBtn, 'Autenticando...', async () => {
+          const entrou = await concluirLoginBm_(authBmInput?.value || '', authPendingUserId, authPinInput?.value || '');
+          if (entrou) await carregarInicialComMotivacional_();
+        });
       });
       authCreatePinBtn?.addEventListener('click', async () => {
         const nova = normalizarPinCliente_(authNewPinInput?.value || '');
@@ -34807,7 +34868,7 @@ function gpv115Merge_(base,local,remote){
         if (event.key === 'Escape') { fecharAvisoAcessoGeral_(); fecharEscolhaMovel_(); fecharMenuMais_(); fecharTutorial_(); fecharDuvidas_(); fecharManualSistema_(); fecharDiagnosticoApp_(); fecharCentralSincronizacao_(); fecharVisualizadorRetornoLiberacao_(); fecharDetalheRegistro_(); fecharGerenciadorUsuarios_(); fecharSobreSistema_(); fecharUfemg_(); fecharLinksUteis_(); }
       });
       window.addEventListener('resize', fecharMenuMais_);
-      sendPendingBtn.addEventListener('click', () => { void sincronizarTudoPendente_(false); });
+      sendPendingBtn.addEventListener('click', event => { void gpv1383Run_(event.currentTarget, 'Sincronizando...', () => sincronizarTudoPendente_(false), false); });
       window.addEventListener('offline', () => { cancelarSincronizacaoAutomaticaAgendada_(false); atualizarStatusConexao(); if (authEnterBtn) authEnterBtn.disabled = true; if (authOfflineNote && authGate?.classList.contains('show')) authOfflineNote.hidden = false; });
       window.addEventListener('online', () => {
         atualizarStatusConexao();
