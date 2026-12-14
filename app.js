@@ -107,8 +107,8 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.6';
-      const APP_VERSION_DATE = '12/12/2026';
+      const APP_VERSION = '23.9.113.6.1';
+      const APP_VERSION_DATE = '14/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
       // V23.9.99gw — estabilização: retomada menos agressiva, configuração sincronizada por janela e cache documental sob demanda.
@@ -1900,7 +1900,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.6', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.6.1', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3020,7 +3020,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.6';
+      const APP_REVISION_UI_ = '23.9.113.6.1';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -6373,6 +6373,7 @@
         dialogoGpvAtivo_ = true;
         modal.dataset.tone = tom;
         modal.dataset.type = tipo;
+        modal.dataset.validation1361 = o.validation1361 ? 'true' : 'false';
         tituloEl.textContent = String(o.titulo || (tipo === 'alert' ? 'Aviso' : 'Confirmação'));
         mensagemEl.textContent = String(o.mensagem || '');
         iconEl.textContent = tom === 'danger' ? '!' : (tom === 'success' ? '✓' : (tom === 'warning' ? '!' : 'i'));
@@ -6426,6 +6427,12 @@
 
         let encerrado = false;
         const onKeydown = event => {
+          if (o.validation1361 && event.key === 'Tab') {
+            const primeiro = fecharBtn, ultimo = confirmarBtn;
+            if (event.shiftKey && (document.activeElement === primeiro || !modal.contains(document.activeElement))) { event.preventDefault(); ultimo.focus(); }
+            else if (!event.shiftKey && (document.activeElement === ultimo || !modal.contains(document.activeElement))) { event.preventDefault(); primeiro.focus(); }
+            return;
+          }
           if (event.key === 'Escape') {
             event.preventDefault();
             cancelar();
@@ -6443,6 +6450,7 @@
           document.removeEventListener('keydown', onKeydown);
           modal.removeEventListener('click', onOverlayClick);
           modal.hidden = true;
+          delete modal.dataset.validation1361;
           document.body.classList.remove('gpv-dialog-open');
           dialogoGpvAtivo_ = false;
           itemFila.resolve(valor);
@@ -6473,6 +6481,25 @@
             confirmarBtn.focus();
           }
         }, 30);
+      }
+
+      // V113.6.1: feedback de bloqueio explícito, sem alterar validação ou persistência.
+      let gpv1361Checking_ = false;
+      let gpv1361AlertPending_ = false;
+      function gpv1361Verificar_(fn) {
+        const anterior = gpv1361Checking_;
+        gpv1361Checking_ = true;
+        try { return fn(); } finally { gpv1361Checking_ = anterior; }
+      }
+      function gpv1361Alerta_(titulo, mensagens, orientar = null, tom = 'danger') {
+        const lista = [...new Set((Array.isArray(mensagens) ? mensagens : [mensagens]).map(x => String(x || '').trim()).filter(Boolean))];
+        if (!lista.length || gpv1361AlertPending_) return;
+        gpv1361AlertPending_ = true;
+        const texto = lista.length > 1 ? lista.map(x => '• ' + x).join('\n') : lista[0];
+        void dialogoGpv_({tipo:'alert', titulo, mensagem:texto, tom, validation1361:true,
+          rotuloConfirmar:orientar ? 'Corrigir pendências' : 'Entendi'}).then(() => {
+          if (orientar) orientar();
+        }).finally(() => { gpv1361AlertPending_ = false; });
       }
 
       function avisarGpv_(mensagem, titulo = 'Aviso', opcoes = {}) {
@@ -14042,7 +14069,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           recordCorrectionFooterMessage.textContent = texto;
           recordCorrectionFooterMessage.className = `record-correction-footer-message ${tipo}`.trim();
         }
-        if (campoId) destacarCampoErroCorrecao_(campoId);
+        if (tipo === 'error' && texto) {
+          gpv1361Alerta_('Correção não salva', texto, campoId ? () => destacarCampoErroCorrecao_(campoId) : null);
+        } else if (campoId) destacarCampoErroCorrecao_(campoId);
       }
 
       function numeroAreaCorrecao_(valor) {
@@ -14352,6 +14381,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
               }
               mostrarMensagemCorrecao_('A solicitação foi enviada, mas o app ainda não conseguiu confirmar a atualização. Aguarde alguns segundos e reabra a Ficha para conferir antes de tentar novamente.', 'warning');
               mostrarFeedbackPremium_('Solicitação enviada; confirmação ainda pendente. Confira a Ficha antes de reenviar.', 'warning');
+              gpv1361Alerta_('Correção ainda não confirmada','Confira a Ficha antes de reenviar a solicitação.',null,'warning');
             } else {
               const mensagem = erro?.message || 'Não foi possível salvar as correções.';
               mostrarMensagemCorrecao_(mensagem, 'error');
@@ -19164,7 +19194,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           erroBox.hidden = false;
           erroBox.textContent = texto;
         }
-        rolarCampoValidacaoGuiada_(element, scrollTarget);
+        const lista = opcoes.pendencias || [texto];
+        gpv1361Alerta_(opcoes.titulo || 'Cadastro não concluído', lista,
+          () => rolarCampoValidacaoGuiada_(element, scrollTarget));
         return false;
       }
 
@@ -19184,7 +19216,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         limparOrientacaoCampoObrigatorio_();
       }
 
-      function mostrarPendenciaValidacaoGuiada_(element, mensagem, total = 1, showMessage = true, scrollTarget = null) {
+      function mostrarPendenciaValidacaoGuiada_(element, mensagem, total = 1, showMessage = true, scrollTarget = null, lista = null) {
         limparOrientacaoCampoObrigatorio_();
         validacaoGuiadaAtiva_ = true;
         validacaoGuiadaAtual_ = element || null;
@@ -19215,7 +19247,12 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
 
         if (showMessage) showError(textoCompleto);
 
-        rolarCampoValidacaoGuiada_(element, scrollTarget);
+        if (showMessage && gpv1361Checking_) {
+          gpv1361Alerta_('Vistoria não registrada', lista || [textoCompleto],
+            () => rolarCampoValidacaoGuiada_(element, scrollTarget));
+        } else {
+          rolarCampoValidacaoGuiada_(element, scrollTarget);
+        }
         return false;
       }
 
@@ -19538,7 +19575,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
             first,
             `Preencha este campo: ${rotuloAtual}.`,
             totalPendencias,
-            showMessage
+            showMessage,
+            null,
+            missing.map(rotulo => 'Confira: ' + rotulo + '.')
           );
         }
         encerrarValidacaoGuiada_();
@@ -25500,7 +25539,8 @@ function gpv115Merge_(base,local,remote){
           primeiro.mensagem || 'Há uma inconsistência que precisa ser corrigida antes de finalizar.',
           bloqueios.length,
           true,
-          primeiro.scrollTarget || null
+          primeiro.scrollTarget || null,
+          bloqueios.map(b => b.mensagem || 'Confira a inconsistência indicada.')
         );
       }
 
@@ -25898,23 +25938,23 @@ function gpv115Merge_(base,local,remote){
             );
           }
         }
-        if (!validateRequired(true)) return;
+        if (!gpv1361Verificar_(() => validateRequired(true))) return;
         if (!(await conferirCidadeFinalAntesRegistro_())) return;
 
         const nascimentoAtual = document.getElementById('nascimento');
         if (nascimentoAtual && !dataNascimentoValida_(nascimentoAtual.value)) {
           nascimentoAtual.setCustomValidity('Informe uma data válida no formato DD/MM/AAAA.');
           nascimentoAtual.classList.add('invalid');
-          nascimentoAtual.focus();
-          nascimentoAtual.reportValidity();
           appStatus.textContent = 'Confira a data de nascimento do responsável.';
+          gpv1361Alerta_('Vistoria não registrada', 'Informe uma data de nascimento válida no formato DD/MM/AAAA.',
+            () => {openParentDetails(nascimentoAtual); rolarCampoValidacaoGuiada_(nascimentoAtual);});
           return;
         }
 
-        if (!validarNotificacoesParaNotificado_(true)) return;
+        if (!gpv1361Verificar_(() => validarNotificacoesParaNotificado_(true))) return;
 
         const conferenciaFinal = avaliarConferenciaFinalInteligente_();
-        if (!aplicarBloqueioConferenciaFinal_(conferenciaFinal)) return;
+        if (!gpv1361Verificar_(() => aplicarBloqueioConferenciaFinal_(conferenciaFinal))) return;
 
         const liberadoComRascunho = ehFluxoLiberacao_() &&
           normalize(value('sancao')) === normalize('Liberado') &&
@@ -25979,9 +26019,12 @@ function gpv115Merge_(base,local,remote){
         }
 
         const final115=await gpv115PrepareFinal_();
-        if(!final115.ok)return;
+        if(!final115.ok){
+          const msg115 = document.querySelector('#gpv115NativeNotice:not([hidden]) span')?.textContent || '';
+          gpv1361Alerta_('Registro interrompido', msg115 && !msg115.startsWith('Preenchimento colaborativo') ? msg115 : 'Confira a sincronização, as fotografias e as divergências do preenchimento colaborativo antes de registrar.', () => rolarCampoValidacaoGuiada_(null,document.getElementById('gpv115NativeNotice')));return;
+        }
         if(final115.native){
-          if(!gpv115Eq_(gpv115Clean_(payload),gpv115Clean_(buildPayload()))) {appStatus.textContent='O formulário mudou durante a revisão. Confira antes de registrar.';return;}
+          if(!gpv115Eq_(gpv115Clean_(payload),gpv115Clean_(buildPayload()))) {appStatus.textContent='O formulário mudou durante a revisão. Confira antes de registrar.';gpv1361Alerta_('Revise a vistoria',appStatus.textContent,null,'warning');return;}
           payload._gpv115Final={rev:final115.rev,base:final115.base,baseToken:final115.baseToken||''};
         }
         ultimoRegistroConsultaChave = '';
@@ -29906,7 +29949,7 @@ function gpv115Merge_(base,local,remote){
         const inputAnexos = document.getElementById('dduPdfFile');
         let arquivosSelecionados=[];
         try { arquivosSelecionados=validarArquivosTemporariosSelecionados_(dduAnexosNovos_); }
-        catch (erro) { if(dduRegisterError){dduRegisterError.textContent=erro.message;dduRegisterError.hidden=false;} return; }
+        catch (erro) { if(dduRegisterError){dduRegisterError.textContent=erro.message;dduRegisterError.hidden=false;} gpv1361Alerta_('Cadastro de DDU não concluído',erro.message); return; }
         const eraEdicao = Boolean(dduEditandoId);
         const pscipBruto = String(document.getElementById('dduPscip')?.value || '').trim();
         const pscip = pscipBruto && pscipBruto !== 'PRJ' ? projetoPscipOperacional_(pscipBruto) : '';
@@ -29924,7 +29967,7 @@ function gpv115Merge_(base,local,remote){
         if (pscipBruto && pscipBruto !== 'PRJ' && !pscipProjetoValido_(pscip)) adicionarFaltanteDdu('dduPscip', 'Informe um Nº do PSCIP / Projeto válido.');
         if (faltantes.length) {
           const atual = faltantes[0];
-          mostrarPendenciaObrigatoriaGlobal_(atual.el, atual.mensagem, { errorBox:dduRegisterError, scrollTarget:dduRegisterModal });
+          mostrarPendenciaObrigatoriaGlobal_(atual.el, atual.mensagem, { errorBox:dduRegisterError, scrollTarget:dduRegisterModal, titulo:'Cadastro de DDU não concluído', pendencias:faltantes.map(x=>x.mensagem) });
           return;
         }
         try{
@@ -29998,6 +30041,7 @@ function gpv115Merge_(base,local,remote){
           mostrarFeedbackPremium_(eraEdicao ? '✓ Alterações do DDU concluídas com sucesso.' : '✓ DDU cadastrado com sucesso.', 'success');
         }catch(e){
           if(dduRegisterError){dduRegisterError.textContent=e?.message||(eraEdicao?'Não foi possível editar o DDU.':'Não foi possível cadastrar o DDU.');dduRegisterError.hidden=false;}
+          gpv1361Alerta_('Cadastro de DDU não concluído',e?.message || 'Confira os dados e anexos.');
         } finally {
           dduRegisterSaveBtn.disabled=false;
           dduRegisterSaveBtn.textContent = dduEditandoId ? 'Salvar alterações' : 'Salvar DDU';
@@ -30461,6 +30505,7 @@ function gpv115Merge_(base,local,remote){
             prepareInspectionError.hidden = false;
             prepareInspectionError.textContent = erro?.message || 'Revise os dados informados.';
           }
+          gpv1361Alerta_('Vistoria não cadastrada', erro?.message || 'Revise os dados informados.');
           return;
         }
         const faltantes = [];
@@ -30492,7 +30537,7 @@ function gpv115Merge_(base,local,remote){
           mostrarPendenciaObrigatoriaGlobal_(
             atual.el || primeiroFaltante,
             atual.mensagem,
-            { errorBox:prepareInspectionError, scrollTarget:prepareInspectionModal }
+            { errorBox:prepareInspectionError, scrollTarget:prepareInspectionModal, titulo:'Vistoria não cadastrada', pendencias:faltantes.map(x=>x.mensagem) }
           );
           return;
         }
@@ -30529,6 +30574,7 @@ function gpv115Merge_(base,local,remote){
             prepareInspectionError.hidden = false;
             prepareInspectionError.textContent = 'É necessário estar online para salvar uma preparação compartilhada.';
           }
+          gpv1361Alerta_('Cadastro interrompido','É necessário estar online para salvar uma preparação compartilhada.',null,'warning');
           return;
         }
 
@@ -30536,7 +30582,7 @@ function gpv115Merge_(base,local,remote){
         const rotuloBotao = eraEdicao ? 'Salvar alterações' : 'Cadastrar vistoria';
         let arquivosSelecionados=[];
         try { arquivosSelecionados=validarArquivosTemporariosSelecionados_(preparacaoAnexosNovos_); }
-        catch (erro) { if (prepareInspectionError) { prepareInspectionError.hidden=false; prepareInspectionError.textContent=erro.message; } return; }
+        catch (erro) { if (prepareInspectionError) { prepareInspectionError.hidden=false; prepareInspectionError.textContent=erro.message; } gpv1361Alerta_('Vistoria não cadastrada',erro.message); return; }
         prepareInspectionSaveBtn.disabled = true;
         if (prepareInspectionError) {
           prepareInspectionError.hidden = true;
@@ -30602,9 +30648,11 @@ function gpv115Merge_(base,local,remote){
               prepareInspectionError.hidden = false;
               prepareInspectionError.textContent = 'O servidor ainda não confirmou o cadastro. Os dados permanecem preenchidos. Aguarde alguns segundos e tente novamente; a nova tentativa usará o mesmo identificador para evitar duplicidade.';
             }
+            gpv1361Alerta_('Cadastro ainda não confirmado','O servidor ainda não confirmou o cadastro. Confira a programação antes de tentar novamente. Os dados permanecem preenchidos.',null,'warning');
           } else if (prepareInspectionError) {
             prepareInspectionError.hidden = false;
             prepareInspectionError.textContent = erro?.message || 'Não foi possível salvar a preparação.';
+            gpv1361Alerta_('Não foi possível cadastrar a vistoria',prepareInspectionError.textContent);
           }
         } finally {
           prepareInspectionSaveBtn.disabled = false;
