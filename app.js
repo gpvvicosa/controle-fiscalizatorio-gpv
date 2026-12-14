@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.6.1';
+      const APP_VERSION = '23.9.113.7';
       const APP_VERSION_DATE = '14/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1900,7 +1900,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.6.1', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.7', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3020,7 +3020,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.6.1';
+      const APP_REVISION_UI_ = '23.9.113.7';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -5613,7 +5613,7 @@
       }
 
       function appPodeAplicarAtualizacaoSilenciosa_() {
-        if (gpv112State_().busy) return false;
+        if (gpv112State_().busy || gpv137S_.busy || (gpv137S_.official && gpv137Active_() && !gpv137Active_().end)) return false;
         if (!swAtualizacaoPendente_ || swRecarregamentoAtualizacaoEmCurso_) return false;
         if (swAppLiberadoParaUso_ && !swAtualizacaoManualSolicitada_ && !swAutoAplicacaoOciosaLiberada_) return false;
         // Nunca aplicar se uma operação crítica/etapa/modal estiver aberta.
@@ -7381,7 +7381,7 @@
         }
         const r=await apiRequest('save',{payload},35000);
         if(payload?._appHorarios112&&(r?.horarios112Confirmados!==true||!Number.isSafeInteger(r?.horarios112?.revisao)))throw new Error('A gravação dos horários não foi confirmada. Registro mantido na fila para revisão.');
-        gpv112MarkSent_(payload,r);return r;
+        gpv112MarkSent_(payload,r);void gpv137Sync_(true);return r;
       }
 
       function atualizarPlanilhaEmSegundoPlano() {
@@ -21717,8 +21717,10 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           ultimoErroCapturaLocalizacaoAutomatica_ = '';
           return true;
         }
+        if (!gpv137S_.official || Date.now()-(gpv137S_.authorizedAt||0)>86400000) { ultimoErroCapturaLocalizacaoAutomatica_=''; return false; }
         if (document.visibilityState === 'hidden') return false;
         if (capturaLocalizacaoAutomaticaPromise_) return capturaLocalizacaoAutomaticaPromise_;
+        const idGps137=currentRecordId,uidGps137=String(authState.usuario?.id||'');
 
         if (opcoes.somenteSeAutorizada) {
           const estado = await estadoPermissaoLocalizacao_();
@@ -21737,10 +21739,13 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         }
 
         const timeout = Math.max(2500, Math.min(12000, Number(opcoes.timeout || 9000)));
-        const maximumAge = Math.max(0, Math.min(10 * 60 * 1000, Number(opcoes.maximumAge ?? 120000)));
+        const maximumAge = Math.max(0, Math.min(30000, Number(opcoes.maximumAge ?? 0)));
 
         capturaLocalizacaoAutomaticaPromise_ = new Promise(resolve => {
           navigator.geolocation.getCurrentPosition(posicao => {
+            if(!gpv137S_.official||currentRecordId!==idGps137||String(authState.usuario?.id||'')!==uidGps137||document.hidden){resolve(false);return;}
+            const x137={lat:posicao?.coords?.latitude,lon:posicao?.coords?.longitude,acc:posicao?.coords?.accuracy};
+            if(!Object.values(x137).every(Number.isFinite)||x137.acc<0||x137.acc>30||Math.abs(Date.now()-posicao.timestamp)>30000||gpv112Dist_(gpv112Base_(),x137)-x137.acc<=100){ultimoErroCapturaLocalizacaoAutomatica_='GPS sem precisão suficiente ou tablet no Pelotão; localização não presumida.';resolve(false);return;}
             // Se o militar selecionou GPS/mapa enquanto a captura automática
             // estava em andamento, a escolha consciente sempre prevalece.
             if (localizacaoValidaFormulario_()) {
@@ -21793,6 +21798,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
 
       async function usarLocalizacaoAtual_() {
+        if(usuarioPodeOperar_()&&(!gpv137S_.official||Date.now()-(gpv137S_.authorizedAt||0)>86400000)){await avisarGpv_('A localização GPS operacional é capturada pelo tablet institucional. Para indicar o endereço neste aparelho, selecione o ponto no mapa.','GPS institucional');return;}
+        const idGps137=currentRecordId,uidGps137=String(authState.usuario?.id||'');
         if (!navigator.geolocation) {
           await avisarGpv_('Este aparelho ou navegador não disponibiliza a localização atual.', 'Localização indisponível');
           return;
@@ -21806,6 +21813,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         mostrarStatusLocalizacao_('<strong>Obtendo localização atual...</strong><div>Aguarde o posicionamento do aparelho.</div>', 'info');
 
         navigator.geolocation.getCurrentPosition(async posicao => {
+          if(currentRecordId!==idGps137||String(authState.usuario?.id||'')!==uidGps137||(usuarioPodeOperar_()&&!gpv137S_.official)){if(useCurrentLocationBtn){useCurrentLocationBtn.disabled=false;useCurrentLocationBtn.querySelector('span')?.replaceChildren(document.createTextNode('Usar localização atual'));}return;}
           const lat = coordenadaDecimalTexto_(posicao?.coords?.latitude);
           const lon = coordenadaDecimalTexto_(posicao?.coords?.longitude);
 
@@ -34779,43 +34787,10 @@ function gpv115Merge_(base,local,remote){
         }
         s.local=gpv112Period_(s.local,x,50);gpv112Suggestion_();
       }
-      function gpv112Monitor_(){
-        const s=gpv112State_(), user=gpv112Allowed_()?String(authState.usuario.id):'';
-        if(s.user!==user){gpv112Stop_();s.user=user;s.enabled=Boolean(user&&gpv112Read_('gpsEnabled',false)===true);s.blocked=false;}
-        if(!user||!s.enabled||s.blocked||document.hidden||!navigator.geolocation){if(s.watch!==null)gpv112Stop_();return;}
-        if(s.watch===null){const version=s.version;s.watch=navigator.geolocation.watchPosition(p=>{if(s.version===version)gpv112Position_(p);},err=>{s.local=null;s.basePeriod=null;if(err.code===1){s.blocked=true;gpv112Stop_();gpv112RenderDashboard_();}gpv112Suggestion_();},{enableHighAccuracy:true,maximumAge:0,timeout:20000});}
-        // watchPosition pode emitir somente em movimento; amostra fresca adicional durante a permanência.
-        if(!s.polling&&Date.now()-s.lastPoll>=25000){const version=s.version;s.polling=true;s.lastPoll=Date.now();navigator.geolocation.getCurrentPosition(p=>{if(s.version!==version)return;s.polling=false;gpv112Position_(p);},()=>{if(s.version===version)s.polling=false;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});}
-      }
-      function gpv112GpsStatus_(){
-        const s=gpv112State_();
-        if(!s.enabled)return 'GPS desativado';
-        if(s.blocked)return 'GPS sem permissão';
-        if(!navigator.geolocation)return 'GPS indisponível';
-        if(document.hidden||s.watch===null)return 'GPS pausado';
-        return s.lastSample&&Date.now()-s.lastSample<=90000?'GPS ativo':'GPS buscando';
-      }
-      async function gpv112ConfigGps_(){
-        if(!gpv112Allowed_())return;
-        const user=String(authState.usuario.id),s=gpv112State_();
-        fecharMenuMais_();
-        const escolha=await escolherOpcaoGpv_(gpv112GpsStatus_()+'. A preferência é mantida neste aparelho. O GPS retoma automaticamente com a sessão ativa e o app visível; não transmite trajetos. Se a permissão foi negada, libere-a no navegador/Android e escolha ativar novamente.',[
-          {valor:'ativar',titulo:'Ativar / retomar GPS',subtitulo:'Manter ativado nas próximas aberturas do aplicativo'},
-          {valor:'desativar',titulo:'Desativar GPS',subtitulo:'Não iniciar o monitoramento automaticamente'}
-        ],'Configurações de localização');
-        if(!['ativar','desativar'].includes(escolha)||!gpv112Allowed_()||String(authState.usuario.id)!==user)return;
-        const ativar=escolha==='ativar';
-        try{gpv112Write_('gpsEnabled',ativar);}catch(e){await avisarGpv_('Não foi possível salvar a preferência neste aparelho. Confira o armazenamento do navegador.','Localização');return;}
-        s.enabled=ativar;s.blocked=false;
-        if(!ativar)gpv112Stop_();
-        gpv112Monitor_();gpv112Suggestion_();gpv112RenderDashboard_();
-      }
-      function gpv112Arrival_(){
-        const s=gpv112State_(),p=s.local;
-        const lat=Number(value('localizacaoLatitude')),lon=Number(value('localizacaoLongitude'));
-        const known=Boolean(value('localizacaoLatitude')&&value('localizacaoLongitude')&&Number.isFinite(lat)&&Number.isFinite(lon));
-        return gpv112Allowed_()&&s.enabled&&!s.blocked&&!document.hidden&&p&&p.last-p.first>=300000&&Date.now()-p.last<=90000&&(!known||gpv112Dist_(p.anchor,{lat,lon})<=50)?gpv112Time_(p.first):'';
-      }
+      function gpv112Monitor_(){if(gpv112State_().watch!==null)gpv112Stop_();}
+      function gpv112GpsStatus_(){return gpv137Status_();}
+      async function gpv112ConfigGps_(){return gpv137Configure_();}
+      function gpv112Arrival_(){return "";} // Não usa GPS de aparelhos pessoais para horários.
       function gpv112Focus_(){
         const el=document.getElementById('gpv112Inicio');
         document.getElementById('gpv112Form')?.scrollIntoView({behavior:'auto',block:'center'});
@@ -34834,6 +34809,7 @@ function gpv115Merge_(base,local,remote){
         // Sem horários complementares: o fluxo normal conserva o carimbo original de registro.
         if(!h.inicio&&!h.termino)return true;
         const valido=gpv112Valid_(h);
+        if(valido)return true; // Correção manual opcional válida não exige nova confirmação.
         const opcoes=[];
         if(valido)opcoes.push({valor:'confirmar',titulo:'Confirmar horários',subtitulo:'Registrar os horários da ocorrência'});
         opcoes.push({valor:'sem_horarios',titulo:'Continuar sem horários da ocorrência',subtitulo:'Manter somente a data e hora normal do registro da vistoria'},{valor:'corrigir',titulo:'Revisar horários',subtitulo:'Voltar ao formulário; preenchimento opcional'});
@@ -34846,9 +34822,8 @@ function gpv115Merge_(base,local,remote){
         return true;
       }
       function gpv112Suggestion_(){
-        const btn=document.getElementById('gpv112UseGps');if(!btn)return;
-        const time=gpv112Arrival_();btn.hidden=!time;btn.textContent=time?'Usar chegada sugerida: '+gpv112Fmt_(time):'';
-        const hint=document.getElementById('gpv112FormHint');if(hint)hint.textContent=time?'Chegada sugerida pelo GPS. Confira se corresponde ao local da vistoria.':'Sem sugestão GPS: os horários são opcionais. O registro normal mantém sua data e hora.';
+        const btn=document.getElementById('gpv112UseGps');if(btn)btn.hidden=true;
+        const hint=document.getElementById('gpv112FormHint');if(hint)hint.textContent='Ajuste manual somente em caso excepcional. Horários válidos não exigem confirmação extra.';
       }
       function gpv112Entries_(){const a=gpv112Read_('entries',[]);return Array.isArray(a)?a:[];}
       function gpv112SaveEntries_(a){gpv112Write_('entries',a);gpv112RenderDashboard_();}
@@ -34874,12 +34849,12 @@ function gpv115Merge_(base,local,remote){
         const allowed=gpv112Allowed_(),formbox=document.getElementById('gpv112Form'),list=document.getElementById('gpv112OpenList');
         if(formbox)formbox.hidden=!allowed;
         const toggle=document.getElementById('gpv112Toggle'),baseBtn=document.getElementById('gpv112Base'),indicator=document.getElementById('gpv112Indicator');
-        if(toggle)toggle.hidden=!allowed;if(baseBtn)baseBtn.hidden=!allowed;if(indicator)indicator.hidden=!allowed;
+        if(toggle)toggle.hidden=!allowed;if(baseBtn)baseBtn.hidden=true;if(indicator)indicator.hidden=!allowed;
         if(!allowed){box.hidden=true;if(list){list.replaceChildren();delete list.dataset.gpv112User;delete list.dataset.gpv112Signature;}return;}
         const s=gpv112State_(),entries=gpv112Entries_(),status=gpv112GpsStatus_();
         box.hidden=!entries.length;
-        const menuStatus=document.getElementById('gpv112Status');if(menuStatus)menuStatus.textContent=status+(s.enabled?' · retomada automática':' · ativação única');
-        if(indicator){indicator.textContent=status;indicator.dataset.active=String(status==='GPS ativo');indicator.title=status+' — Mais → Configurações de localização';}
+        const menuStatus=document.getElementById('gpv112Status');if(menuStatus)menuStatus.textContent=status;
+        if(indicator){indicator.textContent=status==='Tablet oficial · GPS ativo'?'GPS oficial':gpv137S_.official?'GPS tablet':gpv137S_.paired?'GPS institucional':'GPS pendente';indicator.dataset.active=String(status==='Tablet oficial · GPS ativo');indicator.title=status+' — Mais → GPS institucional';}
         if(!list)return;const user=String(authState.usuario.id);if(list.dataset.gpv112User!==user){list.replaceChildren();list.dataset.gpv112User=user;delete list.dataset.gpv112Signature;}
         if(list.contains(document.activeElement))return;
         const sig=JSON.stringify(entries);if(list.dataset.gpv112Signature===sig)return;list.dataset.gpv112Signature=sig;
@@ -34901,7 +34876,7 @@ function gpv115Merge_(base,local,remote){
       function gpv112CardFicha_(r){
         if(!gpv112Allowed_())return '';const h=r?.horarios112;
         if(!h?.id){const carimbo=valorCampoFicha_(r,'Data e hora','Carimbo de data/hora');return '<section class="gpv112-card"><strong>Horários da ocorrência</strong><small>Início e término não registrados.</small>'+(carimbo?'<small>Data e hora do registro da vistoria: '+escapeHtml(carimbo)+'</small>':'')+'<small>O horário de registro não representa necessariamente a chegada ou o encerramento da ocorrência.</small></section>';}
-        return `<section class="gpv112-card" data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}"><strong>Horários da ocorrência</strong><div class="gpv112-pair"><div><small>Início</small><b>${escapeHtml(gpv112Fmt_(h.inicio))}</b><button type="button" data-gpv112-copy="${escapeHtml(h.inicio.slice(11))}">Copiar horário</button></div><div><small>Término</small><b>${h.termino?escapeHtml(gpv112Fmt_(h.termino)):'Em aberto'}</b>${h.termino?`<button type="button" data-gpv112-copy="${escapeHtml(h.termino.slice(11))}">Copiar horário</button>`:''}</div></div><details><summary>Confirmar ou corrigir horários</summary><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></section>`;
+        return `<section class="gpv112-card" data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}"><strong>Horários da ocorrência</strong>${h.origem?`<small>${escapeHtml(h.origem)}</small>`:""}<div class="gpv112-pair"><div><small>Início</small><b>${escapeHtml(gpv112Fmt_(h.inicio))}</b>${h.inicio?`<button type="button" data-gpv112-copy="${escapeHtml(h.inicio.slice(11))}">Copiar horário</button>`:""}</div><div><small>Término</small><b>${h.termino?escapeHtml(gpv112Fmt_(h.termino)):'Em aberto'}</b>${h.termino?`<button type="button" data-gpv112-copy="${escapeHtml(h.termino.slice(11))}">Copiar horário</button>`:''}</div></div><details><summary>Confirmar ou corrigir horários</summary><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></section>`;
       }
       async function gpv112Click_(ev){
         const btn=ev.target.closest('button');if(!btn||!gpv112Allowed_())return;const s=gpv112State_(), userAtClick=String(authState.usuario.id), recordAtClick=currentRecordId;
@@ -34928,7 +34903,122 @@ function gpv115Merge_(base,local,remote){
         gpv112Monitor_();gpv112RenderDashboard_();
       }
 
+      // V113.7: relógio operacional independente da revisão colaborativa.
+      function gpv137Read_(key,fallback){try{return JSON.parse(localStorage.getItem('gpv137:'+key))??fallback;}catch(_){return fallback;}}
+      function gpv137Write_(key,v){localStorage.setItem('gpv137:'+key,JSON.stringify(v));}
+      const gpv137S_={official:false,paired:false,loaded:false,busy:false,lastPoll:0,watch:null,serial:0,sampling:false,lastFix:0,period:null,inside:0,target:null,tracks:[],uid:'',error:'',permission:false,localError:false};
+      function gpv137Secret_(){return gpv137Read_('secret','');}
+      function gpv137Active_(){return gpv137Read_('active',null);}
+      function gpv137Queue_(){return gpv137Read_('queue',[]);}
+      function gpv137Selected_(){return gpv112Allowed_()&&vistaAtualNavegacao_()==='form'&&rascunhoAtualEmAndamento_()?String(currentRecordId):'';}
+      function gpv137Stop_(){const s=gpv137S_;if(s.watch!==null)navigator.geolocation?.clearWatch(s.watch);s.watch=null;s.serial++;s.sampling=false;s.lastFix=0;s.period=null;s.inside=0;}
+      function gpv137Period_(old,x,bound){
+        if(!old||x.t<=old.last||x.t-old.last>90000||x.t-old.first>900000)return {first:x.t,last:x.t,count:1,maxAcc:x.acc,maxGap:0,bound};
+        return {first:old.first,last:x.t,count:old.count+1,maxAcc:Math.max(old.maxAcc,x.acc),maxGap:Math.max(old.maxGap,x.t-old.last),bound};
+      }
+      function gpv137Enqueue_(kind,target,e){
+        const a=gpv137Queue_();if(a.length>=32)throw Error('Fila GPS cheia. Conecte o tablet para sincronizar.');
+        if(!a.some(x=>x.op===kind&&x.id===target.id))gpv137Write_('queue',[...a,{op:kind,id:target.id,target,evidence:e}]);
+      }
+      function gpv137Position_(p){
+        const s=gpv137S_;if(!s.official||!gpv112Allowed_()||s.uid!==String(authState.usuario?.id||'')||document.hidden||!gpv137Secret_()||Date.now()-(s.authorizedAt||0)>86400000)return;
+        const x={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:p.timestamp};
+        if(!Object.values(x).every(Number.isFinite)||x.acc<0||x.acc>30||Math.abs(x.lat)>90||Math.abs(x.lon)>180||Math.abs(Date.now()-x.t)>90000){s.period=null;s.inside=0;return;}
+        if(x.t<=s.lastFix)return;if(s.lastFix&&x.t-s.lastFix>90000){s.period=null;s.inside=0;}s.lastFix=x.t;
+        const active=gpv137Active_();
+        try{
+          if(active&&!active.end){
+            const d=gpv112Dist_(active,x);
+            if(d+x.acc<=60){s.inside=x.t;s.period=null;return;}
+            if(d-x.acc<100){s.period=null;return;}
+            if(!s.period&&(!s.inside||x.t-s.inside>90000))return;
+            const prior=s.period;const e=gpv137Period_(prior,x,Math.min(prior?.bound??Infinity,d-x.acc));
+            if(prior&&e.first!==prior.first){s.period=null;s.inside=0;return;}
+            s.period=e;
+            if(e.count>=3&&e.last-e.first>=120000){gpv137Enqueue_('end',active,{...e,inside:s.inside});gpv137Write_('active',{...active,end:e.first});s.period=null;s.inside=0;void gpv137Sync_(true);}
+            return;
+          }
+          // Uma ocorrência anterior só libera novo acompanhamento depois de o servidor aceitar a saída.
+          if(active||gpv137Queue_().length)return;
+          const t=s.target;if(!t||gpv137Selected_()!==t.id||Date.now()-t.issued>172800000){s.period=null;return;}
+          const lat=Number(value('localizacaoLatitude')),lon=Number(value('localizacaoLongitude'));
+          if(!value('localizacaoLatitude')||!value('localizacaoLongitude')||!Number.isFinite(lat)||!Number.isFinite(lon)||gpv112Dist_(t,{lat,lon})>15){s.period=null;return;}
+          if(x.t<t.issued||gpv112Dist_(gpv112Base_(),x)-x.acc<=100){s.period=null;return;}
+          const d=gpv112Dist_(t,x)+x.acc;if(d>60){s.period=null;return;}
+          const prior=s.period,e=gpv137Period_(prior,x,Math.max(prior?.bound??0,d));s.period=e;
+          if(e.count>=3&&e.last-e.first>=300000){gpv137Enqueue_('start',t,e);gpv137Write_('active',{...t,start:e.first});s.inside=x.t;s.period=null;void gpv137Sync_(true);}
+        }catch(e){s.error=String(e.message||e);s.localError=true;gpv137Stop_();gpv137Render_();}
+      }
+      function gpv137Monitor_(){
+        const s=gpv137S_;if(!gpv112Allowed_()||!s.official||s.uid!==String(authState.usuario?.id||'')||!gpv137Secret_()||Date.now()-(s.authorizedAt||0)>86400000||document.hidden||!navigator.geolocation||s.permission||s.localError||(!gpv137Active_()&&!s.target)){if(s.watch!==null)gpv137Stop_();return;}
+        if(s.watch===null){const serial=s.serial;s.watch=navigator.geolocation.watchPosition(p=>{if(serial===s.serial)gpv137Position_(p);},e=>{if(serial!==s.serial)return;s.period=null;s.inside=0;if(e.code===1){s.permission=true;gpv137Stop_();gpv137Render_();}},{enableHighAccuracy:true,maximumAge:0,timeout:20000});}
+        if(!s.sampling&&Date.now()-s.lastFix>=25000){const serial=s.serial;s.sampling=true;navigator.geolocation.getCurrentPosition(p=>{if(serial===s.serial){s.sampling=false;gpv137Position_(p);}},()=>{if(serial===s.serial)s.sampling=false;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});}
+      }
+      async function gpv137Sync_(force=false){
+        const s=gpv137S_,uid=String(authState.usuario?.id||'');if(s.uid!==uid){gpv137Stop_();s.uid=uid;s.loaded=false;s.tracks=[];s.target=null;s.official=false;s.lastPoll=0;s.permission=false;const verified=gpv137Read_('verified',null);if(!navigator.onLine&&gpv112Allowed_()&&gpv137Secret_()&&verified&&Date.now()-verified.at>=0&&Date.now()-verified.at<=86400000){s.loaded=true;s.paired=true;s.official=true;s.authorizedAt=verified.at;s.target=verified.target?.id===gpv137Selected_()?verified.target:null;}}
+        if(!gpv112Allowed_()||!navigator.onLine||document.hidden||s.busy||(!force&&Date.now()-s.lastPoll<60000))return;
+        s.busy=true;s.lastPoll=Date.now();const secret=gpv137Secret_(),selected=gpv137Selected_();s.selected=selected;const live=()=>gpv112Allowed_()&&uid===String(authState.usuario?.id||'')&&secret===gpv137Secret_();
+        try{
+          let r=await apiRequest('config',{consulta:'gps137',op:'status',secret,id:selected},20000,{silentSuccess:true,noRetry:true});
+          if(!live())return;if(r.version!=='113.7')throw Error('Atualize o Apps Script para V113.7.');
+          s.loaded=true;s.paired=!!r.paired;s.official=!!r.official;if(s.official)s.authorizedAt=Date.now();s.error='';s.selected=selected;
+          if(s.official){
+            const hadQueue=gpv137Queue_().length>0;
+            for(const event of gpv137Queue_()){
+              if(!live())return;
+              // Nunca apaga um evento que o servidor não confirmou.
+              if(!gpv137Queue_().some(x=>x.id===event.id&&x.op===event.op))continue;
+              try{r=await apiRequest('config',{consulta:'gps137',secret,...event},20000,{silentSuccess:true,noRetry:true});}catch(e){if(e.code!=='GPS137_REVIEW'||!live())throw e;const events=gpv137Queue_().filter(x=>x.id===event.id),archive=gpv137Read_('review',[]);gpv137Write_('review',[...archive,{em:new Date().toISOString(),id:event.id,motivo:String(e.message||e),events}]);gpv137Write_('queue',gpv137Queue_().filter(x=>x.id!==event.id));if(gpv137Active_()?.id===event.id)gpv137Write_('active',null);s.period=null;s.inside=0;continue;}
+              if(!live()||r.version!=='113.7'||!r.official||!r.eventAccepted)throw Error('Evento GPS sem confirmação.');
+              gpv137Write_('queue',gpv137Queue_().filter(x=>!(x.id===event.id&&x.op===event.op&&x.evidence.first===event.evidence.first)));
+            }
+            // A resposta a um evento não inclui necessariamente o alvo do formulário atual.
+            if(hadQueue||r.eventAccepted||selected!==gpv137Selected_()){r=await apiRequest('config',{consulta:'gps137',op:'status',secret,id:gpv137Selected_()},20000,{silentSuccess:true,noRetry:true});if(!live())return;}
+            const local=gpv137Active_();if(!gpv137Queue_().length){
+              if(r.active){if(!local||local.id!==r.active.id||local.epoch!==r.active.epoch){gpv137Write_('active',r.active);s.period=null;s.inside=0;}}
+              else if(local){gpv137Write_('active',null);s.period=null;s.inside=0;}
+            }
+            // Renovar a assinatura não reinicia a janela de chegada já observada, desde que o alvo não mude.
+            const t=r.target;if(!t||t.id!==gpv137Selected_()){s.target=null;if(!gpv137Active_())s.period=null;}
+            else if(!s.target||s.target.id!==t.id||s.target.epoch!==t.epoch||gpv112Dist_(s.target,t)>15||Date.now()-s.target.issued>86400000){s.target=t;s.period=null;}
+          }else{s.target=null;gpv137Stop_();if(gpv137Queue_().length)s.error='Há eventos locais de um tablet não autorizado. Preserve o aparelho e solicite revisão.';}
+          if(gpv137Secret_())gpv137Write_('verified',s.official?{at:s.authorizedAt,target:s.target}:null);
+          s.tracks=Array.isArray(r.tracks)?r.tracks:[];
+          if(s.official&&gpv137Selected_()&&!localizacaoValidaFormulario_()&&!gpv137Active_()&&Date.now()-(s.lastCaptureTry||0)>60000){s.lastCaptureTry=Date.now();void capturarLocalizacaoAutomatica_({somenteSeAutorizada:true,naoSolicitarSemPermissionsApi:true,maximumAge:0});}
+        }catch(e){s.error=String(e.message||e);}
+        finally{s.busy=false;gpv137Monitor_();gpv137Render_();}
+      }
+      function gpv137Status_(){const s=gpv137S_;if(!s.loaded)return 'GPS institucional · consultando';if(!s.paired)return 'GPS institucional não vinculado';if(!s.official)return 'GPS operacional somente no tablet';if(s.permission)return 'Tablet · GPS sem permissão';if(s.localError)return 'Tablet · armazenamento GPS indisponível';if(document.hidden)return 'Tablet · GPS pausado';if(Date.now()-(s.authorizedAt||0)>86400000)return 'Tablet · autorização precisa de conexão';if(!gpv137Active_()&&!s.target)return 'Tablet oficial · aguardando vistoria com localização';return s.lastFix&&Date.now()-s.lastFix<=90000?'Tablet oficial · GPS ativo':'Tablet oficial · buscando GPS';}
+      function gpv137Render_(){
+        const s=gpv137S_,allowed=gpv112Allowed_(),box=document.getElementById('gpv137Dashboard'),hint=document.getElementById('gpv137Hint'),times=document.getElementById('gpv137Times');
+        if(!allowed){if(box){box.hidden=true;const dest=box.querySelector('div');dest?.replaceChildren();if(dest)delete dest.dataset.signature;}if(times)times.textContent='';return;}
+        const list=s.tracks,local=s.official?gpv137Active_():null,id=String(currentRecordId),remote=list.find(x=>x.id===id),own=local?.id===id?local:null;
+        const manualStart=document.getElementById('gpv112Inicio')?.value||'',manualEnd=document.getElementById('gpv112Termino')?.value||'';
+        const start=manualStart||remote?.inicio||(own?.start?gpv112Time_(own.start):''),end=manualEnd||remote?.termino||(own?.end?gpv112Time_(own.end):'');
+        if(times)times.textContent='Início: '+(start?gpv112Fmt_(start):'Aguardando GPS')+' · Término: '+(end?gpv112Fmt_(end):start?'Em aberto':'Pendente');
+        if(hint)hint.textContent=gpv137Status_()+(s.error?' · '+s.error:'')+(own&&gpv137Queue_().length?' · Horários locais aguardando sincronização':'')+(remote?.estado==='revisao'?' · Divergência: confira a Ficha.':'')+(manualStart?' · Horário manual prevalece.':'');
+        if(box){const rows=list.filter(x=>!['concluida','cancelada'].includes(x.estado)),reviewCount=s.official?gpv137Read_('review',[]).length:0;box.hidden=!rows.length&&!local&&!s.error&&!reviewCount;const dest=box.querySelector('div');if(dest){const content=rows.map(x=>`${x.titulo} — ${gpv112Fmt_(x.inicio)} / ${x.termino?gpv112Fmt_(x.termino):'Em aberto'} · ${x.estado.replace(/_/g,' ')}`);if(local&&!rows.some(x=>x.id===local.id))content.push('Ocorrência no tablet · horários aguardando sincronização');if(s.error)content.push(s.error);if(reviewCount)content.push(reviewCount+' evidência(s) local(is) aguardando revisão · Mais → GPS institucional');const sig=JSON.stringify(content);if(dest.dataset.signature!==sig){dest.dataset.signature=sig;dest.replaceChildren(...content.map(t=>{const p=document.createElement('p');p.textContent=t;return p;}));}}}
+      }
+      async function gpv137Configure_(){
+        fecharMenuMais_();if(!gpv112Allowed_())return;const s=gpv137S_;
+        const options=[{valor:'pair',titulo:'Vincular tablet institucional',subtitulo:'Código único gerado pelo administrador no Apps Script'}];if(s.official){options.unshift({valor:'resume',titulo:'Retomar GPS',subtitulo:'Permitir localização enquanto o aplicativo estiver aberto'});if(gpv137Active_()&&!gpv137Active_().end&&!gpv137Queue_().length)options.push({valor:'review',titulo:'Liberar acompanhamento anterior',subtitulo:'Exceção: deixar o término pendente sem inventar horário'});}
+        if(s.official&&gpv137Read_('review',[]).length)options.push({valor:'export',titulo:'Exportar evidências para revisão',subtitulo:'Cópia local de horários que não puderam ser sincronizados'});
+        const choice=await escolherOpcaoGpv_(gpv137Status_()+'. Somente o tablet autorizado fornece horários automáticos. Sem rastreamento em segundo plano.',options,'GPS institucional');
+        if(choice==='export'){if(!gpv112Allowed_()||!s.official)return;const data=gpv137Read_('review',[]),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='GPV-evidencias-horarios.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);return;}
+        if(choice==='review'){const active=gpv137Active_();if(!active||!navigator.onLine||gpv137Queue_().length)return;if(!await confirmarGpv_('A ocorrência anterior ficará para revisão, sem registrar um horário de término presumido. Confirma liberar o GPS para outra vistoria?','Horário pendente'))return;try{const r=await apiRequest('config',{consulta:'gps137',op:'review',id:active.id,secret:gpv137Secret_()},20000,{silentSuccess:true,noRetry:true});if(!r.eventAccepted||!r.official)throw Error('Liberação não confirmada.');gpv137Write_('active',null);s.period=null;s.inside=0;void gpv137Sync_(true);}catch(e){await avisarGpv_(String(e.message||e),'GPS institucional');}return;}
+        if(choice==='resume'){s.permission=false;s.localError=false;if(navigator.geolocation)navigator.geolocation.getCurrentPosition(()=>{},e=>{if(e.code===1)s.permission=true;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});gpv137Monitor_();void gpv137Sync_(true);return;}
+        if(choice!=='pair'||!gpv112Allowed_()||!navigator.onLine)return;
+        if(gpv137Queue_().length||gpv137Active_()){await avisarGpv_('Este aparelho tem horários pendentes. Sincronize antes de trocar a vinculação.','GPS institucional');return;}
+        const code=window.prompt('Digite o código único do tablet, gerado no Apps Script.');if(!code)return;
+        try{const secret=gpv137Secret_()||Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');gpv137Write_('secret',secret);const r=await apiRequest('config',{consulta:'gps137',op:'pair',code,secret},20000,{silentSuccess:true,noRetry:true});if(!r.official||r.version!=='113.7')throw Error('Vinculação não confirmada.');s.official=true;s.authorizedAt=Date.now();s.loaded=true;s.permission=false;s.localError=false;if(navigator.geolocation)navigator.geolocation.getCurrentPosition(()=>{},e=>{if(e.code===1)s.permission=true;},{enableHighAccuracy:true,maximumAge:0,timeout:20000});void gpv137Sync_(true);await avisarGpv_('Tablet institucional vinculado. Autorize a localização quando solicitada.','GPS institucional');}catch(e){await avisarGpv_(String(e.message||e),'GPS institucional');}
+      }
+      function gpv137Init_(){
+        setInterval(()=>{try{const s=gpv137S_;if(!gpv112Allowed_()||s.uid!==String(authState.usuario?.id||'')){gpv137Stop_();void gpv137Sync_(true);}else{gpv137Monitor_();void gpv137Sync_(s.selected!==gpv137Selected_());}gpv137Render_();}catch(e){console.warn('GPS institucional:',e);}},5000);
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)gpv137Stop_();else{void gpv137Sync_(true);gpv137Monitor_();}});window.addEventListener('pagehide',gpv137Stop_);window.addEventListener('online',()=>void gpv137Sync_(true));
+      }
+
       gpv112Init_();
+      gpv137Init_();
       instalarEscolhaMovel_();
       iniciarAvisoInteligenteAtualizacao_();
       iniciarWatchdogInterface_();
