@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.8.1';
+      const APP_VERSION = '23.9.113.8.2';
       const APP_VERSION_DATE = '14/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1900,7 +1900,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.8.1', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.8.2', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3020,7 +3020,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.8.1';
+      const APP_REVISION_UI_ = '23.9.113.8.2';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -4005,7 +4005,7 @@
       function gpv1381ErroImpeditivo_(erro){
         const c=String(erro?.code||''), m=normalize(String(erro?.message||erro||''));
         if(['AUTH_REQUIRED','REQUEST_CANCELLED','RESPONSE_FORMAT'].includes(c))return false;
-        return ['PF_REVIEW_REQUIRED','COLAB_NATIVE_REVIEW'].includes(c)||/nao esta em situacao aberta compativel com vistoria acessoria|nao foi possivel confirmar um pf autuado|pf exige revisao:|historico contraditorio: vistoria acessoria|vistoria acessoria exige (um |o )?(pf|processo fiscalizatorio)|o pf vinculado nao corresponde|a vistoria foi modificada por outro militar|vistoria encerrada por outro militar|resultado incompativel com vistoria acessoria|campo(s)? obrigatorio(s)?|preencha os seguintes campos|faltam campos obrigatorios/.test(m);
+        return ['PF_REVIEW_REQUIRED','COLAB_NATIVE_REVIEW','RESULT_REVIEW_REQUIRED'].includes(c)||/nao esta em situacao aberta compativel com vistoria acessoria|nao foi possivel confirmar um pf autuado|pf exige revisao:|historico contraditorio: vistoria acessoria|vistoria acessoria exige (um |o )?(pf|processo fiscalizatorio)|o pf vinculado nao corresponde|a vistoria foi modificada por outro militar|vistoria encerrada por outro militar|resultado incompativel:|resultado incompativel com a fiscalizacao|resultado incompativel com vistoria acessoria|quando as irregularidades persistem na vistoria acessoria|clcb regularizado exige|campo(s)? obrigatorio(s)?|preencha os seguintes campos|faltam campos obrigatorios/.test(m);
       }
       function gpv1381Bloqueado_(item){return Boolean(item?.syncBlocked1381||item?.syncReview1381||gpv1381ErroImpeditivo_({code:item?.syncErrorCode1381,message:item?.ultimoErro}));}
       function gpv1381TemEnvioAuto_(){return obterPendentes().some(i=>!gpv1381Bloqueado_(i))||Number(photoPendingCountCache_||0)>0;}
@@ -8731,6 +8731,8 @@
       function proximaAcaoPainel_(item) {
         if (item?.confirmacaoServidorPendentePainel) return { principal: 'Vistoria registrada', detalhe: 'Atualizando o Painel Fiscalizatório' };
         if (item?.sincronizacaoPendente) return item.syncBloqueado1381?{principal:'Envio bloqueado — revisar',detalhe:'Resultado informado, não confirmado. Consulte Mais → Sincronização.'}:{ principal: 'Sincronizando com a planilha', detalhe: 'Registro já salvo neste aparelho' };
+        const motivo1382=gpv1382Motivo_(item?.tipoVistoria,item?.demanda,item?.natureza,item?.sancao);
+        if(motivo1382 && (item?.natureza || normalize(item?.sancao)!=='liberado' || normalize(item?.tipoVistoria).includes('fiscalizacao') || gpv1382Clcb_(item?.demanda)))return {principal:'Revisar classificação',detalhe:motivo1382};
         const acaoSugerida = String(item?.acaoSugerida || '').trim();
         const alertaPrazo = String(item?.alertaPrazo || '').trim();
         const pendenciaDocumental = String(item?.pendenciaDocumental || '').trim();
@@ -11788,12 +11790,39 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         return String(valorCampoFicha_(registro,'Natureza') || '').trim().toUpperCase()==='P01003' ||
           gpv1153Partes_(valorCampoFicha_(registro,'Demanda')).some(v=>normalize(v)===normalize('PET'));
       }
+// V113.8.2 — classificação por demanda, tipo e natureza. CLCB é categoria, não o documento do imóvel.
+function gpv1382Clcb_(demanda,categoria='') {return String(demanda||'').concat(' | ',String(categoria||'')).split(/\s*\|\s*|\s*;\s*|\n+/).some(v=>gpv1382N_(v)==='clcb');}
+function gpv1382N_(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function gpv1382NaturezaLiberacao_(demanda){const p=String(demanda||'').split(/\s*\|\s*|\s*;\s*|\n+/).map(gpv1382N_);return p.includes('pet')?'P01003':p.includes('liberacao')?'P01002':'';}
+function gpv1382Motivo_(tipo,demanda,natureza,sancao,categoria=''){
+  const t=gpv1382N_(tipo), r=gpv1382N_(sancao), n=String(natureza||'').trim().toUpperCase(), lib=t==='liberacao'||t==='vistoria de liberacao', fisc=t==='fiscalizacao'||t==='vistoria de fiscalizacao', clcb=gpv1382Clcb_(demanda,categoria);
+  if(!r)return '';
+  if(clcb&&!['regularizado','notificado'].includes(r))return 'CLCB exige Regularizado ou Notificado.';
+  if(r==='liberado'&&(!lib||!['P01002','P01003'].includes(n)||gpv1382NaturezaLiberacao_(demanda)!==n))return 'Liberado é exclusivo de Liberação P01002 ou PET P01003.';
+  if(lib&&['regularizado','autuado','advertencia','interditado'].includes(r))return 'Resultado incompatível com Vistoria de Liberação.';
+  if(fisc&&['P01002','P01003'].includes(n))return 'Natureza de liberação incompatível com Fiscalização.';
+  return '';
+}
+function gpv1382NormalizarClcb_(tipo,demanda,categoria,resultado,esperado,acessoria,lic,docTipo){
+  if(!gpv1382Clcb_(demanda,categoria)||gpv1382N_(resultado)!=='liberado'||!['fiscalizacao','vistoria de fiscalizacao'].includes(gpv1382N_(tipo)))return String(resultado||'');
+  const licN=gpv1382N_(lic), valido=['possui','possui avcb ou clcb','dispensado','dispensado de licenciamento'].includes(licN);
+  const sanadas=['sanadas','irregularidades sanadas'].includes(gpv1382N_(acessoria));
+  const licAcessoria=valido&&(!['possui','possui avcb ou clcb'].includes(licN)||['avcb','clcb'].includes(gpv1382N_(docTipo)));
+  const acessoriaDemanda=String(demanda||'').split(/\s*\|\s*|\s*;\s*|\n+/).some(v=>gpv1382N_(v)==='vistoria acessoria');
+  if(acessoriaDemanda ? sanadas&&licAcessoria : esperado==='Regularizado'&&valido)return 'Regularizado';
+  return String(resultado||'');
+}
+function gpv1382ResultadoClcb_(base,lic,condicao,resumo,tipo,doc){
+  if(base==='Autuado'||String(resumo||'').trim()||gpv1382N_(condicao)==='irregularidades constatadas'||(gpv1382N_(tipo)==='clcb'&&gpv1382N_(doc)==='sim'))return 'Notificado';
+  return base==='Regularizado'?'Regularizado':'';
+}
+
       function gpv1153Natureza_(tipo,demanda,natureza) {
         const v=String(natureza||'').trim();
         if (!['liberacao','vistoria de liberacao'].includes(normalize(tipo))) return v;
         const partes=gpv1153Partes_(demanda).map(normalize);
         if(partes.includes(normalize('PET'))) return 'P01003';
-        if(partes.includes(normalize('Liberação')) && (!v || ['P01002','P01003'].includes(v.toUpperCase()))) return 'P01002';
+        if(partes.includes(normalize('Liberação'))) return 'P01002';
         return v;
       }
       function gpv1153OpcoesDemanda_(tipo,atual) {
@@ -12166,6 +12195,15 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
           ? tipo.includes('liberacao')
           : (demanda.includes('liberacao') || [normalize('Liberado'), normalize('Notificado')].includes(normalize(situacao)));
         const pscip = valorPscipOperacionalFicha_(registro);
+        const motivo1382=gpv1382Motivo_(tipo,demanda,valorCampoFicha_(registro,'Natureza'),situacao);
+        if(motivo1382){preencherSelectModelosReds_(true,registro,situacao);recordRedsReportModel.textContent='Classificação exige conferência';recordRedsReportText.value='REVISE O RESULTADO DA VISTORIA ANTES DE GERAR O HISTÓRICO. '+motivo1382;recordRedsReportPanel.hidden=false;return;}
+        if(!ehLiberacao&&gpv1382Clcb_(demanda)&&normalize(situacao)==='notificado'){
+          preencherSelectModelosReds_(false,registro,situacao);
+          if(recordAutoNumberWrap)recordAutoNumberWrap.hidden=true;if(recordAutoNumberSaveBtn)recordAutoNumberSaveBtn.hidden=true;
+          recordRedsReportModel.textContent='Fiscalização — CLCB Notificado';
+          recordRedsReportText.value='FOI REALIZADA VISTORIA DE FISCALIZAÇÃO RELACIONADA AO CLCB. O RESULTADO REGISTRADO FOI NOTIFICADO. '+String(valorCampoFicha_(registro,'Irregularidades constatadas')||valorCampoFicha_(registro,'Motivo da irregularidade documental do CLCB')||'[DESCREVER AS CONSTATAÇÕES]').toUpperCase()+'. [COMPLEMENTAR COM AS PROVIDÊNCIAS EFETIVAMENTE ADOTADAS].';
+          recordRedsReportPanel.hidden=false;return;
+        }
         const acessoria = demanda.includes(normalize('Vistoria Acessória')) || tipo.includes(normalize('Vistoria Acessória'));
         if (recordAutoNumberInput) recordAutoNumberInput.value = ehLiberacao || acessoria ? '' : valorCampoFicha_(registro, 'Nº do Auto');
         if (recordAutoNumberWrap) recordAutoNumberWrap.hidden = ehLiberacao || acessoria;
@@ -13094,7 +13132,8 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         const tipo = normalize(valorCampoFicha_(registro, 'Tipo de vistoria'));
         const demanda = normalize(valorCampoFicha_(registro, 'Demanda'));
         const liberacao = tipo ? tipo.includes(normalize('Liberação')) : demanda.includes(normalize('Liberação'));
-        if (liberacao) return ['Liberado', 'Liberado com pendência', 'Notificado'];
+        if(gpv1382Clcb_(demanda)) return liberacao?['Notificado']:['Regularizado','Notificado'];
+        if (liberacao) return gpv1382Motivo_(tipo,demanda,valorCampoFicha_(registro,'Natureza'),'Liberado')?['Notificado']:['Liberado', 'Liberado com pendência', 'Notificado'];
         const fiscalizacao = tipo ? tipo.includes(normalize('Fiscalização')) : !liberacao;
         if (!fiscalizacao) return [];
         if (demanda.includes(normalize('Vistoria Acessória'))) return ['Autuado', 'Advertência', 'Regularizado'];
@@ -13145,7 +13184,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
             .concat(opcoes.map(v => `<option value="${escapeAttr(v)}"${normalize(v) === normalize(atualVisual) ? ' selected' : ''}>${escapeHtml(v)}</option>`))
             .join('');
         }
-        if (recordResultCorrectionReason) { recordResultCorrectionReason.value = ''; if (recordResultCorrectionReason.closest('details')) recordResultCorrectionReason.closest('details').open = false; }
+        if (recordResultCorrectionReason) { recordResultCorrectionReason.value = ''; if (recordResultCorrectionReason.closest('details')) recordResultCorrectionReason.closest('details').open = Boolean(gpv1382Motivo_(valorCampoFicha_(recordResultRegistroAtual,'Tipo de vistoria'),valorCampoFicha_(recordResultRegistroAtual,'Demanda'),valorCampoFicha_(recordResultRegistroAtual,'Natureza'),atual)); }
         if (recordResultCorrectionMessage) {
           recordResultCorrectionMessage.textContent = '';
           recordResultCorrectionMessage.className = 'record-status-update-message';
@@ -13172,6 +13211,7 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
         const atual = String(recordResultRegistroAtual?.situacaoAtual || valorCampoFicha_(recordResultRegistroAtual, 'Sanção') || '').trim();
         const pendenciaAtual = valorCampoFicha_(recordResultRegistroAtual, 'Pendência documental');
         const atualVisual = resultadoVisualLiberacao_(atual, pendenciaAtual);
+        if(gpv1382Motivo_(valorCampoFicha_(recordResultRegistroAtual,'Tipo de vistoria'),valorCampoFicha_(recordResultRegistroAtual,'Demanda'),valorCampoFicha_(recordResultRegistroAtual,'Natureza'),atual)&&!motivo){if(recordResultCorrectionMessage){recordResultCorrectionMessage.textContent='Informe o motivo da correção após conferir a situação oficial.';recordResultCorrectionMessage.className='record-status-update-message error';}recordResultCorrectionReason?.focus();return;}
         if (!novoResultadoVisual) {
           if (recordResultCorrectionMessage) {
             recordResultCorrectionMessage.textContent = 'Selecione o resultado correto da vistoria.';
@@ -13196,7 +13236,8 @@ UMA NOVA TENTATIVA DE VISTORIA SERÁ REALIZADA OPORTUNAMENTE.`
 
         const r1128=recordResultRegistroAtual;
         if (!registroEhLiberacao_(r1128) && !registroEhAcessoria_(r1128) && !registroEhEventoDeclaratorio_(r1128) && !registroEhPetCorrecao_(r1128)) {
-          const previsto=resultadoFiscalizacao1128_(valorCampoFicha_(r1128,'Situação do licenciamento'),valorCampoFicha_(r1128,'Condição constatada na fiscalização'),valorCampoFicha_(r1128,'Irregularidades constatadas'),valorCampoFicha_(r1128,'Tipo do licenciamento'),valorCampoFicha_(r1128,'Irregularidade documental no CLCB'));
+          const args=[valorCampoFicha_(r1128,'Situação do licenciamento'),valorCampoFicha_(r1128,'Condição constatada na fiscalização'),valorCampoFicha_(r1128,'Irregularidades constatadas'),valorCampoFicha_(r1128,'Tipo do licenciamento'),valorCampoFicha_(r1128,'Irregularidade documental no CLCB')];
+          const base=resultadoFiscalizacao1128_(...args), previsto=gpv1382Clcb_(valorCampoFicha_(r1128,'Demanda'))?gpv1382ResultadoClcb_(base,...args):base;
           if (previsto && normalize(novoResultado)!==normalize(previsto)) {
             if (recordResultCorrectionMessage) {recordResultCorrectionMessage.textContent=`Os dados da fiscalização indicam ${previsto}. Corrija primeiro as informações constatadas, se necessário.`;recordResultCorrectionMessage.className='record-status-update-message error';}
             return;
@@ -16375,6 +16416,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const atualMeta1128 = String(categoriaMetaSelect?.value || '').trim();
         if (atualMeta1128.includes('|') && atualMeta1128.split(/\s*\|\s*/).every(v=>combinaveis1128.some(m=>normalize(m)===normalize(v))) && !categorias1128.includes(atualMeta1128)) categorias1128.push(atualMeta1128);
         fillSelect('categoriaMeta', categorias1128, 'Nenhuma / não se aplica');
+        atualizarOpcoesSancaoPorFluxo_();
         atualizarVerificacaoMetasFiscalizacao_();
         ocupacoesExistentes = Array.from(new Set(
           (op.ocupacao || [])
@@ -16599,7 +16641,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           if (sanadas) sancaoSelect.value = 'Regularizado';
           else if (naoSanadas && processoAcessoriaVinculado?.sancao) {
             const atual = String(processoAcessoriaVinculado.sancao || '').trim();
-            if (atual && !Array.from(sancaoSelect.options).some(op => normalize(op.value) === normalize(atual))) {
+            if (atual && normalize(atual)!=='liberado' && (!gpv1382ClcbForm_()||['regularizado','notificado'].includes(normalize(atual))) && !Array.from(sancaoSelect.options).some(op => normalize(op.value) === normalize(atual))) {
               const op = document.createElement('option'); op.value = atual; op.textContent = atual; sancaoSelect.appendChild(op);
             }
             sancaoSelect.value = atual;
@@ -16956,6 +16998,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         areaMetaStatus.textContent = `Meta verificada: ${area.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m² — não se enquadra automaticamente em Nível de risco III pela regra de área${nivelRiscoManualSelect?.value ? `. Nível ${nivelRiscoManualSelect.value} selecionado.` : ''}${categoriaManual ? ` Categoria informada: ${categoriaManual}.` : ''}`;
       }
 
+      function gpv1382ClcbForm_(){return gpv1382Clcb_(value('demandaPrincipal'),value('categoriaMeta'));}
       function atualizarOpcoesSancaoPorFluxo_() {
         if (!sancaoSelect) return;
         const fluxo = fluxoVistoriaAtual_();
@@ -16968,7 +17011,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         } else if (fluxo === 'fiscalizacao' && ehVistoriaAcessoria_()) {
           opcoes = ['Regularizado'];
           const anterior = String(processoAcessoriaVinculado?.sancao || '').trim();
-          if (anterior && !opcoes.some(v => normalize(v) === normalize(anterior))) opcoes.unshift(anterior);
+          if (anterior && normalize(anterior)!=='liberado' && !opcoes.some(v => normalize(v) === normalize(anterior))) opcoes.unshift(anterior);
         } else if (fluxo === 'fiscalizacao') {
           opcoes = (sancoesConfiguradas || []).filter(v => {
             const n = normalize(v);
@@ -16981,7 +17024,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         } else {
           opcoes = [];
         }
-        if (fluxo === 'liberacao') {
+        if(gpv1382ClcbForm_()) opcoes=fluxo==='liberacao'?['Notificado']:fluxo==='fiscalizacao'?['Regularizado','Notificado']:[];
+        if (fluxo === 'liberacao' && !gpv1382ClcbForm_()) {
           const pendenciaAtual = String(pendenciaDocumentalSelect?.value || '').trim();
           sancaoSelect.innerHTML = [
             '<option value="">Selecione</option>',
@@ -19009,15 +19053,10 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const pet = ehPet_();
         const eventoTemporario = eventoDeclaratorio || pet;
         const acessoria = ehVistoriaAcessoria_();
-        let sancaoPretendida = resultadoFormulario1128_() || value('sancao');
-        // V23.9.75 — defesa adicional para rascunhos/estados antigos do navegador:
-        // no fluxo de Liberação, resultados próprios da Fiscalização nunca podem ser enviados.
-        if (ehFluxoLiberacao_()) {
-          const n = normalize(sancaoPretendida);
-          if ([normalize('Autuado'), normalize('Advertência'), normalize('Regularizado')].includes(n)) {
-            sancaoPretendida = 'Notificado';
-          }
-        }
+        const resultadoDerivado1382=resultadoFormulario1128_();
+        const resultadoOriginal1382=value('sancao');
+        let sancaoPretendida=gpv1382NormalizarClcb_(value('tipoVistoria'),value('demandaPrincipal'),value('categoriaMeta'),resultadoOriginal1382,resultadoDerivado1382,value('acessoriaResultado'),value('licenciamento'),value('acessoriaTipoLicenca'));
+        sancaoPretendida=resultadoDerivado1382||sancaoPretendida;
         const situacaoMultaInfoscip = 'Não conferido';
         const cepResponsavelPayload = formatarCepCliente_(value('cepResponsavel'));
         const enderecoResponsavelDigitado = padronizarTextoCadastroCliente_(value('enderecoResponsavel'));
@@ -19057,6 +19096,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           _appPossuiPscip: eventoDeclaratorio ? '' : value('possuiPscip'),
           situacaoPscip: eventoDeclaratorio ? '' : value('situacaoPscip'),
           _appSancaoAntesAuto: sancaoAntesDoAutomatico,
+          _appResultadoOriginal1382: normalize(resultadoOriginal1382)==='liberado'&&sancaoPretendida==='Regularizado'&&gpv1382ClcbForm_()?'Liberado':'',
           _appSancaoPretendida: sancaoPretendida,
           sancao: sancaoPretendida,
           situacaoMultaInfoscip: (eventoDeclaratorio || ehFluxoLiberacao_()) ? '' : situacaoMultaInfoscip,
@@ -19314,6 +19354,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const eventoDeclaratorio = ehEventoDeclaratorio_();
         const pet = ehPet_();
         const localizacaoCapturada = localizacaoValidaFormulario_();
+        const motivo1382=gpv1382Motivo_(value('tipoVistoria'),value('demandaPrincipal'),gpv1153Natureza_(value('tipoVistoria'),value('demandaPrincipal'),value('natureza')),value('sancao'),value('categoriaMeta'));
+        if(motivo1382)return mostrarPendenciaValidacaoGuiada_(sancaoSelect,motivo1382,1,showMessage);
+        if(gpv1382ClcbForm_()&&ehVistoriaAcessoria_()&&normalize(acessoriaResultadoSelect?.value)==='nao_sanadas'&& !['regularizado','notificado'].includes(normalize(processoAcessoriaVinculado?.sancao)))return mostrarPendenciaValidacaoGuiada_(categoriaMetaSelect,'O PF anterior deve manter a situação fiscalizatória real. Não use CLCB como categoria se o retorno exige preservar Autuado/Advertência.',1,showMessage);
         const ato138 = !ehVistoriaAcessoria_() && ['autuado','advertencia','notificado','interditado'].includes(normalize(value('sancao')));
         const checks = [
           ['tipoVistoria', 'Tipo de vistoria'],
@@ -20187,7 +20230,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
       function resultadoFormulario1128_() {
         if (!ehFluxoFiscalizacao_() || ehVistoriaAcessoria_() || ehEventoDeclaratorio_() || ehPet_()) return '';
-        return resultadoFiscalizacao1128_(value('licenciamento'), statusIrregularidadesFiscalizacaoNormalizado_(), serializarIrregularidadesFiscalizacao_(), value('tipoLicenciamentoFiscalizacao'), value('clcbIrregularidadeDocumental'));
+        const args=[value('licenciamento'), statusIrregularidadesFiscalizacaoNormalizado_(), serializarIrregularidadesFiscalizacao_(), value('tipoLicenciamentoFiscalizacao'), value('clcbIrregularidadeDocumental')];
+        const base=resultadoFiscalizacao1128_(...args);return gpv1382ClcbForm_()?gpv1382ResultadoClcb_(base,...args):base;
       }
       function syncLicenciamento() {
         const situacao = value('licenciamento');
@@ -20221,7 +20265,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           if (sancaoAutomaticaHint) sancaoAutomaticaHint.hidden = true;
           sincronizarVistoriaAcessoria_();
         } else if (naoPossui || vencido || resultadoFormulario1128_()) {
-          const resultado = naoPossui || vencido ? 'Autuado' : resultadoFormulario1128_();
+          const resultado = resultadoFormulario1128_() || ((naoPossui || vencido) ? (gpv1382ClcbForm_()?'Notificado':'Autuado') : '');
           if (!sancaoDefinidaAutomaticamente) sancaoAntesDoAutomatico = value('sancao');
           sancaoDefinidaAutomaticamente = true;
           if (sancaoSelect) {
@@ -20230,7 +20274,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           }
           if (sancaoAutomaticaHint) {
             sancaoAutomaticaHint.hidden = false;
-            sancaoAutomaticaHint.textContent = vencido
+            sancaoAutomaticaHint.textContent = gpv1382ClcbForm_() ? (resultado==='Notificado'?'Notificado — CLCB com pendência ou irregularidade constatada.':'Regularizado — CLCB sem irregularidade constatada.') : vencido
               ? 'Autuado definido automaticamente porque foi informado que o AVCB/CLCB está vencido.'
               : naoPossui ? 'Autuado definido automaticamente pela ausência de licenciamento exigível.' : resultado === 'Autuado' ? 'Autuado definido automaticamente pelas irregularidades constatadas.' : 'Regularizado definido automaticamente: licenciamento válido ou dispensado e nenhuma irregularidade constatada.';
           }
@@ -20310,9 +20354,9 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       function syncNotificado() {
         syncPendenciaDocumental_();
         const isNotificado = normalize(value('sancao')) === normalize('Notificado');
-        document.getElementById('noticeNotificado').classList.toggle('show', isNotificado);
+        document.getElementById('noticeNotificado').classList.toggle('show', isNotificado && ehFluxoLiberacao_());
         notificacoesLiberacaoSecao?.classList.toggle('notification-required-state', isNotificado && ehFluxoLiberacao_());
-        if ((isNotificado || ehFluxoLiberacao_()) && !value('demandaPrincipal')) document.getElementById('demandaPrincipal').value = 'Liberação';
+        if (ehFluxoLiberacao_() && !value('demandaPrincipal')) document.getElementById('demandaPrincipal').value = 'Liberação';
       }
 
       function syncResponsibleAddress() {
@@ -25227,7 +25271,8 @@ function gpv115Merge_(base,local,remote){
         restaurarStatusLocalizacao_();
         if (!localizacaoValidaFormulario_()) agendarCapturaLocalizacaoAutomatica_(450);
         aplicarFluxoVistoria_(inferirFluxoDoRascunho_(p), { silencioso: true });
-        if (sancaoSelect && p.sancao) sancaoSelect.value = String(p.sancao);
+        atualizarOpcoesSancaoPorFluxo_();
+        if (sancaoSelect && p.sancao) sancaoSelect.value = gpv1382NormalizarClcb_(value('tipoVistoria'),value('demandaPrincipal'),value('categoriaMeta'),p.sancao,resultadoFormulario1128_(),value('acessoriaResultado'),value('licenciamento'),value('acessoriaTipoLicenca'));
         syncOtherCity(); syncLicenciamento(); syncPscip_(); syncNotificado(); sincronizarDemandasEspeciais_(); atualizarCampoRenovacaoAvcb_(); atualizarVerificacaoMetasFiscalizacao_();
         atualizarLinkRotaVistoria_();
       }
@@ -33274,7 +33319,7 @@ function gpv115Merge_(base,local,remote){
       });
       areaInput?.addEventListener('input', () => { atualizarVerificacaoMetasFiscalizacao_(); atualizarEstimativaMultaVistoria_(); scheduleDraftSave(); });
       areaInput?.addEventListener('change', () => { atualizarVerificacaoMetasFiscalizacao_(); atualizarEstimativaMultaVistoria_(); scheduleDraftSave(); });
-      categoriaMetaSelect?.addEventListener('change', () => { atualizarVerificacaoMetasFiscalizacao_(); scheduleDraftSave(); });
+      categoriaMetaSelect?.addEventListener('change', () => { atualizarVerificacaoMetasFiscalizacao_(); atualizarOpcoesSancaoPorFluxo_(); syncLicenciamento(); scheduleDraftSave(); });
       nivelRiscoManualSelect?.addEventListener('change', () => { atualizarVerificacaoMetasFiscalizacao_(); scheduleDraftSave(); });
       document.getElementById('demandaPrincipal')?.addEventListener('input', () => { atualizarHintDemandaPorFluxo_(); aplicarModoEventoDeclaratorio_({ silencioso: true }); atualizarCampoRenovacaoAvcb_(); agendarConsultaProcessoPf_('form', 250); });
       document.getElementById('demandaPrincipal')?.addEventListener('change', () => { if (ehFluxoLiberacao_()) atualizarOpcoesDemandaPorFluxo_(); atualizarHintDemandaPorFluxo_(); aplicarModoEventoDeclaratorio_({ silencioso: true }); atualizarCampoRenovacaoAvcb_(); agendarConsultaProcessoPf_('form', 100); });
@@ -34114,6 +34159,23 @@ function gpv115Merge_(base,local,remote){
         if (event.target === appDiagnosticsModal) fecharDiagnosticoApp_();
       });
 
+      document.getElementById('gpv1382ReviewBtn')?.addEventListener('click',async()=>{
+        if(!usuarioPodeOperar_()||!navigator.onLine)return void avisarGpv_('Conecte-se com o perfil operacional GPV para conferir resultados.','Conferir resultados');
+        fecharMenuMais_();let cursor=0;
+        try{
+          do{
+            const r=await apiRequest('config',{consulta:'resultados_revisao1382',antesLinha:cursor},35000,{noRetry:true});
+            const rows=Array.isArray(r.itens)?r.itens:[];cursor=Number(r.proximaLinha)||0;
+            const ops=rows.map((x,i)=>({valor:i,titulo:[x.titulo||'Registro',x.sancao].filter(Boolean).join(' · '),subtitulo:[x.data,x.demanda,x.natureza,x.motivo].filter(Boolean).join(' · ')}));
+            if(cursor)ops.push({valor:999,titulo:'Conferir próximo lote',subtitulo:'Continuar a pesquisa na planilha'});
+            if(!ops.length){await avisarGpv_('Nenhuma inconsistência encontrada neste lote. Fim da consulta.','Conferir resultados');return;}
+            const op=await escolherOpcaoGpv_(`${r.examinados||0} registros examinados neste lote. Nenhum dado foi alterado. Selecione uma Ficha para conferir.`,ops,'Conferir resultados');
+            if(op===999&&cursor)continue;
+            if(Number.isInteger(op)&&rows[op]?.chave)await abrirDetalheRegistro_(rows[op].chave,rows[op].linha);
+            return;
+          }while(cursor);
+        }catch(e){void avisarGpv_(String(e.message||e),'Conferir resultados');}
+      });
       syncCenterBtn?.addEventListener('click', abrirCentralSincronizacao_);
       syncCenterCloseBtn?.addEventListener('click', fecharCentralSincronizacao_);
       syncCenterRefreshBtn?.addEventListener('click', () => { void atualizarCentralSincronizacao_(); });
