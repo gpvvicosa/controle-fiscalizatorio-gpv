@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.9.4';
+      const APP_VERSION = '23.9.113.9.5';
       const APP_VERSION_DATE = '16/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.4', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.5', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.9.4';
+      const APP_REVISION_UI_ = '23.9.113.9.5';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -5641,6 +5641,34 @@
       // V113.8.4 — atualização transparente, com checagem de segurança contínua.
       let swAtualizacaoVerificacaoAutoEmCurso_ = false;
       let sw1384CheckTimer_ = null;
+      // V113.9.5 — verificações e ativação independentes, com retentativa limitada.
+      const SW1395_RETRY_DELAYS_ = [5000, 15000, 30000, 60000];
+      let sw1395AtivacaoFalhas_ = 0;
+      let sw1395AtivacaoDepois_ = 0;
+      let sw1395BuscaFalhas_ = 0;
+      let sw1395BuscaDepois_ = 0;
+      let sw1395UltimaTentativaBusca_ = 0;
+
+      function sw1395AdiarBusca_() {
+        sw1395BuscaDepois_ = Date.now() + SW1395_RETRY_DELAYS_[Math.min(sw1395BuscaFalhas_++, SW1395_RETRY_DELAYS_.length - 1)];
+      }
+
+      function sw1395AdiarAtivacao_(mensagem) {
+        sw1395AtivacaoDepois_ = Date.now() + SW1395_RETRY_DELAYS_[Math.min(sw1395AtivacaoFalhas_++, SW1395_RETRY_DELAYS_.length - 1)];
+        swRecarregamentoAtualizacaoEmCurso_ = false;
+        swAtualizacaoPendente_ = true;
+        swAtualizacaoManualSolicitada_ = false;
+        encerrarVisualAtualizacaoAutomatica_();
+        if (updateAppBtn) updateAppBtn.disabled = false;
+        if (appStatus && mensagem) appStatus.textContent = mensagem;
+        apresentarAvisoAtualizacao_();
+        return false;
+      }
+
+      function sw1395LimparAtivacao_() {
+        sw1395AtivacaoDepois_ = 0;
+        sw1395AtivacaoFalhas_ = 0;
+      }
       const gpvUpdateNotice_ = document.getElementById('gpvUpdateNotice');
       const gpvUpdateTitle_ = document.getElementById('gpvUpdateTitle');
       const gpvUpdateDetail_ = document.getElementById('gpvUpdateDetail');
@@ -5692,8 +5720,8 @@
         if (!visivel) return;
         gpvUpdateNotice_.classList.remove('is-compact');
         const titulo = 'Atualização automática disponível';
-        const detalhe = swTentativaAtivacaoAutomaticaNestaAbertura_
-          ? 'Não foi possível aplicar agora. O app continuará disponível; será feita nova verificação ao reabrir.'
+        const detalhe = sw1395AtivacaoDepois_ > Date.now()
+          ? 'Nova tentativa automática em instantes. O aplicativo continua disponível.'
           : gpv1384QueueUnsafe_
             ? 'Atualização protegida: o armazenamento da fila precisa ser conferido neste aparelho.'
             : appSeguroParaAtualizacaoAgora_()
@@ -5714,7 +5742,6 @@
 
       function registrarAtualizacaoSegundoPlano_() {
         swAtualizacaoPendente_ = true;
-        if (!swAppLiberadoParaUso_) return false;
         apresentarAvisoAtualizacao_();
         gpv1384AgendarVerificacao_();
         return true;
@@ -5722,7 +5749,7 @@
 
       function appPodeAplicarAtualizacaoSilenciosa_() {
         if (!swAtualizacaoPendente_ || swRecarregamentoAtualizacaoEmCurso_) return false;
-        if (swTentativaAtivacaoAutomaticaNestaAbertura_ && !swAtualizacaoManualSolicitada_) return false;
+        if (!swAtualizacaoManualSolicitada_ && Date.now() < sw1395AtivacaoDepois_) return false;
         return gpv1384Seguro_(!swAppLiberadoParaUso_);
       }
 
@@ -5733,9 +5760,7 @@
             !appPodeAplicarAtualizacaoSilenciosa_()) return;
         swAtualizacaoVerificacaoAutoEmCurso_ = true;
         Promise.resolve(aplicarAtualizacaoSilenciosaSeSeguro_()).catch(() => {
-          swTentativaAtivacaoAutomaticaNestaAbertura_ = true;
-          swRecarregamentoAtualizacaoEmCurso_ = false;
-          encerrarVisualAtualizacaoAutomatica_();
+          sw1395AdiarAtivacao_('Atualização não confirmada. Nova tentativa automática em instantes.');
         }).finally(() => {
           swAtualizacaoVerificacaoAutoEmCurso_ = false;
           apresentarAvisoAtualizacao_();
@@ -5746,7 +5771,13 @@
         // O aviso é informativo: não exige confirmação nem permite adiar 30 min.
         if (gpvUpdateNowBtn_) gpvUpdateNowBtn_.hidden = true;
         if (gpvUpdateLaterBtn_) gpvUpdateLaterBtn_.hidden = true;
-        const conferir = () => { if (swAtualizacaoPendente_) gpv1384AgendarVerificacao_(); };
+        const conferir = () => {
+          if (swAtualizacaoPendente_) gpv1384AgendarVerificacao_();
+          if (sw1395BuscaDepois_ && Date.now() >= sw1395BuscaDepois_ &&
+              navigator.onLine && document.visibilityState === 'visible') {
+            void verificarAtualizacaoSilenciosaPwa_(true);
+          }
+        };
         document.addEventListener('visibilitychange', conferir);
         window.addEventListener('focus', conferir);
         // Também detecta conclusão de envios/edições sem depender de outro clique.
@@ -5844,6 +5875,7 @@
 
           const pedirAtivacaoSeAguardando = () => {
             try {
+              if (!gpv1384Seguro_(!swAppLiberadoParaUso_)) return;
               const aguardando = registro?.waiting || (worker?.state === 'installed' ? worker : null);
               aguardando?.postMessage?.({ type:'SKIP_WAITING' });
             } catch (_) {}
@@ -5866,6 +5898,7 @@
           conferirController();
           conferirWorker();
 
+          if (finalizado) return;
           timer = setTimeout(() => {
             // Se o registro ativo já é exatamente o controlador da página, a troca pode
             // ter ocorrido sem que o evento fosse observado nesta janela curta.
@@ -5890,90 +5923,73 @@
         }
 
         if (!recargaDeAtualizacaoPermitida_()) {
-          swAtualizacaoPendente_ = false;
-          swWorkerAtualizacaoPendente_ = null;
-          swAtualizacaoManualSolicitada_ = false;
-          encerrarVisualAtualizacaoAutomatica_();
-          apresentarAvisoAtualizacao_();
-          if (updateAppBtn) updateAppBtn.disabled = false;
-          if (appStatus) appStatus.textContent = 'A atualização automática já foi executada recentemente; o aplicativo continuará disponível.';
-          return false;
+          return sw1395AdiarAtivacao_('Atualização protegida contra recargas repetidas. Nova confirmação automática será feita.');
         }
 
         try {
           if (usuarioPodeOperar_() && rascunhoAtualEmAndamento_()) saveDraft();
-        } catch (e) {}
+        } catch (_) {}
 
-        if (!swAtualizacaoManualSolicitada_) swTentativaAtivacaoAutomaticaNestaAbertura_ = true;
         swRecarregamentoAtualizacaoEmCurso_ = true;
-        // Na abertura, indica a atualização durante a ativação. Em uso, o splash
-        // só aparece depois da confirmação do novo controlador e da checagem final.
         if (!swAppLiberadoParaUso_) mostrarAtualizacaoAutomatica_();
         apresentarAvisoAtualizacao_();
 
         let registro = null;
         try {
-          registro = swRegistroSilencioso_ || await navigator.serviceWorker.getRegistration();
-          if (registro) {
-            observarAtualizacaoSilenciosaPwa_(registro);
-            swRegistroSilencioso_ = registro;
-          }
+          registro = swRegistroSilencioso_ || await sw1395ComPrazo_(obterRegistroAtualizacao111_(), 5000);
+          if (registro) observarAtualizacaoSilenciosaPwa_(registro);
         } catch (_) {}
 
-        // KA: use o controller anterior observado na abertura da busca,
-        // e não o controller que porventura já assumiu nesta mesma execução.
-        const controladorAntes = swControladorAntesDaAtualizacao_;
-        const candidato = registro?.waiting || swWorkerAtualizacaoPendente_ || registro?.installing || null;
-        const worker = candidato?.state === 'redundant' ? null : candidato;
-
-        let controladorNovoPronto = false;
         try {
-          // Se a nova versão ainda está em waiting, libera a ativação. Se ela já
-          // ativou e assumiu a página, a função de espera retorna imediatamente.
-          controladorNovoPronto = await aguardarNovoControladorServiceWorker_(
-            registro,
-            worker,
-            controladorAntes,
-            9000
-          );
+          // Confere o controller REAL, inclusive quando controllerchange foi perdido
+          // pelo navegador durante a suspensão do PWA.
+          let controlador = navigator.serviceWorker.controller;
+          let versao = await consultarVersaoWorker111_(controlador);
+          const shellAtual = () => versao === APP_VERSION &&
+            document.querySelector('meta[name="gpv-release"]')?.content === APP_VERSION;
+          const confirmar = () => Boolean(versao && controlador && navigator.serviceWorker.controller === controlador);
+          const candidato = registro?.waiting || registro?.installing ||
+            (['installing','installed','activating'].includes(swWorkerAtualizacaoPendente_?.state)
+              ? swWorkerAtualizacaoPendente_ : null);
 
-          // Alguns navegadores podem já ter trocado o controller antes de entrarmos
-          // aqui. Nesse caso não existe mais worker waiting/installing, mas o registro
-          // ativo já controla a página e a recarga única é segura.
-          if (!controladorNovoPronto && !worker && controladorAntes &&
-              registro?.active && navigator.serviceWorker.controller === registro.active &&
-              registro.active !== controladorAntes) {
-            controladorNovoPronto = true;
+          // Não esperar um segundo controllerchange se a versão nova já assumiu.
+          if (!confirmar() || shellAtual()) {
+            if (candidato) {
+              if (!gpv1384Seguro_(!swAppLiberadoParaUso_)) {
+                return sw1395AdiarAtivacao_();
+              }
+              await aguardarNovoControladorServiceWorker_(registro, candidato, controlador, 15000);
+              controlador = navigator.serviceWorker.controller;
+              versao = await consultarVersaoWorker111_(controlador);
+            } else if (!confirmar()) {
+              controlador = navigator.serviceWorker.controller;
+              versao = await consultarVersaoWorker111_(controlador);
+            }
+          }
+
+          // Nunca recarregar por timeout, versão desconhecida ou resposta de um
+          // controller que deixou de controlar esta página durante a consulta.
+          if (!confirmar()) {
+            return sw1395AdiarAtivacao_('Atualização não confirmada. Nova tentativa automática em instantes.');
+          }
+          if (shellAtual()) {
+            if (registro?.waiting || registro?.installing ||
+                ['installing','installed','activating'].includes(candidato?.state)) {
+              return sw1395AdiarAtivacao_('Atualização em preparação. Nova tentativa automática em instantes.');
+            }
+            swAtualizacaoPendente_ = false;
+            swWorkerAtualizacaoPendente_ = null;
+            swControladorAntesDaAtualizacao_ = null;
+            swAtualizacaoManualSolicitada_ = false;
+            swRecarregamentoAtualizacaoEmCurso_ = false;
+            sw1395LimparAtivacao_();
+            encerrarVisualAtualizacaoAutomatica_();
+            apresentarAvisoAtualizacao_();
+            if (updateAppBtn) updateAppBtn.disabled = false;
+            return false;
           }
         } catch (_) {
-          controladorNovoPronto = false;
-        }
-
-        if (!controladorNovoPronto) {
-          swRecarregamentoAtualizacaoEmCurso_ = false;
-          swTentativaAtivacaoAutomaticaNestaAbertura_ = true;
-          swAtualizacaoPendente_ = true; // mantém o aviso; menu Mais oferece a alternativa manual
-          swAtualizacaoManualSolicitada_ = false;
-          encerrarVisualAtualizacaoAutomatica_();
-          apresentarAvisoAtualizacao_();
-          if (updateAppBtn) updateAppBtn.disabled = false;
-          if (appStatus) appStatus.textContent = 'Atualização não confirmada. O app continuará funcionando; você poderá verificar novamente em Mais → Atualizar app.';
-          return false;
-        }
-
-        // A troca de instância do controlador não equivale necessariamente a uma
-        // nova versão. Responder a versão real evita recarga de um shell já atual.
-        const versaoAtiva111 = await consultarVersaoWorker111_(navigator.serviceWorker.controller);
-        if (versaoAtiva111 === APP_VERSION && document.querySelector('meta[name="gpv-release"]')?.content === APP_VERSION) {
-          swAtualizacaoPendente_ = false;
-          swWorkerAtualizacaoPendente_ = null;
-          swControladorAntesDaAtualizacao_ = null;
-          swAtualizacaoManualSolicitada_ = false;
-          swRecarregamentoAtualizacaoEmCurso_ = false;
-          encerrarVisualAtualizacaoAutomatica_();
-          apresentarAvisoAtualizacao_();
-          if (updateAppBtn) updateAppBtn.disabled = false;
-          return false;
+          return sw1395AdiarAtivacao_('Atualização não confirmada. Nova tentativa automática em instantes.');
         }
 
         // Um militar pode começar a digitar enquanto o novo SW ativa.
@@ -5981,7 +5997,7 @@
         if (!gpv1384Seguro_(!swAppLiberadoParaUso_)) {
           swRecarregamentoAtualizacaoEmCurso_ = false;
           swAtualizacaoPendente_ = true;
-          swTentativaAtivacaoAutomaticaNestaAbertura_ = false;
+          sw1395LimparAtivacao_();
           swAtualizacaoManualSolicitada_ = false;
           if (updateAppBtn) updateAppBtn.disabled = false;
           encerrarVisualAtualizacaoAutomatica_();
@@ -5994,6 +6010,7 @@
         swControladorAntesDaAtualizacao_ = null;
         swAtualizacaoSegundoPlanoAvisada_ = false;
         swAtualizacaoManualSolicitada_ = false;
+        sw1395LimparAtivacao_();
         registrarRecargaAtualizacaoUnica_();
         apresentarAvisoAtualizacao_();
 
@@ -6028,12 +6045,13 @@
             if (!swAppLiberadoParaUso_) {
               swAtualizacaoDetectadaNaAbertura_ = true;
               swWorkerAtualizacaoAbertura_ = worker;
-              if (recargaDeAtualizacaoPermitida_()) void aplicarAtualizacaoSilenciosaSeSeguro_();
+              if (!swAtualizacaoManualSolicitada_) gpv1384AgendarVerificacao_();
             } else {
               registrarAtualizacaoSegundoPlano_();
             }
           }
           if (worker.state === 'redundant' && swWorkerAtualizacaoPendente_ === worker && !swRecarregamentoAtualizacaoEmCurso_) {
+            if (!sw1395BuscaDepois_) sw1395AdiarBusca_();
             swWorkerAtualizacaoPendente_ = null;
             if (!swRegistroSilencioso_?.waiting && !swRegistroSilencioso_?.installing && navigator.serviceWorker.controller === swControladorAntesDaAtualizacao_) {
               swAtualizacaoPendente_ = false;
@@ -6045,7 +6063,7 @@
             if (swAppLiberadoParaUso_) registrarAtualizacaoSegundoPlano_();
             // Se uma ativação já está em andamento, a espera por controllerchange
             // tratará a recarga. Não disparar segunda aplicação concorrente.
-            else if (!swRecarregamentoAtualizacaoEmCurso_) void aplicarAtualizacaoSilenciosaSeSeguro_();
+            else if (!swRecarregamentoAtualizacaoEmCurso_) gpv1384AgendarVerificacao_();
           }
         });
       }
@@ -6060,7 +6078,7 @@
           if (!swAppLiberadoParaUso_ && !swRecarregamentoAtualizacaoEmCurso_) {
             swAtualizacaoDetectadaNaAbertura_ = true;
             swWorkerAtualizacaoAbertura_ = registro.waiting;
-            void aplicarAtualizacaoSilenciosaSeSeguro_();
+            gpv1384AgendarVerificacao_();
           } else if (swAppLiberadoParaUso_) registrarAtualizacaoSegundoPlano_();
         }
         // KA: várias chamadas de verificação não podem acumular ouvintes.
@@ -6099,24 +6117,41 @@
       let swBuscaPromise111_ = null;
       function obterRegistroAtualizacao111_() {
         if (swRegistroPromise111_) return swRegistroPromise111_;
-        swRegistroPromise111_ = (async () => {
+        swRegistroPromise111_ = sw1395ComPrazo_((async () => {
           const existente = await navigator.serviceWorker.getRegistration();
           const reg = existente || await navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'});
           observarAtualizacaoSilenciosaPwa_(reg);
           return reg;
-        })().finally(() => { swRegistroPromise111_ = null; });
+        })(), 12000).finally(() => { swRegistroPromise111_ = null; });
         return swRegistroPromise111_;
       }
+      function sw1395ComPrazo_(promise, ms) {
+        let timer;
+        return Promise.race([promise, new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Prazo da atualização excedido')), ms);
+        })]).finally(() => clearTimeout(timer));
+      }
+
       function buscarAtualizacao111_(registro) {
-        if (!navigator.onLine || !registro) return Promise.resolve(null);
+        if (!navigator.onLine || !registro) return Promise.reject(new Error('Sem conexão ou registro'));
         if (swBuscaPromise111_) return swBuscaPromise111_;
-        swUltimaVerificacaoSilenciosa_ = Date.now();
-        // Web Locks, quando disponível, impede buscas concorrentes entre abas.
-        // O navegador continua responsável pela inscrição nos demais dispositivos.
+        sw1395UltimaTentativaBusca_ = Date.now();
         const buscar = () => registro.update();
-        swBuscaPromise111_ = Promise.resolve().then(() => navigator.locks?.request
-          ? navigator.locks.request('gpv-sw-update-111', {ifAvailable:true}, lock => lock ? buscar() : null)
-          : buscar()).finally(() => { swBuscaPromise111_ = null; });
+        swBuscaPromise111_ = sw1395ComPrazo_(Promise.resolve().then(() => navigator.locks?.request
+          ? navigator.locks.request('gpv-sw-update-111', {ifAvailable:true}, lock => {
+              if (!lock) throw new Error('Outra aba está verificando');
+              return buscar();
+            })
+          : buscar()), 20000).then(resultado => {
+            swUltimaVerificacaoSilenciosa_ = Date.now();
+            sw1395BuscaFalhas_ = 0;
+            sw1395BuscaDepois_ = 0;
+            observarAtualizacaoSilenciosaPwa_(registro);
+            return resultado;
+          }).catch(erro => {
+            sw1395AdiarBusca_();
+            throw erro;
+          }).finally(() => { swBuscaPromise111_ = null; });
         return swBuscaPromise111_;
       }
       function consultarVersaoWorker111_(worker) {
@@ -6131,35 +6166,50 @@
             canal.port1.close();
             resolve(String(valor || ''));
           };
-          const timer = setTimeout(() => fim(''), 1000);
-          canal.port1.onmessage = e => fim(e.data?.version);
+          const timer = setTimeout(() => fim(''), 3000);
+          canal.port1.onmessage = e => fim(/^\d+(?:\.\d+)+(?:[a-z][a-z0-9]*)?$/i.test(String(e.data?.version || '')) ? e.data.version : '');
           try { worker.postMessage({type:'GPV_GET_VERSION'}, [canal.port2]); } catch (_) { fim(''); }
         });
       }
 
-      async function verificarAtualizacaoSilenciosaPwa_(forcar = false) {
-        if (!navigator.onLine || !('serviceWorker' in navigator) || document.visibilityState === 'hidden' || swVerificacaoAberturaEmCurso_ || swRecarregamentoAtualizacaoEmCurso_) return;
+      async function reconciliarAtualizacao1395_(registro) {
+        observarAtualizacaoSilenciosaPwa_(registro);
+        const controlador = navigator.serviceWorker.controller;
+        if (!controlador) return '';
+        const versao = await consultarVersaoWorker111_(controlador);
+        if (navigator.serviceWorker.controller !== controlador) return '';
+        if (versao && (versao !== APP_VERSION || document.querySelector('meta[name="gpv-release"]')?.content !== APP_VERSION)) {
+          registrarAtualizacaoSegundoPlano_();
+        }
+        return versao;
+      }
 
-        // Focus, pageshow e visibilitychange podem ocorrer quase juntos ao abrir o
-        // PWA. Compartilhar a mesma promessa evita três consultas simultâneas ao SW,
-        // sem deixar de fazer a verificação obrigatória quando o app volta ao uso.
+      async function verificarAtualizacaoSilenciosaPwa_(forcar = false) {
+        if (!navigator.onLine || !('serviceWorker' in navigator) || document.visibilityState === 'hidden' ||
+            swVerificacaoAberturaEmCurso_ || swRecarregamentoAtualizacaoEmCurso_ || swAtualizacaoManualSolicitada_) return;
         if (swVerificacaoSilenciosaPromise_) return swVerificacaoSilenciosaPromise_;
 
         const agora = Date.now();
-        if (agora - swUltimaVerificacaoSilenciosa_ < (forcar ? 60 * 1000 : 10 * 60 * 1000)) return;
-        swUltimaVerificacaoSilenciosa_ = agora;
+        if (sw1395BuscaDepois_ && agora < sw1395BuscaDepois_) return;
+        if (sw1395UltimaTentativaBusca_ && agora - sw1395UltimaTentativaBusca_ < 5000) return;
+        if (!sw1395BuscaDepois_ && !forcar && agora - swUltimaVerificacaoSilenciosa_ < 5 * 60 * 1000) return;
 
         swVerificacaoSilenciosaPromise_ = (async () => {
           try {
-            const registro = swRegistroSilencioso_ || await obterRegistroAtualizacao111_();
-            if (registro) await buscarAtualizacao111_(registro);
-          } catch (e) {
-            // Rede ruim não impede o uso do shell já instalado.
+            const registro = swRegistroSilencioso_ || await sw1395ComPrazo_(obterRegistroAtualizacao111_(), 5000);
+            if (!registro) throw new Error('Registro indisponível');
+            // Mesmo antes de consultar a rede, descobre um controller que tenha
+            // assumido a página enquanto o telefone estava suspenso.
+            await reconciliarAtualizacao1395_(registro);
+            if (!swRecarregamentoAtualizacaoEmCurso_) await buscarAtualizacao111_(registro);
+            const versao = await reconciliarAtualizacao1395_(registro);
+            if (!versao && navigator.serviceWorker.controller && !sw1395BuscaDepois_) sw1395AdiarBusca_();
+          } catch (_) {
+            if (!sw1395BuscaDepois_ || sw1395BuscaDepois_ <= Date.now()) sw1395AdiarBusca_();
           } finally {
             swVerificacaoSilenciosaPromise_ = null;
           }
         })();
-
         return swVerificacaoSilenciosaPromise_;
       }
 
@@ -6168,45 +6218,33 @@
           swVerificacaoAberturaEmCurso_ = false;
           return;
         }
-
+        // A abertura tem prazo curto; uma busca que demorar continua em segundo plano.
+        let registro;
         try {
-          // Se já existe um SW, conecta o observador antes de buscar a versão nova.
-          const registro = await Promise.race([
-            obterRegistroAtualizacao111_(),
-            new Promise(resolve => setTimeout(() => resolve(null), 3500))
-          ]);
-
-          if (registro) {
-            observarAtualizacaoSilenciosaPwa_(registro);
-            swRegistroSilencioso_ = registro;
-          }
-
-          if (!navigator.onLine || !registro) return;
-
-          // V23.9.99hl — na abertura autenticada, a saudação permanece visível
-          // enquanto a checagem de versão realmente termina. Isso evita liberar uma
-          // interface antiga/incompleta enquanto o novo shell ainda está sendo preparado.
+          registro = await sw1395ComPrazo_(obterRegistroAtualizacao111_(), 3500);
+          if (!registro) throw new Error('Registro indisponível');
+          observarAtualizacaoSilenciosaPwa_(registro);
+          if (!navigator.onLine) return;
           atualizarStatusMotivacional_('Verificando a versão do aplicativo...', 'Aguarde enquanto confirmamos a versão mais recente.');
-          await Promise.race([
-            buscarAtualizacao111_(registro).catch(() => null),
-            new Promise(resolve => setTimeout(resolve, 6000))
-          ]);
-
+          const busca = (async () => {
+            await reconciliarAtualizacao1395_(registro);
+            await buscarAtualizacao111_(registro);
+            const versao = await reconciliarAtualizacao1395_(registro);
+            if (!versao && navigator.serviceWorker.controller && !sw1395BuscaDepois_) sw1395AdiarBusca_();
+          })().catch(() => { if (!sw1395BuscaDepois_) sw1395AdiarBusca_(); });
+          await Promise.race([busca, new Promise(resolve => setTimeout(resolve, 6000))]);
           if (registro.installing) {
             acompanharWorkerAtualizacao_(registro.installing);
             swWorkerAtualizacaoAbertura_ = registro.installing;
           }
-
           if (swAtualizacaoDetectadaNaAbertura_ && swWorkerAtualizacaoAbertura_ && !swRecarregamentoAtualizacaoEmCurso_) {
             await esperarWorkerAtualizacaoAbertura_(swWorkerAtualizacaoAbertura_, 8000);
           }
-        } catch (e) {
-          // Falha de rede/checagem não impede a abertura: o shell em cache continua válido.
+        } catch (_) {
+          sw1395AdiarBusca_();
         } finally {
           swVerificacaoAberturaEmCurso_ = false;
-          if (!swRecarregamentoAtualizacaoEmCurso_) {
-            encerrarVisualAtualizacaoAutomatica_();
-          }
+          if (!swRecarregamentoAtualizacaoEmCurso_) encerrarVisualAtualizacaoAutomatica_();
         }
       }
       let saveTimer = null;
@@ -6273,7 +6311,6 @@
       let swVerificacaoSilenciosaPromise_ = null;
       let swAtualizacaoPendente_ = false;
       let swAtualizacaoManualSolicitada_ = false;
-      let swTentativaAtivacaoAutomaticaNestaAbertura_ = false;
       let swControladorAnteriorObservado_ = navigator.serviceWorker?.controller || null;
       let swRecarregamentoAtualizacaoEmCurso_ = false;
       let swVerificacaoAberturaEmCurso_ = true;
@@ -7889,7 +7926,7 @@
         recordsTabBtn?.setAttribute('aria-pressed', String(painel));
 
         if (painel && swAtualizacaoPendente_) {
-          setTimeout(() => aplicarAtualizacaoSilenciosaSeSeguro_(), 150);
+          setTimeout(verificarAtualizacaoEmOciosidade_, 150);
         }
         if (painel) setTimeout(() => { void verificarRevisaoPainelLive_(true); }, 1400);
       }
@@ -27518,48 +27555,38 @@ function gpv115Merge_(base,local,remote){
         if (updateAppBtn) updateAppBtn.disabled = true;
 
         try {
-          const registro = await obterRegistroAtualizacao111_();
+          const registro = await sw1395ComPrazo_(obterRegistroAtualizacao111_(), 5000);
           observarAtualizacaoSilenciosaPwa_(registro);
           swRegistroSilencioso_ = registro;
 
-          // Se outro aparelho/aba já ativou o novo controlador, preservar a
-          // referência do antigo para que Atualizar agora realmente recarregue.
-          const controladorAntes = swControladorAntesDaAtualizacao_ || navigator.serviceWorker.controller;
-          if (!swControladorAntesDaAtualizacao_) swControladorAntesDaAtualizacao_ = controladorAntes || null;
+          let versao = await reconciliarAtualizacao1395_(registro);
           if (navigator.onLine) await Promise.race([
             buscarAtualizacao111_(registro), new Promise(resolve => setTimeout(resolve, 6000))
           ]);
+          versao = await reconciliarAtualizacao1395_(registro);
           const worker = registro.waiting || registro.installing || null;
-
-          if (!worker && swBuscaPromise111_ && navigator.serviceWorker.controller === controladorAntes) {
-            swAtualizacaoManualSolicitada_ = false;
-            if (updateAppBtn) updateAppBtn.disabled = false;
+          if (worker) {
+            swWorkerAtualizacaoPendente_ = worker;
+            swAtualizacaoPendente_ = true;
+          }
+          if (swAtualizacaoPendente_) {
+            await aplicarAtualizacaoSilenciosaSeSeguro_();
+            return;
+          }
+          swAtualizacaoManualSolicitada_ = false;
+          if (updateAppBtn) updateAppBtn.disabled = false;
+          if (swBuscaPromise111_ || (!versao && navigator.serviceWorker.controller)) {
+            if (!sw1395BuscaDepois_) sw1395AdiarBusca_();
             appStatus.textContent = 'Verificação em andamento. O aplicativo aplicará a nova versão automaticamente quando for seguro.';
             return;
           }
-          if (!worker) {
-            // Se o controller mudou durante update(), aplica o shell novo. Caso contrário,
-            // o aparelho já está na versão publicada e não é preciso recarregar duas vezes.
-            if (navigator.serviceWorker.controller && navigator.serviceWorker.controller !== controladorAntes) {
-              swAtualizacaoPendente_ = true;
-              await aplicarAtualizacaoSilenciosaSeSeguro_();
-              return;
-            }
-            swAtualizacaoManualSolicitada_ = false;
-            swAtualizacaoPendente_ = false;
-            apresentarAvisoAtualizacao_();
-            appStatus.textContent = 'Nenhuma atualização nova foi encontrada neste momento.';
-            mostrarFeedbackPremium_('Nenhuma atualização nova foi encontrada neste momento.', 'info');
-            if (updateAppBtn) updateAppBtn.disabled = false;
-            return;
-          }
-
-          swWorkerAtualizacaoPendente_ = worker;
-          swAtualizacaoPendente_ = true;
-          await aplicarAtualizacaoSilenciosaSeSeguro_();
+          apresentarAvisoAtualizacao_();
+          appStatus.textContent = 'Nenhuma atualização nova foi encontrada neste momento.';
+          mostrarFeedbackPremium_('Nenhuma atualização nova foi encontrada neste momento.', 'info');
         } catch (erro) {
           console.log('Atualização manual do app:', erro && erro.message ? erro.message : erro);
-          appStatus.textContent = 'Não foi possível concluir a atualização agora. Você pode tentar novamente em Mais → Atualizar app.';
+          if (!sw1395BuscaDepois_) sw1395AdiarBusca_();
+          appStatus.textContent = 'Não foi possível concluir a atualização agora. Uma nova tentativa automática será feita.';
           if (updateAppBtn) updateAppBtn.disabled = false;
           swRecarregamentoAtualizacaoEmCurso_ = false;
           swAtualizacaoManualSolicitada_ = false;
@@ -34921,10 +34948,8 @@ function gpv115Merge_(base,local,remote){
           // Retornar ao PWA continua sendo oportunidade de conferir a versão. Se o militar
           // não estiver em uma etapa operacional crítica, a versão nova é aplicada
           // automaticamente; caso contrário, fica pendente até um momento seguro.
-          const forcarVerificacao = Boolean(appOcultadoEm_ && ficouForaPor >= 1000);
-
-          verificarAtualizacaoSilenciosaPwa_(forcarVerificacao);
-          aplicarAtualizacaoSilenciosaSeSeguro_();
+          verificarAtualizacaoSilenciosaPwa_(true);
+          verificarAtualizacaoEmOciosidade_();
           if (navigator.onLine && usuarioPodeOperar_()) {
             setTimeout(() => { void sincronizarEstadosRascunhosLocais_({ mostrarStatus: false }); }, 180);
             if (totalPendenciasSincronizacao_() > 0) agendarSincronizacaoAutomatica_('retorno ao primeiro plano', 650);
@@ -34943,8 +34968,8 @@ function gpv115Merge_(base,local,remote){
         agendarAtualizacaoPainelAoRetornar_('foco da janela');
         void verificarRevisaoPainelLive_(true);
         agendarAtualizacaoListasOperacionaisAoRetornar_('foco da janela', 300);
-        verificarAtualizacaoSilenciosaPwa_();
-        aplicarAtualizacaoSilenciosaSeSeguro_();
+        verificarAtualizacaoSilenciosaPwa_(true);
+        verificarAtualizacaoEmOciosidade_();
         if (navigator.onLine && usuarioPodeOperar_() && totalPendenciasSincronizacao_() > 0) agendarSincronizacaoAutomatica_('foco da janela', 650);
       });
 
@@ -34957,7 +34982,7 @@ function gpv115Merge_(base,local,remote){
         agendarAtualizacaoListasOperacionaisAoRetornar_(event.persisted ? 'restauração BFCache' : 'pageshow', 340);
         if (event.persisted) {
           verificarAtualizacaoSilenciosaPwa_(true);
-          aplicarAtualizacaoSilenciosaSeSeguro_();
+          verificarAtualizacaoEmOciosidade_();
         }
         if (navigator.onLine && usuarioPodeOperar_() && totalPendenciasSincronizacao_() > 0) agendarSincronizacaoAutomatica_('abertura/restauração do app', 700);
       });
@@ -35156,35 +35181,26 @@ function gpv115Merge_(base,local,remote){
 
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.addEventListener('controllerchange', async () => {
-          // KA: um primeiro claim após instalação inicial não é uma atualização.
-          // E a troca durante o trabalho deve permanecer pendente, sem reload.
           const atual = navigator.serviceWorker.controller;
           if (!atual || atual === swControladorAnteriorObservado_) return;
           const anterior = swControladorAnteriorObservado_;
           swControladorAnteriorObservado_ = atual;
-          if (!anterior) return;
           const versaoAtiva = await consultarVersaoWorker111_(atual);
           if (navigator.serviceWorker.controller !== atual) return;
+          if (!versaoAtiva) {
+            if (!sw1395BuscaDepois_) sw1395AdiarBusca_();
+            return;
+          }
           if (versaoAtiva === APP_VERSION && document.querySelector('meta[name="gpv-release"]')?.content === APP_VERSION) return;
           if (!swControladorAntesDaAtualizacao_) swControladorAntesDaAtualizacao_ = anterior;
-          swAtualizacaoPendente_ = true;
-          if (swRecarregamentoAtualizacaoEmCurso_) return;
-          // Se a ativação terminou depois do timeout, pode recarregar com segurança.
-          swTentativaAtivacaoAutomaticaNestaAbertura_ = false;
-          if (swAppLiberadoParaUso_) registrarAtualizacaoSegundoPlano_();
-          else void aplicarAtualizacaoSilenciosaSeSeguro_();
+          sw1395LimparAtivacao_();
+          registrarAtualizacaoSegundoPlano_();
         });
-        window.addEventListener('load', async () => {
-          try {
-            await obterRegistroAtualizacao111_();
-            // Verificação periódica para aparelhos/abas que permanecem abertos por
-            // muitas horas ou dias. Versão pronta é avisada e aplicada apenas
-            // automaticamente após as verificações de segurança.
-            setInterval(() => {
-              if (document.visibilityState === 'visible') void verificarAtualizacaoSilenciosaPwa_();
-            }, 30 * 60 * 1000);
-          } catch (e) {}
-        });
+        // Instala o monitor independentemente do sucesso do registro inicial.
+        // O app suspenso pelo sistema móvel retomará a checagem ao voltar ao uso.
+        setInterval(() => {
+          if (document.visibilityState === 'visible') void verificarAtualizacaoSilenciosaPwa_(true);
+        }, 5 * 60 * 1000);
       }
 
       // V23.9.112.9 — preferência GPS persistente por usuário/aparelho; somente em primeiro plano. Backend 112.5 preservado.
