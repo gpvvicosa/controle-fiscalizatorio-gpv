@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.9.6';
+      const APP_VERSION = '23.9.113.10';
       const APP_VERSION_DATE = '16/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.6', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.10', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.9.6';
+      const APP_REVISION_UI_ = '23.9.113.10';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -14986,7 +14986,13 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const secaoNav = alvo === 'historico' ? 'acoes' : alvo;
         const botaoAlvo = recordDetailSectionNav?.querySelector(`[data-record-detail-section="${secaoNav}"]`);
         if (botaoAlvo?.hidden && alvo !== 'local') return selecionarSecaoFicha_('local', opcoes);
+        const mudouSecao = recordDetailSectionActive_ !== alvo;
+        if (mudouSecao) {
+          const correcoes = document.getElementById('gpv11310CorrectionsDetails');
+          if (correcoes) correcoes.open = false;
+        }
         recordDetailSectionActive_ = alvo;
+        recordDetailScreen.dataset.gpv11310Section = alvo;
         recordDetailSectionNav?.querySelectorAll('[data-record-detail-section]').forEach(botao => {
           const ativo = botao.dataset.recordDetailSection === secaoNav;
           botao.classList.toggle('is-active', ativo);
@@ -15002,6 +15008,10 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           recordDetailSectionHint.textContent = hint;
         }
         atualizarEdicaoRapidaSecaoFicha_();
+        if (mudouSecao) {
+          const shellFicha = recordDetailScreen.querySelector('.record-detail-shell');
+          if (shellFicha) shellFicha.scrollTop = 0;
+        }
         if (alvo === 'localizacao') hidratarMapaFichaSeNecessario_();
       }
 
@@ -15978,7 +15988,14 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         else if (!jaAberta) recordDetailReturnContext = '';
         recordsState.chaveSelecionada = chave;
         recordsState.linhaSelecionada = Number(linhaHint || 0);
-        if (!jaAberta) recordDetailSectionActive_ = 'local';
+        if (!jaAberta) {
+          recordDetailSectionActive_ = 'local';
+          recordDetailScreen.dataset.gpv11310Section = 'local';
+          const shellFicha = recordDetailScreen.querySelector('.record-detail-shell');
+          if (shellFicha) shellFicha.scrollTop = 0;
+          const correcoes = document.getElementById('gpv11310CorrectionsDetails');
+          if (correcoes) correcoes.open = false;
+        }
         recordTimelineHistorico_ = [];
         recordTimelineAuditoria_ = [];
         marcarLinhaSelecionada_();
@@ -35387,11 +35404,26 @@ function gpv115Merge_(base,local,remote){
         }}catch(e){console.warn('Horários pendentes: '+String(e.message||e));}finally{s.busy=false;s.lastTry=Date.now();}
       }
       function gpv112MarkSent_(payload,r){if(!gpv112Allowed_()||!payload?._appHorarios112||String(payload._appUsuarioId||'')!==String(authState.usuario.id))return;try{const a=gpv112Entries_(),e=a.find(x=>x.id===payload._appRegistroId);if(!e)return;if(r?.horarios112Confirmados===true&&Number.isSafeInteger(r?.horarios112?.revisao)){e.awaiting=false;if(!e.pending){e.inicio=r.horarios112.inicio;e.termino=r.horarios112.termino;e.revisao=r.horarios112.revisao;}gpv112SaveEntries_(a.filter(x=>x.id!==e.id||!e.termino||e.pending));}void gpv112Flush_();}catch(e){}}
+      // V113.10 — apresentação dos três carimbos; sem inferir chegada ou saída.
       function gpv112CardFicha_(r){
-        if(!gpv112Allowed_())return '';const h=r?.horarios112;
-        const carimboHtml=gpv1396CarimboFichaHtml_(r);
-        if(!h?.id){return '<section class="gpv112-card gpv1393-hours">'+carimboHtml+'<details><summary>Horários da ocorrência · Não registrados</summary><small>Início e término não registrados.</small><small>O registro do formulário é referência do envio, não confirmação de chegada ou saída.</small></details></section>';}
-        return `<section class="gpv112-card gpv1393-hours" data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}">${carimboHtml}<details><summary>Horários da ocorrência · ${escapeHtml(h.inicio?gpv112Fmt_(h.inicio):"Início não informado")} / ${escapeHtml(h.termino?gpv112Fmt_(h.termino):"Término em aberto")}</summary>${h.origem?`<small>${escapeHtml(h.origem)}</small>`:""}<div class="gpv112-pair"><div><small>Início</small><b>${escapeHtml(gpv112Fmt_(h.inicio))}</b>${h.inicio?`<button type="button" data-gpv112-copy="${escapeHtml(h.inicio.slice(11))}">Copiar horário</button>`:""}</div><div><small>Término</small><b>${h.termino?escapeHtml(gpv112Fmt_(h.termino)):'Em aberto'}</b>${h.termino?`<button type="button" data-gpv112-copy="${escapeHtml(h.termino.slice(11))}">Copiar horário</button>`:''}</div></div><details><summary>Confirmar ou corrigir horários</summary><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></details></section>`;
+        if(!gpv112Allowed_())return '';
+        const h=r?.horarios112;
+        const temHorarios=Boolean(h?.id);
+        const inicio=temHorarios && h.inicio ? gpv112Fmt_(h.inicio) : 'Não informado';
+        const termino=temHorarios && h.termino ? gpv112Fmt_(h.termino) : (temHorarios ? 'Em aberto' : 'Não informado');
+        const carimbo=gpv1396CarimboFicha_(r);
+        const item=(rotulo,valor,classe='',copia='')=>`<div class="gpv11310-hora ${classe}"><span>${escapeHtml(rotulo)}</span><strong>${escapeHtml(valor)}</strong>${copia?'<button type="button" data-gpv112-copy="'+escapeAttr(copia)+'" aria-label="Copiar '+escapeAttr(rotulo)+'" title="Copiar horário">Copiar</button>':''}</div>`;
+        const campos = '<div class="gpv11310-horas-grid">'+
+          item('Início da ocorrência',inicio,'',temHorarios&&h.inicio?h.inicio.slice(11):'')+
+          item('Registro do formulário',carimbo.texto||'Não disponível','gpv11310-hora-registro',carimbo.hora||'')+
+          item('Término da ocorrência',termino,'',temHorarios&&h.termino?h.termino.slice(11):'')+'</div>';
+        const abertura='<section class="gpv112-card gpv1393-hours gpv11310-horas" aria-label="Horários operacionais"';
+        if(!temHorarios){
+          return abertura+'>'+campos+'<small class="gpv11310-hora-nota">Horários da ocorrência: Não registrados. O registro do formulário é referência do envio, não confirmação de chegada ou saída.</small>'+(carimbo.data&&!carimbo.hora?'<small>Horário de registro não disponível.</small>':'')+'</section>';
+        }
+        const origem=h.origem?'<small class="gpv11310-hora-nota">'+escapeHtml(h.origem)+'</small>':'';
+        const nota=(!h.inicio||!h.termino)?'<small class="gpv11310-hora-nota">Registro do formulário é referência do envio; não substitui os horários de início e término.</small>':'';
+        return abertura+` data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}">${campos}<div class="gpv11310-hora-notas">${origem}${nota}${carimbo.data&&!carimbo.hora?'<small>Horário de registro não disponível.</small>':''}</div><details class="gpv11310-hora-edicao"><summary>Confirmar ou corrigir horários</summary><div class="gpv11310-hora-form"><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button></div><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></section>`;
       }
       async function gpv112Click_(ev){
         const btn=ev.target.closest('button');if(!btn||!gpv112Allowed_())return;const s=gpv112State_(), userAtClick=String(authState.usuario.id), recordAtClick=currentRecordId;

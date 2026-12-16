@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="App do Vistoriador">
   <meta name="description" content="App do Vistoriador — aplicativo de apoio a vistoria, com suporte offline.">
   <meta name="application-name" content="App do Vistoriador">
-  <meta name="gpv-release" content="23.9.113.9.6">
+  <meta name="gpv-release" content="23.9.113.10">
 
   <!-- Miniatura ao compartilhar em WhatsApp, Facebook, LinkedIn e similares -->
   <meta property="og:type" content="website">
@@ -3378,6 +3378,370 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
  body.records-mode #recordsPanel #recordsList .gpv1396-carimbo-hora{font-size:11px}
 }
 </style>
+<style id="gpv11310FichaPremium">
+/* V113.10 — Ficha Operacional Premium. Escopo exclusivo da Ficha do Processo. */
+#recordDetailScreen {
+ --fp-ink:#243344;--fp-muted:#536476;--fp-edge:#d9e2ea;
+ --fp-bg:#f1f4f7;--fp-accent:#a9510b;--fp-warm:#fff2e3;--fp-white:#fff;
+}
+#recordDetailScreen.show .record-detail-shell{
+ position:relative!important;inset:auto!important;transform:none!important;
+ width:min(100%,1680px)!important;max-width:calc(100vw - 20px)!important;
+ height:calc(100vh - 20px)!important;height:calc(100dvh - 20px)!important;
+ max-height:calc(100vh - 20px)!important;max-height:calc(100dvh - 20px)!important;
+ min-height:0!important;min-width:0!important;box-sizing:border-box!important;margin:0!important;
+ display:flex!important;flex-direction:column!important;justify-content:flex-start!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+ background:var(--fp-bg)!important;border:1px solid #b9c6d1!important;
+ border-radius:14px!important;box-shadow:0 20px 54px #0e192c44!important;
+}
+#recordDetailScreen.show{position:fixed!important;inset:0!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:10px!important;box-sizing:border-box!important;overflow:hidden!important}
+#recordDetailScreen .record-detail-backdrop{position:absolute!important;inset:0!important;background:rgba(19,30,45,.64)!important;backdrop-filter:blur(2px)}
+#recordDetailScreen .record-detail-topbar{
+ position:sticky!important;top:0!important;z-index:12!important;flex:0 0 auto!important;
+ display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;
+ min-height:48px!important;height:auto!important;padding:7px 14px!important;margin:0!important;
+ background:#202c39!important;color:#fff!important;border-bottom:2px solid #e98b32!important;
+ box-shadow:0 2px 8px #1b26351a!important;
+}
+#recordDetailScreen .record-detail-topbar::before,#recordDetailScreen .record-detail-topbar::after,
+#recordDetailScreen .record-detail-heading::before,#recordDetailScreen .record-detail-heading::after{display:none!important;content:none!important}
+#recordDetailScreen .record-detail-panel-title{display:flex!important;align-items:center!important;gap:8px!important;font-size:14px!important;white-space:normal!important;min-width:0!important;font-weight:750!important}
+#recordDetailScreen .record-detail-panel-title .ui-icon{color:#ffb562!important}
+#recordDetailScreen .record-detail-top-actions{gap:5px!important;align-items:center!important;min-width:0!important}
+#recordDetailScreen .record-detail-top-actions > :is(button,a):not([hidden]){
+ border-radius:8px!important;min-height:34px!important;padding:6px 10px!important;box-shadow:none!important;
+ font-size:12px!important;line-height:1.25!important;white-space:normal!important
+}
+#recordDetailScreen #recordDetailCloseBtn:not([hidden]){min-width:38px!important;font-size:22px!important;padding:3px!important}
+#recordDetailScreen .record-detail-access{font-size:10px!important;font-weight:650!important}
+#recordDetailScreen .record-detail-shell > .record-detail-heading{
+ grid-template-columns:minmax(0,1fr) auto!important;gap:12px!important;align-items:center!important;
+ padding:12px 18px!important;flex:0 0 auto!important;margin:0!important;
+ background:#fff!important;border-bottom:1px solid var(--fp-edge)!important;box-shadow:none!important;
+}
+#recordDetailScreen .record-detail-heading .record-detail-line{
+ font-size:clamp(19px,2vw,27px)!important;line-height:1.2!important;font-weight:800!important;
+ letter-spacing:-.022em!important;color:var(--fp-ink)!important;margin:0!important;overflow-wrap:anywhere!important
+}
+#recordDetailScreen .record-detail-heading #recordDetailSubtitle{
+ color:var(--fp-muted)!important;font-size:12px!important;line-height:1.45!important;font-weight:500!important;
+ margin:5px 0 0!important;white-space:normal!important
+}
+#recordDetailScreen .record-detail-heading > .gpv1392-heading-actions{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:wrap!important;justify-content:flex-end!important}
+#recordDetailScreen .record-current-status{
+ border:1px solid var(--fp-edge)!important;background:#f8fafc!important;
+ border-radius:9px!important;padding:7px 9px!important;min-height:0!important;height:auto!important;
+ box-shadow:none!important;max-width:100%!important
+}
+#recordDetailScreen .record-current-status-label{font-size:10px!important;line-height:1.2!important;color:var(--fp-muted)!important;margin:0 0 4px!important;font-weight:700!important}
+#recordDetailScreen .record-current-status .status-badge{font-size:12px!important;font-weight:750!important;max-width:100%!important;white-space:normal!important;border-radius:999px!important}
+#recordDetailScreen .gpv-lw-status-actions{gap:6px!important}
+#recordDetailScreen .gpv-lw-regularize-btn:not([hidden]){border-radius:8px!important;box-shadow:none!important;min-height:35px!important}
+#recordDetailScreen #gpv139FichaNew:not([hidden]){
+ background:#a9510b!important;border-color:#914607!important;color:#fff!important;box-shadow:none!important;
+ border-radius:9px!important;padding:9px 12px!important;font-weight:750!important;font-size:13px!important;min-height:40px!important
+}
+#recordDetailScreen .record-detail-loading{flex:0 0 auto!important;margin:0!important}
+#recordDetailScreen .record-detail-content{
+ display:block!important;flex:1 0 auto!important;width:100%!important;min-height:0!important;height:auto!important;
+ min-width:0!important;max-width:100%!important;padding:10px 16px 22px!important;margin:0!important;
+ overflow:visible!important;background:var(--fp-bg)!important;box-sizing:border-box!important
+}
+#recordDetailScreen #recordDetailSectionNav{
+ display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;
+ gap:5px!important;padding:5px!important;margin:0 0 7px!important;
+ background:var(--fp-white)!important;border:1px solid var(--fp-edge)!important;
+ border-radius:12px!important;box-shadow:none!important;min-height:0!important;height:auto!important
+}
+#recordDetailScreen #recordDetailSectionNav > .record-detail-section-btn:not([hidden]){
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ flex-direction:row!important;gap:6px!important;min-height:43px!important;height:auto!important;
+ padding:7px 5px!important;border-radius:8px!important;border:1px solid transparent!important;
+ background:#f4f6f9!important;color:#33475a!important;font-size:12px!important;font-weight:700!important;
+ box-shadow:none!important;text-align:center!important;line-height:1.25!important;white-space:normal!important
+}
+#recordDetailScreen #recordDetailSectionNav > .record-detail-section-btn .record-detail-section-icon{
+ display:grid!important;place-items:center!important;background:transparent!important;color:inherit!important;
+ flex:0 0 19px!important;width:19px!important;height:19px!important;border:0!important;box-shadow:none!important
+}
+#recordDetailScreen #recordDetailSectionNav .record-detail-section-icon svg{width:17px!important;height:17px!important}
+#recordDetailScreen #recordDetailSectionNav > .record-detail-section-btn.is-active:not([hidden]){
+ background:#fff0e0!important;color:#864006!important;border-color:#d8a46e!important;box-shadow:inset 0 -3px 0 #b76416!important
+}
+#recordDetailScreen #recordDetailSectionNav > .record-whatsapp-nav-btn:not([hidden]){
+ background:#e7f7ee!important;color:#17613b!important;border-color:#c8e8d5!important
+}
+#recordDetailScreen .gpv11310-section-toolbar{
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px 9px!important;
+ min-width:0!important;margin:0 0 9px!important;padding:0!important
+}
+#recordDetailScreen #recordDetailSectionHint{
+ flex:1 1 210px!important;min-width:0!important;color:var(--fp-muted)!important;font-size:11px!important;
+ line-height:1.35!important;min-height:0!important;height:auto!important;margin:0!important;padding:0!important
+}
+#recordDetailScreen #recordDetailSectionTools:not([hidden]){
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;flex:0 1 auto!important;
+ margin:0!important;padding:0!important;gap:6px!important;min-width:0!important;max-width:100%!important
+}
+#recordDetailScreen #recordDetailSectionTools > :is(a,button):not([hidden]){
+ min-height:38px!important;padding:7px 10px!important;border-radius:8px!important;font-size:12px!important;
+ font-weight:750!important;box-shadow:none!important;line-height:1.3!important;white-space:normal!important
+}
+#recordDetailScreen #recordDetailSectionTools #recordDetailSectionEditBtn:not([hidden]){
+ background:#fff0e0!important;color:#864006!important;border:1px solid #e3bd96!important
+}
+#recordDetailScreen #recordDetailSectionTools #recordDetailResponsibleCopyBtn:not([hidden]){
+ background:#edf5fc!important;color:#28567a!important;border:1px solid #c9dbea!important
+}
+#recordDetailScreen #gpv109RedsRecord:not([hidden]){background:#2b485f!important;color:white!important;border:1px solid #2b485f!important}
+#recordDetailScreen #gpv109RedsRecordHint:not([hidden]){font-size:10px!important;max-width:180px!important;color:var(--fp-muted)!important;line-height:1.35!important}
+#recordDetailScreen #gpvLiCorrections:not([hidden]){
+ display:block!important;flex:0 0 auto!important;min-width:0!important;max-width:100%!important;
+ padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important
+}
+#recordDetailScreen #gpv11310CorrectionsDetails{min-width:0!important;max-width:100%!important;margin:0!important}
+#recordDetailScreen #gpv11310CorrectionsDetails > summary{
+ display:flex!important;align-items:center!important;gap:6px!important;cursor:pointer;list-style:none;
+ color:#33475a!important;background:#fff!important;border:1px solid #c7d2de!important;border-radius:8px!important;
+ font-size:12px!important;font-weight:750!important;min-height:38px!important;padding:7px 12px!important;box-sizing:border-box!important
+}
+#recordDetailScreen #gpv11310CorrectionsDetails > summary::-webkit-details-marker{display:none}
+#recordDetailScreen #gpv11310CorrectionsDetails > summary::after{content:'▾';font-size:12px;margin-left:auto;color:#865119}
+#recordDetailScreen #gpv11310CorrectionsDetails[open] > summary::after{content:'▴'}
+#recordDetailScreen #gpv11310CorrectionsDetails:not([open]) > :not(summary){display:none!important}
+#recordDetailScreen .gpv11310-section-toolbar:has(#gpv11310CorrectionsDetails[open]) #gpvLiCorrections{flex:1 0 100%!important}
+#recordDetailScreen #gpv11310CorrectionsDetails[open]{
+ background:#fff!important;border:1px solid var(--fp-edge)!important;border-radius:10px!important;
+ padding:6px!important;box-sizing:border-box!important
+}
+#recordDetailScreen #gpv11310CorrectionsDetails[open] > summary{border:0!important;padding:4px 7px!important}
+#recordDetailScreen #gpv11310CorrectionsDetails[open] .gpv-li-corrections-buttons{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))!important;
+ gap:6px!important;width:100%!important;padding:4px 0!important
+}
+#recordDetailScreen #gpv11310CorrectionsDetails .gpv-li-corrections-buttons button:not([hidden]){
+ min-height:40px!important;font-size:12px!important;box-shadow:none!important;border-radius:8px!important
+}
+#recordDetailScreen .gpv11310-corrections-help{display:block;color:var(--fp-muted);font-size:11px;padding:3px 5px}
+#recordDetailScreen .record-detail-groups,#recordDetailScreen .record-detail-module-panel{
+ min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important
+}
+#recordDetailScreen .record-detail-module-panel:not(.record-section-is-inactive):not([hidden]){display:block!important}
+#recordDetailScreen .record-detail-module-panel .record-detail-group{
+ background:#fff!important;border:1px solid var(--fp-edge)!important;border-radius:12px!important;
+ padding:11px 12px!important;margin:0 0 9px!important;box-shadow:0 1px 4px #22364c08!important;
+ min-width:0!important;height:auto!important;min-height:0!important
+}
+#recordDetailScreen .record-detail-module-panel .record-detail-group > h3{
+ display:flex!important;align-items:center!important;gap:7px!important;min-height:0!important;height:auto!important;
+ margin:0 0 8px!important;padding:0 0 7px!important;font-size:14px!important;font-weight:800!important;
+ color:var(--fp-ink)!important;line-height:1.35!important;border:0!important;border-bottom:1px solid var(--fp-edge)!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important
+}
+#recordDetailScreen .record-detail-module-panel .record-detail-group > h3::before{margin:0!important;flex:0 0 auto!important}
+#recordDetailScreen .record-detail-module-panel .record-detail-group > h3::after{display:none!important}
+#recordDetailScreen .record-detail-module-panel .record-detail-fields{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important;
+ gap:6px!important;align-items:stretch!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important
+}
+#recordDetailScreen .record-detail-module-panel .record-detail-fields > .record-detail-field{
+ grid-column:auto!important;grid-row:auto!important;min-width:0!important;width:auto!important;max-width:100%!important;
+ min-height:61px!important;height:auto!important;max-height:none!important;padding:8px 10px!important;margin:0!important;
+ background:#f8fafc!important;border:1px solid #e2e8ef!important;border-radius:8px!important;box-shadow:none!important;
+ overflow:visible!important;box-sizing:border-box!important
+}
+#recordDetailScreen .record-detail-module-panel .record-detail-field::before,
+#recordDetailScreen .record-detail-module-panel .record-detail-field::after{content:none!important;display:none!important}
+#recordDetailScreen .record-detail-module-panel .record-detail-field > label{
+ color:var(--fp-muted)!important;font-size:10.5px!important;font-weight:700!important;line-height:1.3!important;
+ text-transform:none!important;letter-spacing:.005em!important;margin:0 0 4px!important;white-space:normal!important
+}
+#recordDetailScreen .record-detail-module-panel .record-detail-copy-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;min-width:0!important}
+#recordDetailScreen .record-detail-module-panel .record-detail-copy-value{
+ flex:1 1 0!important;min-width:0!important;font-size:13px!important;line-height:1.4!important;
+ color:var(--fp-ink)!important;font-weight:650!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ overflow:visible!important;max-height:none!important
+}
+#recordDetailScreen .record-detail-module-panel .record-detail-copy-value:not(:empty){-webkit-line-clamp:unset!important;line-clamp:unset!important}
+#recordDetailScreen .record-detail-module-panel .record-copy-value-btn:not([hidden]){
+ flex:0 0 34px!important;min-width:34px!important;width:34px!important;height:34px!important;min-height:34px!important;
+ border:1px solid #d2dce7!important;border-radius:7px!important;background:#fff!important;color:#465e76!important;
+ box-shadow:none!important;margin:0!important;padding:7px!important;cursor:pointer
+}
+#recordDetailScreen .record-detail-module-panel .record-copy-value-btn svg{width:15px!important;height:15px!important}
+#recordDetailScreen .record-detail-module-panel .record-copy-value-btn .record-copy-value-label{display:none!important}
+#recordDetailScreen .record-detail-module-panel .gpv107-identificadores .record-detail-field{
+ background:#eef4fa!important;border-color:#cfdeeb!important
+}
+#recordDetailScreen .record-detail-module-panel .gpv107-identificadores .record-detail-copy-value{
+ font-weight:780!important;color:#253b51!important;font-variant-numeric:tabular-nums
+}
+#recordDetailScreen .gpv11310-horas.gpv1393-hours{
+ display:block!important;padding:9px!important;margin:0 0 9px!important;gap:0!important;
+ background:#fff!important;border:1px solid var(--fp-edge)!important;border-left:3px solid #b76416!important;
+ border-radius:12px!important;box-shadow:0 1px 4px #22364c08!important
+}
+#recordDetailScreen .gpv11310-horas-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+#recordDetailScreen .gpv11310-hora{
+ display:grid!important;position:relative!important;grid-template-columns:minmax(0,1fr) auto!important;
+ gap:4px 7px!important;align-items:center!important;min-width:0!important;
+ background:#f5f7fa!important;border:1px solid #e0e6ed!important;border-radius:8px!important;padding:8px 9px!important
+}
+#recordDetailScreen .gpv11310-hora-registro{background:#fff4e7!important;border-color:#efcfad!important}
+#recordDetailScreen .gpv11310-hora > span{grid-column:1/-1;color:var(--fp-muted);font-size:11px;font-weight:650;line-height:1.3}
+#recordDetailScreen .gpv11310-hora > strong{
+ font-size:clamp(12px,1.2vw,15px)!important;color:var(--fp-ink)!important;line-height:1.35!important;
+ font-weight:800!important;white-space:normal!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums
+}
+#recordDetailScreen .gpv11310-hora-registro > strong{color:#874006!important}
+#recordDetailScreen .gpv11310-hora > button{
+ min-height:32px!important;padding:4px 7px!important;font-size:11px!important;
+ background:#fff!important;color:#3a5269!important;border:1px solid #ccd8e3!important;border-radius:7px!important
+}
+#recordDetailScreen .gpv11310-hora-notas:empty{display:none!important}
+#recordDetailScreen .gpv11310-hora-nota{display:block!important;font-size:11px!important;color:var(--fp-muted)!important;line-height:1.4!important;margin:6px 2px 0!important}
+#recordDetailScreen .gpv11310-hora-edicao{margin:6px 0 0!important;padding:0!important;border:0!important;background:transparent!important}
+#recordDetailScreen .gpv11310-hora-edicao > summary{cursor:pointer!important;color:#864006!important;font-size:12px!important;min-height:30px!important;padding:5px 3px!important;font-weight:750!important}
+#recordDetailScreen .gpv11310-hora-form{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr)) auto!important;gap:7px!important;align-items:end!important;margin:7px 0!important}
+#recordDetailScreen .gpv11310-hora-form label{min-width:0!important;margin:0!important}
+#recordDetailScreen .gpv11310-hora-form input{min-height:40px!important}
+#recordDetailScreen .gpv11310-hora-form button{min-height:40px!important;background:#a9510b!important;border-color:#914607!important}
+#recordDetailScreen .gpv11310-relatorios,#recordDetailScreen .gpv11310-action-grid{display:none!important;min-width:0!important;padding:0!important;margin:0!important}
+#recordDetailScreen[data-gpv11310-section="relatorios"] .gpv11310-relatorios{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))!important;align-items:start!important;gap:10px!important
+}
+#recordDetailScreen .gpv11310-relatorios > section:not([hidden]):not(.record-section-is-inactive){
+ display:block!important;min-width:0!important;width:auto!important;max-width:100%!important;
+ margin:0!important;padding:12px!important;background:#fff!important;border:1px solid var(--fp-edge)!important;border-radius:12px!important;box-shadow:0 1px 4px #22364c08!important
+}
+#recordDetailScreen .gpv11310-relatorios :is(.record-infoscip-history-head,.record-reds-report-head){
+ display:block!important;margin:0 0 10px!important;padding:9px 10px!important;
+ background:#eef4fa!important;border:0!important;border-left:3px solid #47779c!important;border-radius:7px!important
+}
+#recordDetailScreen .gpv11310-relatorios .record-reds-report-head{background:#fff3e5!important;border-left-color:#b76416!important}
+#recordDetailScreen .gpv11310-relatorios h3{font-size:15px!important;color:var(--fp-ink)!important;margin:0 0 4px!important;font-weight:800!important}
+#recordDetailScreen .gpv11310-relatorios :is(.record-infoscip-history-head,.record-reds-report-head) span{font-size:12px!important;line-height:1.4!important;color:var(--fp-muted)!important}
+#recordDetailScreen .gpv11310-relatorios select:not([hidden]){width:100%!important;min-width:0!important;min-height:42px!important;border-radius:8px!important}
+#recordDetailScreen .gpv11310-relatorios :is(.record-infoscip-copy-row,.record-reds-copy-row){margin:8px 0 6px!important}
+#recordDetailScreen .gpv11310-relatorios :is(.record-infoscip-copy-btn,.record-reds-copy-btn){min-height:40px!important;border-radius:8px!important;padding:8px 14px!important;box-shadow:none!important}
+#recordDetailScreen .gpv11310-relatorios :is(.record-infoscip-history-text,.record-reds-report-text){
+ width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;
+ min-height:230px!important;height:auto!important;resize:vertical!important;line-height:1.65!important;
+ font-size:13px!important;color:var(--fp-ink)!important;background:#f8fafc!important;border:1px solid #ccd7e2!important;
+ border-radius:9px!important;padding:12px!important;overflow:auto!important;white-space:pre-wrap!important
+}
+#recordDetailScreen[data-gpv11310-section="acoes"] .gpv11310-action-grid{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr))!important;
+ gap:8px!important;margin:0 0 9px!important;align-items:stretch!important
+}
+#recordDetailScreen .gpv11310-action-grid:not(:has(> section:not([hidden]):not(.record-section-is-inactive))){display:none!important}
+#recordDetailScreen .gpv11310-action-grid > section:not([hidden]):not(.record-section-is-inactive){
+ display:flex!important;flex-direction:column!important;justify-content:space-between!important;align-items:stretch!important;
+ min-width:0!important;width:auto!important;max-width:100%!important;gap:9px!important;min-height:0!important;height:auto!important;
+ background:#fff!important;color:var(--fp-ink)!important;border:1px solid var(--fp-edge)!important;border-radius:10px!important;
+ margin:0!important;padding:11px!important;box-shadow:none!important
+}
+#recordDetailScreen .gpv11310-action-grid > section h3{font-size:14px!important;color:var(--fp-ink)!important;font-weight:800!important;margin:0 0 5px!important}
+#recordDetailScreen .gpv11310-action-grid > section span{font-size:12px!important;line-height:1.45!important;color:var(--fp-muted)!important}
+#recordDetailScreen .gpv11310-action-grid > section button:not([hidden]){align-self:flex-start!important;min-height:40px!important;white-space:normal!important;line-height:1.35!important;border-radius:8px!important;font-size:12px!important;box-shadow:none!important;max-width:100%!important}
+#recordDetailScreen :is(.record-quick-actions-panel,.record-notifications-panel,.record-history-panel,.record-audit-panel,.record-general-photos-panel,.location-map-card--record):not([hidden]):not(.record-section-is-inactive){
+ background:#fff!important;border:1px solid var(--fp-edge)!important;border-radius:12px!important;box-shadow:0 1px 4px #22364c08!important;
+ min-width:0!important;max-width:100%!important;margin:0 0 9px!important;padding:11px 12px!important
+}
+#recordDetailScreen .record-quick-actions-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))!important;gap:7px!important}
+#recordDetailScreen .record-quick-action-btn:not([hidden]){min-height:66px!important;height:auto!important;padding:9px 10px!important;border-radius:9px!important;box-shadow:none!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#recordDetailScreen .record-quick-action-btn strong{font-size:13px!important;line-height:1.4!important}
+#recordDetailScreen .record-quick-action-btn small{font-size:11px!important;line-height:1.4!important}
+#recordDetailScreen .record-general-photos-list{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))!important;gap:7px!important}
+#recordDetailScreen .record-general-photo-card{display:flex!important;align-items:center!important;gap:8px!important;min-width:0!important;flex-wrap:wrap!important;border:1px solid var(--fp-edge)!important;border-radius:9px!important;background:#f7f9fb!important;box-shadow:none!important;padding:9px!important}
+#recordDetailScreen .record-general-photo-card > div:nth-child(2){flex:1 1 120px!important;min-width:0!important;overflow-wrap:anywhere!important}
+#recordDetailScreen .record-general-photo-card > a{border-radius:7px!important;padding:7px 10px!important;font-weight:750!important;font-size:12px!important;white-space:normal!important}
+#recordDetailScreen .record-general-photo-icon{background:#e7edf4!important;color:#3b5771!important;border-radius:8px!important}
+#recordDetailScreen .location-map-card--record .location-map-frame-shell{border-radius:10px!important;overflow:hidden!important}
+#recordDetailScreen .location-map-card--record .location-map-frame{width:100%!important;min-width:0!important;max-width:100%!important}
+#recordDetailScreen .location-map-card--record .location-map-actions{display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:6px!important}
+#recordDetailScreen :is(button,a,summary,select,input,textarea):focus-visible{outline:3px solid #ba681a!important;outline-offset:2px!important}
+#recordDetailScreen button:disabled{opacity:.65!important;cursor:not-allowed!important}
+/* Explicitly keep operational permissions and the chosen section authoritative. */
+#recordDetailScreen [hidden],#recordDetailScreen .record-section-is-inactive{display:none!important}
+#recordDetailScreen #recordDetailSectionNav > [hidden],#recordDetailScreen #gpvLiCorrections [hidden]{display:none!important}
+
+@media(max-width:1100px){
+ #recordDetailScreen #recordDetailSectionNav{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ #recordDetailScreen .record-detail-module-panel .record-detail-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important}
+ #recordDetailScreen .gpv11310-relatorios{grid-template-columns:1fr!important}
+}
+@media(max-width:950px), (hover:none) and (pointer:coarse){
+ #recordDetailScreen.show{padding:0!important}
+ #recordDetailScreen.show .record-detail-shell{width:100vw!important;max-width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;border:0!important;border-radius:0!important}
+}
+@media(max-width:720px){
+ #recordDetailScreen .record-detail-topbar{padding:6px 9px!important;min-height:48px!important}
+ #recordDetailScreen .record-detail-panel-title{font-size:13px!important}
+ #recordDetailScreen .record-detail-top-actions > :is(button,a):not([hidden]){font-size:11px!important;min-height:36px!important;padding:6px!important}
+ #recordDetailScreen .record-detail-shell > .record-detail-heading{grid-template-columns:minmax(0,1fr)!important;padding:9px 11px!important;gap:7px!important}
+ #recordDetailScreen .record-detail-heading > .gpv1392-heading-actions{width:100%!important;display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:6px!important}
+ #recordDetailScreen .record-detail-heading .record-current-status{flex:1 1 130px!important;width:auto!important;max-width:100%!important}
+ #recordDetailScreen .record-detail-heading .gpv139-ficha-action{flex:1 1 170px!important;width:auto!important}
+ #recordDetailScreen #gpv139FichaNew:not([hidden]){min-height:42px!important;width:100%!important;font-size:12px!important}
+ #recordDetailScreen .record-detail-content{padding:7px 9px 20px!important}
+ #recordDetailScreen #recordDetailSectionNav{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;padding:5px!important}
+ #recordDetailScreen #recordDetailSectionNav > .record-detail-section-btn:not([hidden]){min-height:44px!important;font-size:11px!important;gap:4px!important}
+ #recordDetailScreen #recordDetailSectionNav > .record-detail-section-btn .record-detail-section-icon{flex:0 0 16px!important;width:16px!important;height:16px!important}
+ #recordDetailScreen #recordWhatsappNavBtn:not([hidden]){grid-column:1/-1!important}
+ #recordDetailScreen #recordDetailSectionHint{flex:1 0 100%!important}
+ #recordDetailScreen #recordDetailSectionTools:not([hidden]){flex:1 1 auto!important;justify-content:flex-start!important}
+ #recordDetailScreen #recordDetailSectionTools > :is(a,button):not([hidden]){min-height:44px!important}
+ #recordDetailScreen #gpv109RedsRecordHint:not([hidden]){flex:1 0 100%!important;max-width:100%!important}
+ #recordDetailScreen .gpv11310-horas-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #recordDetailScreen .gpv11310-hora-registro{grid-column:1/-1!important;grid-row:1!important}
+ #recordDetailScreen .gpv11310-hora > strong{font-size:13px!important}
+ #recordDetailScreen .gpv11310-hora-form{grid-template-columns:minmax(0,1fr)!important}
+ #recordDetailScreen .record-detail-module-panel .record-detail-fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))!important;gap:5px!important}
+ #recordDetailScreen .record-detail-module-panel .record-detail-group{padding:9px!important}
+ #recordDetailScreen .record-detail-module-panel .record-detail-field{padding:7px 8px!important}
+ #recordDetailScreen .record-detail-module-panel .record-detail-copy-value{font-size:13px!important}
+ #recordDetailScreen .record-detail-module-panel .record-copy-value-btn:not([hidden]){min-width:38px!important;width:38px!important;min-height:38px!important;height:38px!important;flex-basis:38px!important}
+ #recordDetailScreen .gpv11310-relatorios :is(.record-infoscip-history-text,.record-reds-report-text){min-height:210px!important;font-size:14px!important}
+}
+@media(max-width:420px){
+ #recordDetailScreen .record-detail-module-panel .record-detail-fields{grid-template-columns:minmax(0,1fr)!important}
+ #recordDetailScreen .record-detail-module-panel .record-detail-fields > .record-detail-field{min-height:54px!important}
+ #recordDetailScreen .record-detail-heading #recordDetailSubtitle{font-size:11px!important}
+ #recordDetailScreen #recordDetailSectionNav > .record-detail-section-btn:not([hidden]){font-size:10.5px!important;padding:6px 4px!important}
+ #recordDetailScreen .gpv11310-hora{grid-template-columns:minmax(0,1fr)!important}
+ #recordDetailScreen .gpv11310-hora > button{justify-self:start!important}
+}
+
+
+/* Cores semânticas dos dados e proteção contra ações de uma ficha ainda não carregada. */
+#recordDetailScreen.show .record-detail-shell{z-index:1!important}
+#recordDetailScreen .record-detail-backdrop{z-index:0!important}
+#recordDetailScreen:is(.is-detail-loading,.is-detail-error) .record-detail-content,
+#recordDetailScreen:is(.is-detail-loading,.is-detail-error) .gpv1392-heading-actions,
+#recordDetailScreen:is(.is-detail-loading,.is-detail-error) #recordDetailSummaryCopyBtn,
+#recordDetailScreen:is(.is-detail-loading,.is-detail-error) #recordDetailSheetLink{display:none!important}
+#recordDetailScreen .record-detail-module-panel .record-detail-field.is-empty{border-style:dashed!important;background:#f8fafc!important}
+#recordDetailScreen .record-detail-module-panel .record-detail-field.is-empty .record-detail-copy-value{font-weight:500!important;font-style:italic!important;color:#718096!important}
+#recordDetailScreen .record-detail-module-panel .record-summary-card--status.status-autuado{background:#fff1f1!important;border-color:#eed0d2!important}
+#recordDetailScreen .record-detail-module-panel .record-summary-card--status.status-autuado .record-detail-copy-value{color:#9d2932!important}
+#recordDetailScreen .record-detail-module-panel .record-summary-card--status:is(.status-notificado,.status-advertencia,.status-pendente){background:#fff4e3!important;border-color:#eddbba!important}
+#recordDetailScreen .record-detail-module-panel .record-summary-card--status:is(.status-liberado,.status-regularizado){background:#eaf7ef!important;border-color:#cce7d8!important}
+@media(min-width:650px){
+ #recordDetailScreen .record-detail-module-panel .record-detail-fields > .record-detail-field.is-wide:not(.field-city-prominent){grid-column:span 2!important}
+}
+@media(max-width:649px){
+ #recordDetailScreen .record-detail-module-panel .record-detail-fields > .record-detail-field:is(.is-wide,.is-wide-mobile){grid-column:1/-1!important}
+}
+@media(hover:none) and (pointer:coarse){
+ #recordDetailScreen .record-detail-module-panel .record-copy-value-btn:not([hidden]){min-width:44px!important;width:44px!important;min-height:44px!important;height:44px!important;flex-basis:44px!important}
+}
+@media(max-width:360px){
+ #recordDetailScreen .gpv11310-horas-grid{grid-template-columns:minmax(0,1fr)!important}
+ #recordDetailScreen .gpv11310-hora-registro{grid-column:auto!important;grid-row:auto!important}
+}
+</style>
 </head>
 <body>
 <div id="gpv1383InteractionStatus" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -3560,7 +3924,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5l3-3M8.2 15.8l-1.3 1.3a3.5 3.5 0 0 1-5-5l3.2-3.2a3.5 3.5 0 0 1 5 0M15.8 8.2l1.3-1.3a3.5 3.5 0 1 1 5 5l-3.2 3.2a3.5 3.5 0 0 1-5 0"/></svg>
       <span><strong>CBMMG — Acessos úteis</strong><small>Sistemas e portais institucionais</small></span>
     </button>
-    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.113.9.6" target="_blank" rel="noopener noreferrer" role="menuitem">
+    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.113.10" target="_blank" rel="noopener noreferrer" role="menuitem">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H9l-4 3zM9 9h6M9 13h4"/></svg>
       <span><strong>Central de Dúvidas</strong><small>Normas, manuais e orientações do aplicativo</small></span>
     </a>
@@ -4053,7 +4417,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
         </section>
 
         <p><strong>Horários da ocorrência (GPV):</strong> ative uma única vez em Mais → Configurações de localização. A preferência é preservada neste aparelho por usuário e o GPS retoma ao abrir o app com sessão ativa, desde que autorizado. Confirme a chegada sugerida, se houver. Os horários complementares são opcionais: sem identificação GPS, o registro da vistoria mantém sua data e hora normal, sem exigir preenchimento manual. Esse carimbo não representa necessariamente a chegada ou o encerramento. O GPS só acompanha a permanência com o app visível. Salvar a vistoria não encerra a ocorrência. Após dois minutos de permanência reconhecida no Pelotão, ou ao iniciar outra vistoria, o horário é sugerido e deve ser confirmado. Confirme o término no Painel quando houver ocorrência em aberto, inclusive quando offline (sincroniza após a vistoria), ou corrija online na Ficha nas abas Local, Processo e Localização. Divergências exigem conferência e revisão atual do registro. Não há cronômetro nem transmissão de trajetos.</p>
-        <p><strong>Vínculos do imóvel:</strong> consulte separadamente o CNPJ do proprietário e do responsável pelo uso, para preencher Razão Social e Nome Fantasia, quando disponível. Os nomes podem ser preenchidos manualmente. Nenhum telefone ou endereço será copiado nessas consultas. Dados de contato do responsável permanecem na seção própria. O motivo das correções da ficha é opcional; a auditoria e a confirmação das alterações permanecem.</p><div class="system-manual-revision">Última revisão: 14/12/2026 — V23.9.113.9.6.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. O cadastro e o seletor têm contraste reforçado, campos mais nítidos e botões de ação mais destacados. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
+        <p><strong>Vínculos do imóvel:</strong> consulte separadamente o CNPJ do proprietário e do responsável pelo uso, para preencher Razão Social e Nome Fantasia, quando disponível. Os nomes podem ser preenchidos manualmente. Nenhum telefone ou endereço será copiado nessas consultas. Dados de contato do responsável permanecem na seção própria. O motivo das correções da ficha é opcional; a auditoria e a confirmação das alterações permanecem.</p><div class="system-manual-revision">Última revisão: 14/12/2026 — V23.9.113.10.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. O cadastro e o seletor têm contraste reforçado, campos mais nítidos e botões de ação mais destacados. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
         <div class="system-manual-update-note"><strong>Padronização cadastral:</strong> os nomes, demandas e situações exibidos no Painel seguem o padrão oficial; a aba Processo Fiscalizatório também recupera automaticamente fonte e tamanho após edições ou alterações de formatação. O responsável pelo Apps Script deve instalar a rotina complementar PadronizacaoVisualIF.gs para ativar as correções na planilha e no histórico.</div>
         <div class="system-manual-update-note"><strong>Manual atualizado:</strong> este conteúdo acompanha o Painel Premium, Vistorias anteriores — 2024/2025, Consulta inteligente, Ficha modular/compacta, ações rápidas, PET, CEP opcional, conferência inteligente, menu Mais, Acessos úteis e os atalhos para os Manuais do Autuado e do Militar — Interativos.</div>
         <div class="system-manual-update-note"><strong>Regra operacional:</strong> alertas de prazo e estimativas ajudam no acompanhamento, mas não substituem a situação oficial no INFOSCIP quando a conferência for necessária.</div>
@@ -4463,7 +4827,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
         </button>
       </nav>
 
-      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.113.9.6" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
+      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.113.10" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
       <section class="technical-search-launcher dashboard-technical-search" aria-labelledby="dashboardTechnicalSearchTitle">
         <div class="technical-search-launcher-copy">
           <span class="technical-search-launcher-icon" aria-hidden="true">🔎</span>
@@ -4987,7 +5351,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
             </div>
             <button class="btn btn-primary technical-search-inline-btn" id="vistoriaTechnicalSearchBtn" type="button">Pesquisar</button>
           </div>
-          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.113.9.6" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
+          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.113.10" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
           <div class="technical-consult-group">
             <strong class="technical-consult-label">Relacionadas a esta vistoria</strong>
             <div class="technical-it-grid" id="consultaTecnicaRelacionadas"></div>
@@ -5746,7 +6110,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
 
       <div class="record-detail-heading">
         <div class="record-detail-heading-copy">
-          <span class="record-detail-section-label">Visão geral do processo</span>
+          
           <div class="record-detail-line" id="recordDetailLine">Selecione um processo para consultar.</div>
           <p id="recordDetailSubtitle"></p>
           <button class="record-notifications-top-alert" id="recordNotificationsTopBtn" type="button" hidden>
@@ -5780,26 +6144,31 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
           <button class="record-detail-section-btn is-active" id="recordDetailSectionLocalBtn" type="button" data-record-detail-section="local" aria-selected="true"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z"/><circle cx="12" cy="10" r="2"/></svg></span><span id="recordDetailSectionLocalLabel">Local</span></button>
           <button class="record-detail-section-btn" type="button" data-record-detail-section="processo" aria-selected="false"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><span>Processo</span></button>
           <button class="record-detail-section-btn" type="button" data-record-detail-section="responsavel" aria-selected="false"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M6 20c.6-4 2.8-6 6-6s5.4 2 6 6"/></svg></span><span>Responsável</span></button>
-          <button class="record-detail-section-btn" type="button" data-record-detail-section="relatorios" aria-selected="false"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l3 3V20H7z"/><path d="M14 3.5v3h3M9.5 11h5M9.5 14h5M9.5 17h3"/></svg></span><span>Históricos para REDS e INFOSCIP</span></button>
+          <button class="record-detail-section-btn" type="button" data-record-detail-section="relatorios" aria-selected="false" aria-label="Históricos para REDS e INFOSCIP" title="Históricos para REDS e INFOSCIP"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3.5h7l3 3V20H7z"/><path d="M14 3.5v3h3M9.5 11h5M9.5 14h5M9.5 17h3"/></svg></span><span>Históricos</span></button>
           <button class="record-detail-section-btn" type="button" data-record-detail-section="acoes" aria-selected="false"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m14.5 6.5 3 3-8.8 8.8-3.5.5.5-3.5z"/><path d="m13 8 3 3"/></svg></span><span>Ações</span></button>
           <button class="record-detail-section-btn" type="button" data-record-detail-section="localizacao" aria-selected="false"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="13" rx="2"/><path d="m8 6 1-2h6l1 2"/><circle cx="12" cy="12.5" r="3"/></svg></span><span>Localização e Fotos</span></button>
-          <button class="record-detail-section-btn record-whatsapp-nav-btn" id="recordWhatsappNavBtn" type="button" aria-label="Abrir orientação no WhatsApp"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20l1.1-4.1A8.5 8.5 0 1 1 20 11.5Z"/><path d="M8.8 8.5c.1 2.7 3 5.5 5.7 5.7l1.2-1.2 1.5.8-.4 2c-3.8 1-9.6-4.8-8.6-8.6l2-.4.8 1.5z"/></svg></span><span>WhatsApp — Orientação</span></button>
+          <button class="record-detail-section-btn record-whatsapp-nav-btn" id="recordWhatsappNavBtn" type="button" aria-label="Abrir orientação no WhatsApp"><span class="record-detail-section-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11.5a8.5 8.5 0 0 1-12.4 7.5L3 20l1.1-4.1A8.5 8.5 0 1 1 20 11.5Z"/><path d="M8.8 8.5c.1 2.7 3 5.5 5.7 5.7l1.2-1.2 1.5.8-.4 2c-3.8 1-9.6-4.8-8.6-8.6l2-.4.8 1.5z"/></svg></span><span>WhatsApp</span></button>
         </nav>
-        <section class="gpv-li-corrections" id="gpvLiCorrections" aria-label="Correções rápidas da vistoria" hidden>
-          <div class="gpv-li-corrections-label"><span aria-hidden="true">✎</span><strong>Correções da vistoria</strong><small>As mesmas ações da aba Ações, com validação e auditoria.</small></div>
-          <div class="gpv-li-corrections-buttons">
-            <button type="button" data-gpv-li-correction="recordCorrectionBtn" hidden>Correção completa</button>
-            <button type="button" data-gpv-li-correction="recordClassificationCorrectionBtn" hidden>Classificação</button>
-            <button type="button" data-gpv-li-correction="recordIrregularitiesCorrectionBtn" hidden>Irregularidades</button>
-            <button type="button" data-gpv-li-correction="recordResultCorrectionBtn" hidden>Resultado</button>
-          </div>
-        </section>
+        <div class="gpv11310-section-toolbar">
         <div class="record-detail-section-hint" id="recordDetailSectionHint">Identificação e características do local vistoriado.</div>
         <div class="record-detail-section-tools" id="recordDetailSectionTools" style="flex-wrap:wrap;gap:8px" hidden>
           <a id="gpv109RedsRecord" class="gpv109-reds-link" href="https://web.sids.mg.gov.br/reds/externo/inicio.do?operation=loadForSearch" target="_blank" rel="noopener noreferrer" hidden aria-describedby="gpv109RedsRecordHint"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 6 6"/></svg><span>Acessar REDS</span><span aria-hidden="true">↗</span></a>
           <span id="gpv109RedsRecordHint" class="gpv109-reds-hint" hidden>Página principal oficial. Preenchimento manual dos dados necessários.</span>
           <button class="record-detail-section-edit-btn" id="recordDetailResponsibleCopyBtn" type="button" style="background:#edf6ff;color:#20547f;border:1px solid #b5d0e8" hidden>Copiar dados do responsável</button>
           <button class="record-detail-section-edit-btn" id="recordDetailSectionEditBtn" type="button">Editar dados do local</button>
+        </div>
+        <section class="gpv-li-corrections" id="gpvLiCorrections" aria-label="Correções rápidas da vistoria" hidden>
+          <details id="gpv11310CorrectionsDetails">
+            <summary><span aria-hidden="true">✎</span> Corrigir vistoria</summary>
+          <div class="gpv-li-corrections-buttons">
+            <button type="button" data-gpv-li-correction="recordCorrectionBtn" hidden>Correção completa</button>
+            <button type="button" data-gpv-li-correction="recordClassificationCorrectionBtn" hidden>Classificação</button>
+            <button type="button" data-gpv-li-correction="recordIrregularitiesCorrectionBtn" hidden>Irregularidades</button>
+            <button type="button" data-gpv-li-correction="recordResultCorrectionBtn" hidden>Resultado</button>
+          </div>
+          <small class="gpv11310-corrections-help">Alterações sujeitas à validação e auditoria.</small>
+          </details>
+        </section>
         </div>
         <div class="record-detail-groups" id="recordDetailGroups"></div>
         <section class="record-quick-actions-panel" id="recordQuickActionsPanel" data-record-section-panel="acoes" hidden>
@@ -5824,6 +6193,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
             </button>
           </div>
         </section>
+        <div class="gpv11310-action-grid gpv11310-correction-grid">
         <section class="record-correction-panel record-correction-panel--complete" id="recordCorrectionPanel" data-record-section-panel="acoes" hidden>
           <div>
             <h3>Corrigir dados gerais</h3>
@@ -5856,6 +6226,8 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
           </div>
           <button class="record-correction-btn" id="recordResultCorrectionBtn" type="button">Corrigir resultado</button>
         </section>
+        </div>
+        <div class="gpv11310-action-grid gpv11310-followup-grid">
         <section class="record-infoscip-update-panel" id="recordInfoscipUpdatePanel" data-record-section-panel="acoes" hidden>
           <div>
             <h3>Atualização de acompanhamento</h3>
@@ -5888,6 +6260,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
             <button class="record-infoscip-update-btn" id="recordFineYesBtn" type="button">Conferido — possui multa</button>
           </div>
         </section>
+        </div>
         <section class="record-notifications-panel" id="recordNotificationsPanel" data-record-section-panel="acoes" hidden>
           <div class="record-notifications-head">
             <div>
@@ -5912,6 +6285,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
           <div class="record-general-photos-list" id="recordGeneralPhotosList"></div>
           <div class="record-general-photos-status" id="recordGeneralPhotosStatus" role="status" aria-live="polite"></div>
         </section>
+        <div class="gpv11310-relatorios">
         <section class="record-infoscip-history" id="recordInfoscipHistoryPanel" data-record-section-panel="relatorios" hidden>
           <div class="record-infoscip-history-head">
             <div>
@@ -5968,6 +6342,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
           <textarea id="recordRedsReportText" class="record-reds-report-text" readonly aria-label="Relatório para copiar no REDS"></textarea>
           <div class="record-reds-copy-status" id="recordRedsCopyStatus" role="status" aria-live="polite"></div>
         </section>
+        </div>
         <div class="record-history-back" data-record-section-panel="historico">
           <button class="record-detail-section-edit-btn" id="recordHistoryBackBtn" type="button">← Voltar às ações</button>
         </div>
@@ -7313,7 +7688,7 @@ body.records-mode #recordsPanel #recordsList .gpv1396-carimbo{align-items:center
   <script src="config.js?v=23.9.99ln"></script>
   <script src="ocupacoes.js?v=23.9.99ln"></script>
   <script src="notificacoes-infoscip.js?v=23.9.99ln"></script>
-  <script src="app.js?v=23.9.113.9.6"></script>
+  <script src="app.js?v=23.9.113.10"></script>
   <script src="assets/gpv-ficha-ln.js?v=23.9.99ln" defer></script>
 
 </body>
