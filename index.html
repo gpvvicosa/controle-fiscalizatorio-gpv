@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="App do Vistoriador">
   <meta name="description" content="App do Vistoriador — aplicativo de apoio a vistoria, com suporte offline.">
   <meta name="application-name" content="App do Vistoriador">
-  <meta name="gpv-release" content="23.9.113.9.1">
+  <meta name="gpv-release" content="23.9.113.9.2">
 
   <!-- Miniatura ao compartilhar em WhatsApp, Facebook, LinkedIn e similares -->
   <meta property="og:type" content="website">
@@ -3183,6 +3183,63 @@ button[data-gpv1383-label]::before{content:attr(data-gpv1383-label)!important;po
 #gpv1391TipoWrap select{max-width:100%;min-height:44px}
 #vistoriaForm[data-gpv1391-direto] #cidadeSecao{scroll-margin-top:150px}
 </style>
+<style id="gpv1392Style">
+/* Ficha compacta e responsiva; preservar as ações e os estados hidden originais. */
+#recordDetailScreen.show .record-detail-shell{box-sizing:border-box;width:min(100%,1500px)!important;max-width:calc(100vw - 16px)!important;max-height:calc(100dvh - 16px)!important;min-width:0!important;overflow-y:auto!important;overflow-x:hidden!important}
+#recordDetailScreen .record-detail-topbar{flex-wrap:wrap;gap:8px;padding-block:10px}
+#recordDetailScreen .record-detail-top-actions{min-width:0;max-width:100%;flex-wrap:wrap;gap:6px}
+#recordDetailScreen .record-detail-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 22px!important}
+#recordDetailScreen .record-detail-heading-copy{flex:1 1 280px;min-width:0;overflow-wrap:anywhere}
+#recordDetailScreen .record-detail-line{white-space:normal!important;overflow-wrap:anywhere;font-size:clamp(20px,2.5vw,30px)!important;line-height:1.22}
+#recordDetailScreen .gpv1392-heading-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end;min-width:0;max-width:100%}
+#recordDetailScreen .record-current-status{margin:0!important;min-width:0;max-width:100%}
+#recordDetailScreen .gpv139-ficha-action{padding:0!important;margin:0!important;min-width:0}
+#recordDetailScreen #gpv139FichaNew{background:#ad5b14!important;color:white!important;border:1px solid #91480b!important;min-height:44px;white-space:normal!important;text-align:center}
+#recordDetailScreen .record-detail-content{min-width:0!important;max-width:100%;padding:12px 20px!important}
+#recordDetailScreen .record-detail-section-nav{display:flex!important;flex-wrap:wrap!important;gap:7px!important;min-width:0!important;max-width:100%;overflow:visible!important;padding:8px!important}
+#recordDetailScreen .record-detail-section-btn{min-width:0!important;max-width:100%;white-space:normal!important;min-height:44px;flex:1 1 auto;justify-content:center;padding:8px!important;line-height:1.3}
+#recordDetailScreen .record-detail-section-btn span{white-space:normal!important;overflow-wrap:anywhere}
+#recordDetailScreen .gpv-li-corrections:not([hidden]){display:flex!important;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px!important}
+#recordDetailScreen .gpv-li-corrections-label{flex:1 1 180px;min-width:0}
+#recordDetailScreen .gpv-li-corrections-label small{display:none}
+#recordDetailScreen .gpv-li-corrections-buttons{display:flex!important;flex-wrap:wrap;gap:6px;max-width:100%;min-width:0}
+#recordDetailScreen .gpv-li-corrections-buttons button{white-space:normal!important;min-height:40px}
+#recordDetailScreen .record-detail-section-tools{margin-block:4px!important}
+#recordDetailScreen .gpv112-card{gap:6px;margin:6px 0;padding:10px 12px}
+#recordDetailScreen .gpv112-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#recordDetailScreen .record-detail-groups{min-width:0;max-width:100%;overflow-wrap:anywhere}
+body.records-mode #recordsPanel .records-table-wrap{width:100%!important;max-width:100%!important;overflow-x:auto!important}
+body.records-mode #recordsPanel .records-table{min-width:1180px!important;width:100%!important;height:auto!important}
+body.records-mode #recordsPanel .records-table tr,body.records-mode #recordsPanel .records-table td{height:auto!important;min-height:0!important}
+body.records-mode #recordsPanel .records-table td{white-space:normal!important;overflow-wrap:anywhere;vertical-align:middle}
+@media(max-width:1100px){
+ body.records-mode #recordsPanel .records-table-wrap{display:none!important}
+ body.records-mode #recordsPanel #recordsList{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;min-width:0!important;max-width:100%}
+ body.records-mode #recordsPanel .records-card{display:block!important;min-width:0!important;max-width:100%;height:auto!important;overflow-wrap:anywhere;padding:14px!important;border-radius:14px;background:#fff;border:1px solid #dce3eb}
+ body.records-mode #recordsPanel .records-card-extra{display:none}
+ body.records-mode #recordsPanel .records-card.is-expanded .records-card-extra{display:block}
+ body.records-mode #recordsPanel .records-card-top,body.records-mode #recordsPanel .records-card-status-row{display:flex;flex-wrap:wrap;gap:7px}
+ body.records-mode #recordsPanel .records-card-title{white-space:normal!important;overflow-wrap:anywhere}
+ body.records-mode #recordsPanel .records-card-action{height:auto!important;min-height:0!important}
+ body.records-mode #recordsPanel .records-card-footer{display:flex!important;flex-wrap:wrap;gap:8px}
+ body.records-mode #recordsPanel .records-card-footer button{flex:1 1 120px;min-width:0;white-space:normal!important}
+ #recordDetailScreen .record-detail-section-btn{flex:1 1 135px}
+}
+@media(max-width:720px){
+ body.records-mode #recordsPanel #recordsList{grid-template-columns:minmax(0,1fr)!important}
+ #recordDetailScreen.show .record-detail-shell{max-width:100vw!important;max-height:100dvh!important}
+ #recordDetailScreen .record-detail-heading{padding:12px!important;gap:8px}
+ #recordDetailScreen .gpv1392-heading-actions{width:100%;justify-content:space-between}
+ #recordDetailScreen .gpv139-ficha-action{flex:1 1 170px}
+ #recordDetailScreen #gpv139FichaNew{width:100%}
+ #recordDetailScreen .record-detail-content{padding:8px 10px!important}
+ #recordDetailScreen .record-detail-section-btn{flex:1 1 105px}
+ #recordDetailScreen .gpv-li-corrections-buttons{width:100%}
+ #recordDetailScreen .gpv-li-corrections-buttons button{flex:1 1 100px}
+}
+@media(max-width:360px){#recordDetailScreen .gpv112-pair{grid-template-columns:1fr}}
+#gpvUpdateNowBtn,#gpvUpdateLaterBtn{display:none!important}
+</style>
 </head>
 <body>
 <div id="gpv1383InteractionStatus" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -3365,7 +3422,7 @@ button[data-gpv1383-label]::before{content:attr(data-gpv1383-label)!important;po
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5l3-3M8.2 15.8l-1.3 1.3a3.5 3.5 0 0 1-5-5l3.2-3.2a3.5 3.5 0 0 1 5 0M15.8 8.2l1.3-1.3a3.5 3.5 0 1 1 5 5l-3.2 3.2a3.5 3.5 0 0 1-5 0"/></svg>
       <span><strong>CBMMG — Acessos úteis</strong><small>Sistemas e portais institucionais</small></span>
     </button>
-    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.113.9.1" target="_blank" rel="noopener noreferrer" role="menuitem">
+    <a class="app-more-menu-item" id="duvidasTecnicasMenuLink" data-menu-tone="blue" href="duvidas-tecnicas.html?v=23.9.113.9.2" target="_blank" rel="noopener noreferrer" role="menuitem">
       <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v12H9l-4 3zM9 9h6M9 13h4"/></svg>
       <span><strong>Central de Dúvidas</strong><small>Normas, manuais e orientações do aplicativo</small></span>
     </a>
@@ -3858,7 +3915,7 @@ button[data-gpv1383-label]::before{content:attr(data-gpv1383-label)!important;po
         </section>
 
         <p><strong>Horários da ocorrência (GPV):</strong> ative uma única vez em Mais → Configurações de localização. A preferência é preservada neste aparelho por usuário e o GPS retoma ao abrir o app com sessão ativa, desde que autorizado. Confirme a chegada sugerida, se houver. Os horários complementares são opcionais: sem identificação GPS, o registro da vistoria mantém sua data e hora normal, sem exigir preenchimento manual. Esse carimbo não representa necessariamente a chegada ou o encerramento. O GPS só acompanha a permanência com o app visível. Salvar a vistoria não encerra a ocorrência. Após dois minutos de permanência reconhecida no Pelotão, ou ao iniciar outra vistoria, o horário é sugerido e deve ser confirmado. Confirme o término no Painel quando houver ocorrência em aberto, inclusive quando offline (sincroniza após a vistoria), ou corrija online na Ficha nas abas Local, Processo e Localização. Divergências exigem conferência e revisão atual do registro. Não há cronômetro nem transmissão de trajetos.</p>
-        <p><strong>Vínculos do imóvel:</strong> consulte separadamente o CNPJ do proprietário e do responsável pelo uso, para preencher Razão Social e Nome Fantasia, quando disponível. Os nomes podem ser preenchidos manualmente. Nenhum telefone ou endereço será copiado nessas consultas. Dados de contato do responsável permanecem na seção própria. O motivo das correções da ficha é opcional; a auditoria e a confirmação das alterações permanecem.</p><div class="system-manual-revision">Última revisão: 14/12/2026 — V23.9.113.9.1.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. O cadastro e o seletor têm contraste reforçado, campos mais nítidos e botões de ação mais destacados. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
+        <p><strong>Vínculos do imóvel:</strong> consulte separadamente o CNPJ do proprietário e do responsável pelo uso, para preencher Razão Social e Nome Fantasia, quando disponível. Os nomes podem ser preenchidos manualmente. Nenhum telefone ou endereço será copiado nessas consultas. Dados de contato do responsável permanecem na seção própria. O motivo das correções da ficha é opcional; a auditoria e a confirmação das alterações permanecem.</p><div class="system-manual-revision">Última revisão: 14/12/2026 — V23.9.113.9.2.</div><p><strong>Ocupações:</strong> selecione uma ou mais divisões oficiais do catálogo existente. A especificação da atividade é opcional; a seleção de divisão não determina uma carga de incêndio. O cadastro e o seletor têm contraste reforçado, campos mais nítidos e botões de ação mais destacados. Registros antigos permanecem intactos se a seleção não for alterada.</p><p><strong>Fiscalização comum:</strong> o resultado é calculado pelo licenciamento e pelas irregularidades efetivamente constatadas. Dispensa de licenciamento não equivale à falta de documento obrigatório. Fluxos especiais e irregularidade exclusivamente documental de CLCB mantêm tratamento próprio. Na Ficha → Ações, Editar demanda permite combinar metas sem duplicar a vistoria; Editar irregularidades permite retirar a última marcação. Confira o INFOSCIP antes de usar Corrigir resultado: a edição não cancela autuações oficiais. As mensagens de WhatsApp seguem a situação atual da ficha. Na Fiscalização e Acessória, o primeiro link é o site oficial de fiscalização; na Liberação, o site INFOSCIP. Liberado, Notificado (irregularidades de execução) e Liberado com pendência documental recebem orientações distintas. A mensagem usa saudação, identificação da edificação e resultado em linguagem simples, sem números administrativos de REDS, PF ou PSCIP. Na liberação, orienta a procurar um profissional habilitado antes do vencimento do AVCB para providenciar a renovação; eventos temporários seguem o prazo próprio. Confira a mensagem antes de enviar.</p>
         <div class="system-manual-update-note"><strong>Padronização cadastral:</strong> os nomes, demandas e situações exibidos no Painel seguem o padrão oficial; a aba Processo Fiscalizatório também recupera automaticamente fonte e tamanho após edições ou alterações de formatação. O responsável pelo Apps Script deve instalar a rotina complementar PadronizacaoVisualIF.gs para ativar as correções na planilha e no histórico.</div>
         <div class="system-manual-update-note"><strong>Manual atualizado:</strong> este conteúdo acompanha o Painel Premium, Vistorias anteriores — 2024/2025, Consulta inteligente, Ficha modular/compacta, ações rápidas, PET, CEP opcional, conferência inteligente, menu Mais, Acessos úteis e os atalhos para os Manuais do Autuado e do Militar — Interativos.</div>
         <div class="system-manual-update-note"><strong>Regra operacional:</strong> alertas de prazo e estimativas ajudam no acompanhamento, mas não substituem a situação oficial no INFOSCIP quando a conferência for necessária.</div>
@@ -4268,7 +4325,7 @@ button[data-gpv1383-label]::before{content:attr(data-gpv1383-label)!important;po
         </button>
       </nav>
 
-      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.113.9.1" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
+      <div class="gpv106-central-wrap"><a class="gpv106-central" id="dashboardDuvidasTecnicasLink" href="duvidas-tecnicas.html?v=23.9.113.9.2" target="_blank" rel="noopener noreferrer"><span class="gpv106-central-icon" aria-hidden="true"><svg class="ui-icon" viewBox="0 0 24 24"><path d="m12 3 2.4 6.6L21 12l-6.6 2.4L12 21l-2.4-6.6L3 12l6.6-2.4L12 3Z"/><path d="M19 3v4M17 5h4"/></svg></span><span class="gpv106-central-copy"><strong>Central de Dúvidas</strong><small>Assistente técnico · Pesquisa normativa e IA</small></span><span class="gpv106-central-arrow" aria-hidden="true">›</span></a></div>
       <section class="technical-search-launcher dashboard-technical-search" aria-labelledby="dashboardTechnicalSearchTitle">
         <div class="technical-search-launcher-copy">
           <span class="technical-search-launcher-icon" aria-hidden="true">🔎</span>
@@ -4792,7 +4849,7 @@ button[data-gpv1383-label]::before{content:attr(data-gpv1383-label)!important;po
             </div>
             <button class="btn btn-primary technical-search-inline-btn" id="vistoriaTechnicalSearchBtn" type="button">Pesquisar</button>
           </div>
-          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.113.9.1" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
+          <a class="technical-consult-all" id="vistoriaDuvidasTecnicasLink" data-it-context-link href="duvidas-tecnicas.html?v=23.9.113.9.2" target="_blank" rel="noopener noreferrer">❔ Central de Dúvidas</a>
           <div class="technical-consult-group">
             <strong class="technical-consult-label">Relacionadas a esta vistoria</strong>
             <div class="technical-it-grid" id="consultaTecnicaRelacionadas"></div>
@@ -5560,6 +5617,7 @@ button[data-gpv1383-label]::before{content:attr(data-gpv1383-label)!important;po
             <span class="record-notifications-top-action">Ver notificações ›</span>
           </button>
         </div>
+        <div class="gpv1392-heading-actions">
         <div class="record-current-status">
           <span class="record-current-status-label">Situação atual</span>
           <div class="gpv-lw-status-actions">
@@ -5567,9 +5625,10 @@ button[data-gpv1383-label]::before{content:attr(data-gpv1383-label)!important;po
             <button class="gpv-lw-regularize-btn" id="recordQuickRegularizeBtn" type="button" hidden title="Registrar regularização comprovada sem nova vistoria">✓ Regularizar</button>
           </div>
         </div>
+        <div class="gpv139-ficha-action"><button type="button" id="gpv139FichaNew" class="btn btn-primary" hidden><span aria-hidden="true">＋</span> Nova vistoria neste local</button></div>
+        </div>
       </div>
 
-      <div class="gpv139-ficha-action"><button type="button" id="gpv139FichaNew" class="btn btn-primary" hidden><span aria-hidden="true">＋</span> Nova vistoria neste local</button></div>
       <div class="record-detail-loading" id="recordDetailLoading">Selecione um processo na tabela para abrir a ficha.</div>
       <div class="record-detail-content">
         <section class="record-release-settlement-highlight" id="recordReleaseDocumentSettlementHighlight" hidden>
@@ -7116,7 +7175,7 @@ button[data-gpv1383-label]::before{content:attr(data-gpv1383-label)!important;po
   <script src="config.js?v=23.9.99ln"></script>
   <script src="ocupacoes.js?v=23.9.99ln"></script>
   <script src="notificacoes-infoscip.js?v=23.9.99ln"></script>
-  <script src="app.js?v=23.9.113.9.1"></script>
+  <script src="app.js?v=23.9.113.9.2"></script>
   <script src="assets/gpv-ficha-ln.js?v=23.9.99ln" defer></script>
 
 </body>

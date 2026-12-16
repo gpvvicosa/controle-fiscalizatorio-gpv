@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.9.1';
+      const APP_VERSION = '23.9.113.9.2';
       const APP_VERSION_DATE = '16/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.1', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.2', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.9.1';
+      const APP_REVISION_UI_ = '23.9.113.9.2';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -3165,7 +3165,7 @@
       const recordsState = {
         pagina: 1,
         // V23.9.99kd: página menor no mobile para evitar listas excessivamente longas.
-        limite: (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 720px)').matches) ? 8 : 25,
+        limite: (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1100px)').matches) ? 8 : 25,
         total: 0,
         totalPaginas: 1,
         carregando: false,
@@ -8997,7 +8997,7 @@
         const limiteLocal = Math.max(1, Number(recordsState.limite || 25));
         const inicioLocal = progressivo ? Math.max(0, (Number(recordsState.pagina || 1) - 1) * limiteLocal) : 0;
         const itens = progressivo ? todosItens.slice(inicioLocal, inicioLocal + limiteLocal) : todosItens;
-        const mobilePainel = window.matchMedia ? window.matchMedia('(max-width: 720px)').matches : window.innerWidth <= 720;
+        const mobilePainel = window.matchMedia ? window.matchMedia('(max-width: 1100px)').matches : window.innerWidth <= 1100;
         if (!itens.length) {
           const possuiFiltros = Object.values(filtrosConsultaAtuais_()).some(Boolean);
           recordsList.innerHTML = mobilePainel ? `<div class="records-empty records-empty--premium"><span class="records-empty-icon" aria-hidden="true">⌕</span><strong>${possuiFiltros ? 'Nenhum processo encontrado' : 'Nenhum registro disponível'}</strong><p>${possuiFiltros ? 'Tente remover um filtro ou usar outro termo de busca.' : 'Quando houver registros disponíveis, eles aparecerão aqui.'}</p>${possuiFiltros ? '<button type="button" class="btn btn-secondary" data-clear-record-filters>Limpar filtros</button>' : ''}</div>` : '';
@@ -9025,7 +9025,7 @@
             <td>${escapeHtml(item.tipoVistoria || '—')}</td>
             <td class="records-ficha-cell"><button class="records-ficha-btn" type="button" ${item.sincronizacaoPendente ? 'disabled title="Sincronizando com a planilha" aria-label="Aguardando sincronização"' : `data-open-record-detail="${escapeAttr(item.chave || '')}" data-record-line="${Number(item.linha || 0)}" title="Abrir Ficha do Processo" aria-label="Abrir ficha de ${escapeAttr(titulo)}"`}>
               <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9.5L19 7v13.5H6z"/><path d="M15.5 3.5V7H19M9 11h7M9 15h5"/></svg>
-            </button>${usuarioPodeOperar_() && !item.sincronizacaoPendente && item.chave ? `<button type="button" class="gpv139-row-new" data-gpv139-new="${escapeAttr(item.chave)}" data-record-line="${Number(item.linha||0)}" title="Nova vistoria neste local" aria-label="Nova vistoria neste local">＋ Nova</button>` : ''}</td>
+            </button></td>
           </tr>`;
         }).join('');
 
@@ -9053,7 +9053,7 @@
               ${atalhosCardPainelHtml_(item)}
             </div>
             <div class="records-card-action"><span>Próxima ação</span><strong>${escapeHtml(proximaAcao.principal)}</strong>${proximaAcao.detalhe ? `<small>${escapeHtml(proximaAcao.detalhe)}</small>` : ''}</div>
-            ${usuarioPodeOperar_() && !item.sincronizacaoPendente && item.chave ? `<button type="button" class="gpv139-row-new gpv139-card-new" data-gpv139-new="${escapeAttr(item.chave)}" data-record-line="${Number(item.linha||0)}">＋ Nova vistoria neste local</button>` : ''}
+            
             <div class="records-card-footer">
               <button type="button" class="records-card-expand" data-record-expand aria-expanded="false" aria-controls="records-card-extra-${indiceCard}"><span>Mais informações</span><span class="records-card-expand-chevron" aria-hidden="true">⌄</span></button>
               <button type="button" class="records-card-cta" ${item.sincronizacaoPendente ? 'disabled aria-label="Aguardando sincronização"' : `data-record-open aria-label="Abrir ficha de ${escapeAttr(titulo)}"`}><span>${item.confirmacaoServidorPendentePainel ? 'Registrada · atualizando...' : (item.sincronizacaoPendente ? 'Sincronizando...' : 'Ver ficha completa')}</span><span class="records-card-cta-icon" aria-hidden="true">${item.sincronizacaoPendente ? '↻' : '→'}</span></button>
@@ -25138,7 +25138,7 @@ function gpv115Merge_(base,local,remote){
           gpv115Put_(id,rr.payload,rr.meta);gpv115Apply_(rr.payload,id);gpv115Banner_(rr.meta);return true;
         }finally{gpv115Reviewing_=false;}
       }
-      async function gpv115Sync_(estado='em_andamento',force=false){
+      async function gpv115Sync_(estado='em_andamento',force=false,preflight=false){
         if(gpv115Busy_||gpv115Applying_||gpv115Reviewing_||!navigator.onLine||!usuarioPodeOperar_())return false;
         const id=String(currentRecordId),user=String(authState.usuario?.id||''),sent=gpv115Clean_(buildPayload());
         if(!id||!user)return false;
@@ -25161,33 +25161,55 @@ function gpv115Merge_(base,local,remote){
           if(r.needsBase){
             // Sem base confiável (rascunho antigo/offline): divergências exigem escolha explícita.
             const review=gpv115Merge_(null,sent,r.payload);
-            if(review.conflicts.length){gpv115Banner_(r.meta,'Rascunho local sem revisão de referência. Revise antes de sincronizar.');if(!force)return false;await gpv115Resolve_(id,user,sent,{...r,conflicts:review.conflicts});return false;}
+            if(review.conflicts.length){gpv115Banner_(r.meta,'Rascunho local sem revisão de referência. Revise antes de sincronizar.');if(!force)return false;const resolved=await gpv115Resolve_(id,user,sent,{...r,conflicts:review.conflicts});return preflight&&resolved;}
           }
-          if(r.conflicts?.length){gpv115Banner_(r.meta,'Divergência detectada. Revise antes de registrar.');if(force)await gpv115Resolve_(id,user,sent,r);return false;}
+          if(r.conflicts?.length){gpv115Banner_(r.meta,'Divergência detectada. Revise antes de registrar.');if(force){const resolved=await gpv115Resolve_(id,user,sent,r);return preflight&&resolved;}return false;}
           const altered=!gpv115Eq_(sent,r.payload);
           const focus=document.activeElement;if(altered&&!force&&focus?.matches?.('input,select,textarea,[contenteditable=true]'))return false;
           gpv115Put_(id,r.payload,r.meta);
           if(altered)gpv115Apply_(r.payload,id);
           gpv115Banner_(r.meta);
           void gpv115ReleaseIdle_(id);
-          if(force&&altered){appStatus.textContent='Dados recebidos de outro militar. Confira o formulário antes de registrar.';return false;}
+          if(force&&altered&&!preflight){appStatus.textContent='Dados recebidos de outro militar. Confira o formulário antes de registrar.';return false;}
           return true;
         }catch(e){gpv115Banner_(gpv115Get_(id)?.meta,e?.message||'Sincronização pendente.');return false;}
         finally{gpv115Busy_=false;}
       }
-      async function gpv115PrepareFinal_(){
+      // V113.9.2: wait for an existing shared-draft write, without creating a parallel write.
+      async function gpv1392AguardarColaboracao_(id,user){
+        const deadline=Date.now()+22000;
+        while(gpv115Busy_||gpv115Applying_||gpv115Reviewing_){
+          if(!gpv115Current_(id,user)||Date.now()>=deadline)return false;
+          appStatus.textContent='Aguardando a conferência colaborativa em andamento...';
+          await new Promise(resolve=>setTimeout(resolve,150));
+        }
+        return gpv115Current_(id,user);
+      }
+      function gpv1392AvisarFinal_(fallback){
+        const msg=document.querySelector('#gpv115NativeNotice:not([hidden]) span')?.textContent||'';
+        gpv1361Alerta_('Registro preservado — confira a pendência',msg&&!msg.startsWith('Preenchimento colaborativo')?msg:fallback,()=>rolarCampoValidacaoGuiada_(null,document.getElementById('gpv115NativeNotice')));
+      }
+      async function gpv115PrepareFinal_(preflight=false){
         if(!usuarioPodeOperar_())return {ok:true,native:false};
+        const id=String(currentRecordId),user=String(authState.usuario?.id||'');
         const prior=gpv115Get_();
         let enabled;try{enabled=await gpv115Cap_();}catch(e){gpv115Banner_(prior?.meta,'Servidor indisponível. Seu rascunho permanece neste aparelho.');return {ok:false};}
+        if(!gpv115Current_(id,user))return {ok:false};
         if(!enabled&&!(prior?.meta?.rev>0)&&(navigator.onLine||gpv115Capability_===false))return {ok:true,native:false};
         if(!navigator.onLine){
           // A fila normal preserva o registro do militar único. A revisão será checada no servidor.
           if(Object.keys(prior?.meta?.participants||{}).length>1||Object.keys(prior?.meta?.pending||{}).length){gpv115Banner_(prior?.meta,'Vistoria compartilhada: conecte-se para conferir as contribuições antes de concluir.');return {ok:false};}
           return {ok:true,native:true,base:prior?.base||null,rev:prior?.meta?.rev??null,baseToken:prior?.meta?.baseToken||''};
         }
-        if(!enabled||!await gpv115Sync_('em_andamento',true)){gpv115Banner_(gpv115Get_()?.meta,'Confira a sincronização ou as divergências antes de registrar.');return {ok:false};}
+        if(!enabled){gpv115Banner_(prior?.meta,'Servidor colaborativo indisponível. Rascunho preservado.');return {ok:false};}
+        if(!await gpv1392AguardarColaboracao_(id,user)){gpv115Banner_(gpv115Get_()?.meta,'A conferência colaborativa ainda está em andamento. Rascunho preservado; tente novamente após terminar.');return {ok:false};}
+        if(!await gpv115Sync_('em_andamento',true,preflight)){
+          const notice=document.querySelector('#gpv115NativeNotice:not([hidden]) span')?.textContent||'';
+          if(!notice||notice.startsWith('Preenchimento colaborativo'))gpv115Banner_(gpv115Get_()?.meta,'A vistoria mudou ou a conferência não terminou. Confira os dados antes de registrar.');
+          return {ok:false};
+        }
         const s=gpv115Get_();if(!s||Object.keys(s.meta.pending||{}).length)return {ok:false};
-        if(gpv115PhotosPending_(s.base)){gpv115Banner_(s.meta,'Existem fotografias aguardando sincronização.');return {ok:false};}
+        if(!preflight&&gpv115PhotosPending_(s.base)){gpv115Banner_(s.meta,'Existem fotografias aguardando sincronização.');return {ok:false};}
         return {ok:true,native:true,base:s.base,rev:s.meta.rev,baseToken:s.meta.baseToken};
       }
       async function gpv115BeforeSend_(payload){
@@ -25210,7 +25232,7 @@ function gpv115Merge_(base,local,remote){
         payload._appRegistroId = currentRecordId;
         try {
           if(gpv115Applying_)return false;
-          if(await gpv115Cap_())return await gpv115Sync_(estado,!silencioso);
+          if(await gpv115Cap_()){if(submitting&&silencioso&&estado==='em_andamento')return false;return await gpv115Sync_(estado,!silencioso);}
           if(gpv115Get_()?.meta?.rev>0)return false;
           await apiRequest('config', { consulta: 'rascunho_salvar', estado, payload }, 18000);
           atualizarEstadoSalvamentoIrregularidades_('synced', '✓ Salva e sincronizada');
@@ -25265,7 +25287,7 @@ function gpv115Merge_(base,local,remote){
 
       function agendarSincronizacaoRascunhoCompartilhado_() {
         clearTimeout(sharedDraftSyncTimer);
-        sharedDraftSyncTimer = setTimeout(() => sincronizarRascunhoCompartilhado_('em_andamento', true), 1800);
+        sharedDraftSyncTimer = setTimeout(() => {if(!submitting)void sincronizarRascunhoCompartilhado_('em_andamento', true);}, 1800);
       }
 
       async function concluirParcialmente_() {
@@ -26249,6 +26271,7 @@ function gpv115Merge_(base,local,remote){
         }
 
         submitting = true;
+        clearTimeout(sharedDraftSyncTimer);
         if (submitBtn) {
           submitBtn.disabled = true;
           submitBtn.setAttribute('aria-busy', 'true');
@@ -26274,6 +26297,12 @@ function gpv115Merge_(base,local,remote){
               'info'
             );
           }
+        }
+        if(usuarioPodeOperar_() && navigator.onLine){
+          appStatus.textContent='Conferindo contribuições da equipe...';
+          saveDraft();
+          const check=await gpv115PrepareFinal_(true);
+          if(!check.ok){gpv1392AvisarFinal_('Não foi possível concluir a conferência colaborativa. O rascunho foi mantido.');return;}
         }
         if (ehVistoriaAcessoria_() && navigator.onLine) {
           const registroConsulta=String(currentRecordId||''),militarConsulta=String(authState.usuario?.id||'');
@@ -34137,7 +34166,7 @@ function gpv115Merge_(base,local,remote){
         carregarRegistros_(true, { forcar:true, motivo:'quantidade por página' });
       });
       try {
-        const mqPainel = window.matchMedia('(max-width: 720px)');
+        const mqPainel = window.matchMedia('(max-width: 1100px)');
         mqPainel.addEventListener?.('change', () => {
           if (!document.body.classList.contains('records-mode')) return;
           renderizarRegistros_();
