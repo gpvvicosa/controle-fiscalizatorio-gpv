@@ -107,8 +107,8 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.8.4';
-      const APP_VERSION_DATE = '14/12/2026';
+      const APP_VERSION = '23.9.113.9';
+      const APP_VERSION_DATE = '16/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
       // V23.9.99gw — estabilização: retomada menos agressiva, configuração sincronizada por janela e cache documental sob demanda.
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.8.4', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.8.4';
+      const APP_REVISION_UI_ = '23.9.113.9';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -9025,7 +9025,7 @@
             <td>${escapeHtml(item.tipoVistoria || '—')}</td>
             <td class="records-ficha-cell"><button class="records-ficha-btn" type="button" ${item.sincronizacaoPendente ? 'disabled title="Sincronizando com a planilha" aria-label="Aguardando sincronização"' : `data-open-record-detail="${escapeAttr(item.chave || '')}" data-record-line="${Number(item.linha || 0)}" title="Abrir Ficha do Processo" aria-label="Abrir ficha de ${escapeAttr(titulo)}"`}>
               <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9.5L19 7v13.5H6z"/><path d="M15.5 3.5V7H19M9 11h7M9 15h5"/></svg>
-            </button></td>
+            </button>${usuarioPodeOperar_() && !item.sincronizacaoPendente && item.chave ? `<button type="button" class="gpv139-row-new" data-gpv139-new="${escapeAttr(item.chave)}" data-record-line="${Number(item.linha||0)}" title="Nova vistoria neste local" aria-label="Nova vistoria neste local">＋ Nova</button>` : ''}</td>
           </tr>`;
         }).join('');
 
@@ -9053,6 +9053,7 @@
               ${atalhosCardPainelHtml_(item)}
             </div>
             <div class="records-card-action"><span>Próxima ação</span><strong>${escapeHtml(proximaAcao.principal)}</strong>${proximaAcao.detalhe ? `<small>${escapeHtml(proximaAcao.detalhe)}</small>` : ''}</div>
+            ${usuarioPodeOperar_() && !item.sincronizacaoPendente && item.chave ? `<button type="button" class="gpv139-row-new gpv139-card-new" data-gpv139-new="${escapeAttr(item.chave)}" data-record-line="${Number(item.linha||0)}">＋ Nova vistoria neste local</button>` : ''}
             <div class="records-card-footer">
               <button type="button" class="records-card-expand" data-record-expand aria-expanded="false" aria-controls="records-card-extra-${indiceCard}"><span>Mais informações</span><span class="records-card-expand-chevron" aria-hidden="true">⌄</span></button>
               <button type="button" class="records-card-cta" ${item.sincronizacaoPendente ? 'disabled aria-label="Aguardando sincronização"' : `data-record-open aria-label="Abrir ficha de ${escapeAttr(titulo)}"`}><span>${item.confirmacaoServidorPendentePainel ? 'Registrada · atualizando...' : (item.sincronizacaoPendente ? 'Sincronizando...' : 'Ver ficha completa')}</span><span class="records-card-cta-icon" aria-hidden="true">${item.sincronizacaoPendente ? '↻' : '→'}</span></button>
@@ -10710,6 +10711,7 @@
         recordReleaseDocumentSettlementRegistroAtual = null;
         recordFineCheckRegistroAtual = null;
         recordDetailRegistroAtual = null;
+        gpv139MostrarAcoes_(null);
         recordFineEstimateRegistroAtual = null;
         recordCorrectionRegistroAtual = null;
         recordResultRegistroAtual = null;
@@ -15311,6 +15313,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         if (recordCurrentStatus) recordCurrentStatus.className = `record-current-status ${classeStatus_(situacao)}`;
         if (recordQuickActionsPanel) recordQuickActionsPanel.hidden = false;
         if (recordQuickNewPetBtn) recordQuickNewPetBtn.hidden = !petFicha;
+        gpv139MostrarAcoes_(registro);
         if (blocoRecuperacaoEnderecoResponsavel) void consultarRecuperacaoEnderecoResponsavelFicha_(registro, cepResponsavelFicha);
         configurarCorrecaoFicha_(registro);
         configurarCorrecaoResultadoFicha_(registro);
@@ -15338,21 +15341,63 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         }
       }
 
+      // V113.9: snapshot cadastral explícito, sem ID, resultado ou dados de execução.
       function dadosSegurosFichaParaNovaAcao_(registro) {
-        const cnpj = valorCampoFicha_(registro, 'CNPJ');
-        const cpf = valorCampoFicha_(registro, 'CPF');
-        return {
-          documento: cnpj || cpf || '',
-          nomeFantasia: registroEhPetFicha_(registro) ? '' : (valorCampoFicha_(registro, 'Nome Fantasia') || registro?.titulo || ''),
-          razaoSocial: valorCampoFicha_(registro, 'Razão Social'),
-          cep: valorCampoFicha_(registro, 'CEP'),
-          endereco: valorCampoFicha_(registro, 'Endereço do estabelecimento', 'Endereço'),
-          numero: valorCampoFicha_(registro, 'Nº', 'Número'),
-          complemento: valorCampoFicha_(registro, 'Complemento'),
-          bairro: valorCampoFicha_(registro, 'Bairro'),
-          cidade: valorCampoFicha_(registro, 'Cidade', 'Município'),
-          area: valorCampoFicha_(registro, 'Área m²', 'Área')
+        const campo = (...rotulos) => {
+          for (const rotulo of rotulos) {
+            const valor = valorCampoFicha_(registro, rotulo);
+            if (String(valor || '').trim() && !['—','-'].includes(String(valor).trim())) return String(valor).trim();
+          }
+          return '';
         };
+        const documento = campo('CNPJ','CPF do estabelecimento','CPF/CNPJ do estabelecimento','CNPJ/CPF');
+        const d = digits(documento);
+        const pet = registroEhPetFicha_(registro);
+        return {
+          documento: [11,14].includes(d.length) ? d : '',
+          nomeFantasia: pet ? '' : (campo('Nome Fantasia','Nome fantasia do estabelecimento') || registro?.titulo || ''),
+          razaoSocial: campo('Razão Social'),
+          cep: campo('CEP','CEP da edificação'),
+          endereco: campo('Endereço do estabelecimento','Logradouro','Endereço'),
+          numero: campo('Nº','Número','Número do imóvel'),
+          complemento: campo('Complemento'), bairro: campo('Bairro'), cidade: campo('Cidade','Município'),
+          area: campo('Área m²','Área (m²)','Área'), pavimentos: campo('Pavimentos'), altura: campo('Altura','Altura (m)'),
+          ocupacao: campo('Ocupação','Ocupação / Divisão','Divisão'),
+          proprietarioEdificacao: campo('Proprietário da edificação'),
+          proprietarioDocumento: campo('CPF/CNPJ do proprietário'),
+          proprietarioNomeFantasia: campo('Nome Fantasia do proprietário'),
+          responsavelUso: campo('Responsável pelo uso'),
+          responsavelUsoDocumento: campo('CPF/CNPJ do responsável pelo uso'),
+          responsavelUsoNomeFantasia: campo('Nome Fantasia do responsável pelo uso'),
+          pscip: pet ? '' : projetoPscipOperacional_(campo('Nº do PSCIP / Projeto','Nº PSCIP','Nº do PSCIP','Nº do Projeto','Processo antigo')),
+          data: campo('Data e hora','Carimbo de data/hora'),
+          coordenadas: extrairCoordenadasMapa_(registro?.localizacao?.latitude || campo('Latitude'),registro?.localizacao?.longitude || campo('Longitude'),registro?.localizacao?.coordenadas || campo('Coordenadas','Coordenadas geográficas'))
+        };
+      }
+
+      function gpv139Identidade_(d) {
+        if (!d?.documento || !d.cidade || !d.endereco || !d.numero) return '';
+        return [digits(d.documento),d.cidade,d.endereco,d.numero,d.bairro,d.complemento].map(normalize).join('|');
+      }
+      function gpv139Data_(valor) {
+        const m=String(valor||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+        return m ? new Date(+m[3],+m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)).getTime() : timestampLinhaTempoProcesso_(valor);
+      }
+      async function gpv139FonteMaisRecente_(registro) {
+        const d = dadosSegurosFichaParaNovaAcao_(registro);
+        if (!navigator.onLine || !gpv139Identidade_(d) || registroEhPetFicha_(registro)) return registro;
+        try {
+          const r = await apiRequest('config',{consulta:'historico_local_nova_vistoria',filtros:{cidade:d.cidade,endereco:d.endereco,numero:d.numero,bairro:d.bairro,identificador:d.documento}},9000,{silentSuccess:true,noRetry:true});
+          const candidatos = Array.isArray(r?.itens) ? r.itens : [];
+          const atual = gpv139Data_(d.data);
+          const item = candidatos.find(x => x?.chave && x.chave!==registro.chave && atual>0 && gpv139Data_(x.carimbo)>atual && digits(x.cnpj||x.cpf||'')===d.documento);
+          if (!item) return registro;
+          const nova = await consultarRegistroComRetry_(item.chave,Number(item.linha||0),true);
+          const nd = dadosSegurosFichaParaNovaAcao_(nova);
+          // Somente uma ficha mais recente do MESMO estabelecimento e endereço completo.
+          if (nova?.chave===item.chave && !registroEhPetFicha_(nova) && gpv139Data_(nd.data)>atual && gpv139Identidade_(nd)===gpv139Identidade_(d)) return nova;
+        } catch (_) { /* consulta auxiliar: a ficha selecionada permanece utilizável */ }
+        return registro;
       }
 
       function preencherCidadeNovaAcao_(cidade) {
@@ -15406,68 +15451,129 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         set('complemento', dados.complemento);
         set('bairro', dados.bairro);
         set('area', dados.area);
+        set('pavimentos', dados.pavimentos);
+        set('altura', dados.altura);
+        for (const id of ['proprietarioEdificacao','proprietarioDocumento','proprietarioNomeFantasia','responsavelUso','responsavelUsoDocumento','responsavelUsoNomeFantasia']) set(id,dados[id]);
+        if (dados.ocupacao) restaurarOcupacoesSelecionadas(dados.ocupacao);
+        if (dados.pscip) {
+          if (possuiPscipSelect) possuiPscipSelect.value='sim';
+          set('pscip',dados.pscip);
+          syncPscip_();
+        }
+        atualizarInterfaceIdentificador_(tipoIdentificador_(dados.documento));
+        if (dados.documento.length===14) { cnpjAssociadoDadosEmpresa=dados.documento; ultimoCnpjConsultado=dados.documento; }
         preencherCidadeNovaAcao_(dados.cidade);
         agendarConferenciaCidadePorCep_(250);
         agendarConferenciaCidadePorEndereco_(650);
+        gpv139ReferenciaLocal_(dados);
+      }
+
+      // Coordenadas históricas são referência de mapa, nunca evidência de chegada.
+      // Não inserir automaticamente no GPS: o endereço pode ter mudado.
+      function gpv139ReferenciaLocal_(dados) {
+        const el=document.getElementById('gpv139LocationReference');
+        if (!el) return;
+        const c=dados?.coordenadas;
+        el.hidden=!c;
+        const link=el.querySelector('a');
+        if(c && link) link.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.lat+','+c.lon);
+        else link?.removeAttribute('href');
+      }
+      let gpv139Abrindo_=false;
+      function gpv139PodeReusar_(r) {return !!(usuarioPodeOperar_() && r?.chave && Array.isArray(r.campos) && r.campos.length);}
+      function gpv139MostrarAcoes_(r) {
+        const pode=gpv139PodeReusar_(r);
+        const top=document.getElementById('gpv139FichaNew'); if(top) top.hidden=!pode;
+        if(recordQuickNewInspectionBtn) recordQuickNewInspectionBtn.hidden=!pode;
+        if(recordQuickScheduleBtn) recordQuickScheduleBtn.hidden=!pode;
+        if(recordQuickNewPetBtn && !pode) recordQuickNewPetBtn.hidden=true;
       }
 
       async function iniciarNovaVistoriaDaFicha_(opcoes = {}) {
-        const registro = recordDetailRegistroAtual;
-        if (!registro) return;
-        const pet = Boolean(opcoes.pet);
-        prepararFormularioNovaVistoria_(pet ? 'Novo PET deste organizador' : 'Nova vistoria deste local');
-        await mostrarVistaFormulario_();
-        if (pet) {
-          aplicarFluxoVistoria_('liberacao', { silencioso: true });
-          const demanda = document.getElementById('demandaPrincipal');
-          if (demanda) demanda.value = 'PET';
-          aplicarModoEventoDeclaratorio_({ silencioso: true });
-          atualizarOpcoesSancaoPorFluxo_();
-          fluxoLiberacaoBtn?.classList.remove('is-active');
-          fluxoLiberacaoBtn?.setAttribute('aria-pressed', 'false');
-          fluxoPetBtn?.classList.add('is-active');
-          fluxoPetBtn?.setAttribute('aria-pressed', 'true');
-          preencherCamposSegurosNovaVistoria_(registro, { apenasOrganizadorPet: true });
-          if (appStatus) appStatus.textContent = 'Novo PET iniciado com somente CNPJ e Razão Social do organizador. Evento, endereço, PSCIP, AVCB e resultado permanecem em branco.';
-        } else {
-          preencherCamposSegurosNovaVistoria_(registro);
-          if (appStatus) appStatus.textContent = 'Nova vistoria iniciada com identificação e endereço reaproveitados. Tipo, demanda, PSCIP, PF, sanção e resultado não foram copiados.';
-        }
-        scheduleDraftSave();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const original = opcoes.registro || recordDetailRegistroAtual;
+        if (!gpv139PodeReusar_(original) || gpv139Abrindo_) return;
+        gpv139Abrindo_=true;
+        try {
+          const usuario=String(authState.usuario?.id||'');
+          const registro = opcoes.pet ? original : await gpv139FonteMaisRecente_(original);
+          const dados=dadosSegurosFichaParaNovaAcao_(registro);
+          if (!usuarioPodeOperar_()||usuario!==String(authState.usuario?.id||'')) return;
+          const escolha=opcoes.pet?'pet':await escolherOpcaoGpv_(
+            `${dados.nomeFantasia || dados.razaoSocial || 'Local selecionado'}${dados.data ? ' • dados de '+dados.data : ''}. A nova vistoria é independente. Confira e atualize os dados necessários.`,
+            [{titulo:'Fiscalização',subtitulo:'Nova fiscalização do local',valor:'fiscalizacao'},
+             {titulo:'Vistoria Acessória',subtitulo:'Retorno a PF anterior elegível',valor:'acessoria'},
+             {titulo:'Liberação comum',subtitulo:'P01002',valor:'liberacao'},
+             {titulo:'PET',subtitulo:'P01003 — novo evento neste local',valor:'pet_local'},
+             {titulo:'Programar nova vistoria',subtitulo:'Cadastrar para outra data',valor:'programar'}],
+             'Nova vistoria neste local',{rotuloCancelar:'Cancelar'});
+          if (!escolha || !usuarioPodeOperar_()||usuario!==String(authState.usuario?.id||'')) return;
+          if (escolha==='programar') { programarNovaVistoriaDaFicha_(registro); return; }
+          const pet=escolha==='pet'||escolha==='pet_local';
+          if (!prepararFormularioNovaVistoria_('Nova vistoria neste local')) return;
+          await mostrarVistaFormulario_();
+          aplicarFluxoVistoria_(pet||escolha==='liberacao'?'liberacao':'fiscalizacao',{silencioso:true});
+          if(pet || escolha==='acessoria') {
+            const demanda=document.getElementById('demandaPrincipal');
+            if(demanda) demanda.value=pet?'PET':'Vistoria Acessória';
+            sincronizarDemandasEspeciais_();
+            aplicarModoEventoDeclaratorio_({silencioso:true});
+            atualizarOpcoesSancaoPorFluxo_();
+            sincronizarVistoriaAcessoria_();
+          }
+          preencherCamposSegurosNovaVistoria_(registro,{apenasOrganizadorPet:escolha==='pet'});
+          if(pet) {
+            // Novo evento nunca herda nome, PSCIP, AVCB, resultado ou PF do evento anterior.
+            for(const id of ['nomeFantasia','eventoNome','pscip','petAvcbNumero','petAvcbEmissao','petAvcbValidade']) {const el=document.getElementById(id);if(el)el.value='';}
+            fluxoLiberacaoBtn?.classList.remove('is-active'); fluxoLiberacaoBtn?.setAttribute('aria-pressed','false');
+            fluxoPetBtn?.classList.add('is-active'); fluxoPetBtn?.setAttribute('aria-pressed','true');
+          }
+          // O PF só pode ser obtido pelo mecanismo de consulta e validação existente.
+          // Não reaproveita identificador, sanção, histórico ou autoria do registro anterior.
+          capturarEstadoInicialVistoria_();
+          // A escolha explícita de nova vistoria é a primeira ação operacional.
+          // Salva o novo rascunho, sem finalizar ou alterar a Ficha de origem.
+          ativarInicioEfetivoVistoria_('nova vistoria a partir da Ficha');
+          saveDraft();
+          if(appStatus) appStatus.textContent='Nova vistoria independente: confira os dados reaproveitados. Nenhum registro anterior será alterado por este preenchimento.';
+          scheduleDraftSave();
+          // Endereço conhecido: não repete o aviso genérico de histórico nesta abertura.
+          // Alterações de endereço continuam disparando a consulta habitual.
+          historicoLocalNovaVistoriaEstado_.form.assinaturaResolvida=assinaturaHistoricoLocalNovaVistoria_(filtrosHistoricoLocalNovaVistoria_('form'));
+          if(escolha==='acessoria') agendarConsultaProcessoPf_('form',100);
+          window.scrollTo({top:0,behavior:'smooth'});
+        } finally {gpv139Abrindo_=false;}
       }
 
-      function programarNovaVistoriaDaFicha_() {
-        const registro = recordDetailRegistroAtual;
-        if (!registro) return;
+      function programarNovaVistoriaDaFicha_(registro = recordDetailRegistroAtual) {
+        if (!gpv139PodeReusar_(registro)) return;
         const dados = dadosSegurosFichaParaNovaAcao_(registro);
         fecharDetalheRegistro_({ restaurarContexto: false });
         abrirModalPreparacao_();
-        const set = (id, valor) => {
-          const el = document.getElementById(id);
-          if (el && valor != null) el.value = String(valor);
-        };
-        const d = digits(dados.documento || '');
-        set('prepareCnpj', d.length === 14 ? formatarCnpjTela_(d) : (d.length === 11 ? formatarCpfTela_(d) : dados.documento));
-        set('prepareNomeFantasia', dados.nomeFantasia);
-        set('prepareRazaoSocial', dados.razaoSocial);
-        set('prepareArea', dados.area);
-        set('prepareCep', formatarCepCliente_(dados.cep));
-        set('prepareEndereco', dados.endereco);
-        set('prepareNumero', dados.numero);
-        set('prepareBairro', dados.bairro);
-        definirCidadePreparacao_(dados.cidade || appConfig?.padroes?.cidade || 'Viçosa');
-        set('prepareTipo', '');
-        set('prepareDemanda', '');
-        set('preparePscip', 'PRJ');
-        set('preparePf', '');
-        set('prepareEventoDeclaracaoNumero', '');
-        atualizarCamposPreparacaoPorTipo_();
-        const status = document.getElementById('prepareCnpjStatus');
-        if (status) {
-          status.textContent = 'Dados básicos reaproveitados da Ficha. Confira e escolha o tipo/data da nova vistoria.';
-          status.className = 'lookup-status show info';
-        }
+        const set = (id, valor) => { const el=document.getElementById(id); if(el) el.value=String(valor??''); };
+        const d=digits(dados.documento);
+        set('prepareCnpj',d.length===14?formatarCnpjTela_(d):d.length===11?formatarCpfTela_(d):'');
+        set('prepareNomeFantasia',dados.nomeFantasia);set('prepareRazaoSocial',dados.razaoSocial);
+        set('prepareArea',dados.area);set('prepareCep',formatarCepCliente_(dados.cep));
+        set('prepareEndereco',dados.endereco);set('prepareNumero',dados.numero);set('prepareBairro',dados.bairro);
+        definirCidadePreparacao_(dados.cidade||appConfig?.padroes?.cidade||'Viçosa');
+        set('prepareTipo','');set('prepareDemanda','');set('preparePscip',dados.pscip||'PRJ');set('preparePf','');
+        set('preparePavimentos',dados.pavimentos);set('prepareAltura',dados.altura);
+        restaurarOcupacoesPreparacao_(dados.ocupacao||'');
+        set('prepareEventoDeclaracaoNumero','');atualizarCamposPreparacaoPorTipo_();
+        if(d.length===14) ultimoCnpjPreparacaoConsultado=d;
+        const status=document.getElementById('prepareCnpjStatus');
+        if(status){status.textContent='Nova programação independente. Confira os dados cadastrais e escolha o tipo/data.';status.className='lookup-status show info';}
+      }
+
+      async function gpv139DoPainel_(el) {
+        if(!usuarioPodeOperar_()||gpv139Abrindo_)return;
+        const chave=String(el.dataset.gpv139New||''); if(!chave)return;
+        const usuario=String(authState.usuario?.id||'');
+        let registro=lerCacheFicha_(chave)?.registro;
+        if(navigator.onLine) {try{registro=await consultarRegistroComRetry_(chave,Number(el.dataset.recordLine||0),true);}catch(_) {}}
+        if(usuario!==String(authState.usuario?.id||'')||gpv139Abrindo_)return;
+        if(!gpv139PodeReusar_(registro)||registro.chave!==chave){await avisarGpv_('Não foi possível consultar os dados da Ficha. Tente novamente com internet.','Nova vistoria');return;}
+        await iniciarNovaVistoriaDaFicha_({registro});
       }
 
       // MR — copia todos os dados disponíveis do responsável em bloco organizado.
@@ -15564,6 +15670,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
 
       function estadoCarregandoFicha_(mensagem = 'Carregando ficha do processo...') {
+        gpv139MostrarAcoes_(null);
         recordDetailScreen?.classList.add('is-detail-loading');
         recordDetailScreen?.classList.remove('is-detail-error');
         recordDetailLoading.hidden = false;
@@ -15571,6 +15678,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       }
 
       function estadoErroFicha_(mensagem) {
+        gpv139MostrarAcoes_(null);
         recordDetailScreen?.classList.remove('is-detail-loading');
         recordDetailScreen?.classList.add('is-detail-error');
         recordDetailLoading.hidden = false;
@@ -25459,6 +25567,7 @@ function gpv115Merge_(base,local,remote){
       }
 
       function resetForm(preservarRascunhoAtual = false, limpezaForte = false) {
+        gpv139ReferenciaLocal_(null);
         gpv115LeaseId_='';gpv115LeaseView_={};gpv115LeaseGroup_='';gpv115PaintLeases_();
         gpv115Banner_();
         restaurarPainelProgramadas_(false);
@@ -33994,6 +34103,11 @@ function gpv115Merge_(base,local,remote){
         }
         if (card) abrirDetalheRegistro_(card.dataset.recordKey || '', Number(card.dataset.recordLine || 0));
       });
+      document.addEventListener('click',event=>{
+        const btn=event.target.closest?.('[data-gpv139-new]');if(!btn)return;
+        event.preventDefault();event.stopPropagation();
+        void gpv1383Run_(btn,'Consultando dados...',()=>gpv139DoPainel_(btn));
+      },true);
       recordsTableBody?.addEventListener('click', async event => {
         const copiarPf = event.target.closest('[data-copy-record-pf]');
         if (copiarPf) {
@@ -34056,9 +34170,11 @@ function gpv115Merge_(base,local,remote){
       recordDetailCloseBtn?.addEventListener('click', fecharDetalheRegistro_);
       recordDetailSummaryCopyBtn?.addEventListener('click', copiarResumoOperacionalFicha_);
       recordQuickHistoryBtn?.addEventListener('click', () => selecionarSecaoFicha_('historico'));
+      form?.addEventListener('input',event=>{if(['cidade','cidadeSelect','city','otherCity','endereco','numero','bairro','complemento','cep','cnpj'].includes(event.target?.id))gpv139ReferenciaLocal_(null);});
       recordHistoryBackBtn?.addEventListener('click', () => selecionarSecaoFicha_('acoes', { focar: true }));
-      recordQuickNewInspectionBtn?.addEventListener('click', () => { void iniciarNovaVistoriaDaFicha_(); });
-      recordQuickScheduleBtn?.addEventListener('click', programarNovaVistoriaDaFicha_);
+      recordQuickNewInspectionBtn?.addEventListener('click', () => { void gpv1383Run_(recordQuickNewInspectionBtn,'Preparando...',()=>iniciarNovaVistoriaDaFicha_()); });
+      recordQuickScheduleBtn?.addEventListener('click', () => { const r=recordDetailRegistroAtual; if(gpv139PodeReusar_(r)) void gpv1383Run_(recordQuickScheduleBtn,'Consultando dados...',async()=>programarNovaVistoriaDaFicha_(await gpv139FonteMaisRecente_(r))); });
+      document.getElementById('gpv139FichaNew')?.addEventListener('click',event=>{void gpv1383Run_(event.currentTarget,'Preparando...',()=>iniciarNovaVistoriaDaFicha_());});
       recordQuickNewPetBtn?.addEventListener('click', () => { void iniciarNovaVistoriaDaFicha_({ pet: true }); });
       recordDetailBackdrop?.addEventListener('click', fecharDetalheRegistro_);
       recordCorrectionBtn?.addEventListener('click', () => abrirCorrecaoRegistro_());
