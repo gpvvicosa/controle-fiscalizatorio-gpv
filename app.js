@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.9';
+      const APP_VERSION = '23.9.113.9.1';
       const APP_VERSION_DATE = '16/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.1', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.9';
+      const APP_REVISION_UI_ = '23.9.113.9.1';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -15489,6 +15489,65 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         if(recordQuickNewPetBtn && !pode) recordQuickNewPetBtn.hidden=true;
       }
 
+      // V113.9.1 — entrada direta no formulário padrão, sem exibir a home de tipos.
+      function gpv1391TipoAtual_() {
+        if (ehFluxoLiberacao_()) return ehPet_() ? 'pet' : 'liberacao';
+        return ehVistoriaAcessoria_() ? 'acessoria' : 'fiscalizacao';
+      }
+      function gpv1391SincronizarTipo_() {
+        const seletor=document.getElementById('gpv1391Tipo');
+        if (seletor && form.dataset.gpv1391Direto===String(currentRecordId)) seletor.value=gpv1391TipoAtual_();
+      }
+      function gpv1391ModoDireto_(ativo) {
+        const bloco=document.getElementById('gpv1391TipoWrap');
+        if (ativo) form.dataset.gpv1391Direto=String(currentRecordId);
+        else delete form.dataset.gpv1391Direto;
+        if (bloco) bloco.hidden=!ativo;
+        if (ativo) gpv1391SincronizarTipo_();
+      }
+      function gpv1391TipoFormulario_(tipo, inicial=false) {
+        if (!['fiscalizacao','acessoria','liberacao','pet'].includes(tipo)) return false;
+        const anterior=gpv1391TipoAtual_();
+        if (!inicial && anterior===tipo) return true;
+        const demanda=document.getElementById('demandaPrincipal');
+        const pet=tipo==='pet', liberacao=pet||tipo==='liberacao';
+        // A demanda pertence à nova modalidade, nunca ao resultado anterior.
+        if (demanda) demanda.value=pet?'PET':tipo==='acessoria'?'Vistoria Acessória':liberacao?'Liberação':'';
+        if (!inicial) {
+          // Invalidar a consulta anterior sem mexer nos dados cadastrais editados.
+          clearTimeout(processoPfLookupTimer); processoPfLookupSequencia+=1;
+          processoAcessoriaVinculado=null;
+          if(processPfInput) processPfInput.value='';
+          limparResultadoProcessoPf_('form');
+          if(sancaoSelect) sancaoSelect.value='';
+          // PSCIP e AVCB de um PET não pertencem a uma edificação ou a outro evento.
+          if (pet || anterior==='pet') {
+            for(const id of ['pscip','petAvcbNumero','petAvcbEmissao','petAvcbValidade','eventoNome','eventoInicio','eventoTermino','eventoPublicoEstimado']) {const el=document.getElementById(id);if(el)el.value='';}
+          }
+        }
+        aplicarFluxoVistoria_(liberacao?'liberacao':'fiscalizacao',{silencioso:true});
+        const natureza=document.getElementById('natureza');
+        if(natureza) natureza.value=pet?'P01003':liberacao?'P01002':'P01001';
+        sincronizarDemandasEspeciais_();
+        aplicarModoEventoDeclaratorio_({silencioso:true});
+        atualizarOpcoesSancaoPorFluxo_();
+        gpv1391SincronizarTipo_();
+        if (!inicial) {
+          agendarConsultaProcessoPf_('form',100);
+          scheduleDraftSave();
+        }
+        return true;
+      }
+      function gpv1391RolarFormulario_() {
+        const alvo=document.getElementById('cidadeSecao');
+        // A home é retirada do layout antes da rolagem; não depende dela para abrir.
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if(form.dataset.gpv1391Direto===String(currentRecordId)) {
+            try { alvo?.scrollIntoView({behavior:'auto',block:'start'}); } catch(_) {}
+          }
+        }));
+      }
+
       async function iniciarNovaVistoriaDaFicha_(opcoes = {}) {
         const original = opcoes.registro || recordDetailRegistroAtual;
         if (!gpv139PodeReusar_(original) || gpv139Abrindo_) return;
@@ -15498,35 +15557,25 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           const registro = opcoes.pet ? original : await gpv139FonteMaisRecente_(original);
           const dados=dadosSegurosFichaParaNovaAcao_(registro);
           if (!usuarioPodeOperar_()||usuario!==String(authState.usuario?.id||'')) return;
-          const escolha=opcoes.pet?'pet':await escolherOpcaoGpv_(
+          const escolha=opcoes.pet?'pet':opcoes.programar?'programar':await escolherOpcaoGpv_(
             `${dados.nomeFantasia || dados.razaoSocial || 'Local selecionado'}${dados.data ? ' • dados de '+dados.data : ''}. A nova vistoria é independente. Confira e atualize os dados necessários.`,
-            [{titulo:'Fiscalização',subtitulo:'Nova fiscalização do local',valor:'fiscalizacao'},
-             {titulo:'Vistoria Acessória',subtitulo:'Retorno a PF anterior elegível',valor:'acessoria'},
-             {titulo:'Liberação comum',subtitulo:'P01002',valor:'liberacao'},
-             {titulo:'PET',subtitulo:'P01003 — novo evento neste local',valor:'pet_local'},
-             {titulo:'Programar nova vistoria',subtitulo:'Cadastrar para outra data',valor:'programar'}],
-             'Nova vistoria neste local',{rotuloCancelar:'Cancelar'});
+            [{titulo:'Realizar vistoria agora',subtitulo:'Abrir formulário com os dados reaproveitados; escolha a modalidade nele.',valor:'agora'},
+             {titulo:'Programar nova vistoria',subtitulo:'Definir data, vistoriador e finalidade.',valor:'programar'}],
+            'Nova vistoria neste local',{rotuloCancelar:'Cancelar'});
           if (!escolha || !usuarioPodeOperar_()||usuario!==String(authState.usuario?.id||'')) return;
           if (escolha==='programar') { programarNovaVistoriaDaFicha_(registro); return; }
-          const pet=escolha==='pet'||escolha==='pet_local';
+          if (!['agora','pet'].includes(escolha)) return;
+          const pet=escolha==='pet';
           if (!prepararFormularioNovaVistoria_('Nova vistoria neste local')) return;
           await mostrarVistaFormulario_();
-          aplicarFluxoVistoria_(pet||escolha==='liberacao'?'liberacao':'fiscalizacao',{silencioso:true});
-          if(pet || escolha==='acessoria') {
-            const demanda=document.getElementById('demandaPrincipal');
-            if(demanda) demanda.value=pet?'PET':'Vistoria Acessória';
-            sincronizarDemandasEspeciais_();
-            aplicarModoEventoDeclaratorio_({silencioso:true});
-            atualizarOpcoesSancaoPorFluxo_();
-            sincronizarVistoriaAcessoria_();
-          }
-          preencherCamposSegurosNovaVistoria_(registro,{apenasOrganizadorPet:escolha==='pet'});
+          gpv1391TipoFormulario_(pet?'pet':'fiscalizacao',true);
+          preencherCamposSegurosNovaVistoria_(registro,{apenasOrganizadorPet:pet});
           if(pet) {
-            // Novo evento nunca herda nome, PSCIP, AVCB, resultado ou PF do evento anterior.
+            // Novo PET não herda dados próprios do evento anterior.
             for(const id of ['nomeFantasia','eventoNome','pscip','petAvcbNumero','petAvcbEmissao','petAvcbValidade']) {const el=document.getElementById(id);if(el)el.value='';}
-            fluxoLiberacaoBtn?.classList.remove('is-active'); fluxoLiberacaoBtn?.setAttribute('aria-pressed','false');
-            fluxoPetBtn?.classList.add('is-active'); fluxoPetBtn?.setAttribute('aria-pressed','true');
           }
+          gpv1391ModoDireto_(true);
+          atualizarLinkRotaVistoria_();
           // O PF só pode ser obtido pelo mecanismo de consulta e validação existente.
           // Não reaproveita identificador, sanção, histórico ou autoria do registro anterior.
           capturarEstadoInicialVistoria_();
@@ -15539,8 +15588,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           // Endereço conhecido: não repete o aviso genérico de histórico nesta abertura.
           // Alterações de endereço continuam disparando a consulta habitual.
           historicoLocalNovaVistoriaEstado_.form.assinaturaResolvida=assinaturaHistoricoLocalNovaVistoria_(filtrosHistoricoLocalNovaVistoria_('form'));
-          if(escolha==='acessoria') agendarConsultaProcessoPf_('form',100);
-          window.scrollTo({top:0,behavior:'smooth'});
+          agendarConsultaProcessoPf_('form',100);
+          gpv1391RolarFormulario_();
         } finally {gpv139Abrindo_=false;}
       }
 
@@ -15549,6 +15598,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         const dados = dadosSegurosFichaParaNovaAcao_(registro);
         fecharDetalheRegistro_({ restaurarContexto: false });
         abrirModalPreparacao_();
+        if (!prepareInspectionModal || prepareInspectionModal.hidden) return;
+        prepareInspectionModal.dataset.gpv1391Reuso='sim';
         const set = (id, valor) => { const el=document.getElementById(id); if(el) el.value=String(valor??''); };
         const d=digits(dados.documento);
         set('prepareCnpj',d.length===14?formatarCnpjTela_(d):d.length===11?formatarCpfTela_(d):'');
@@ -15560,9 +15611,12 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         set('preparePavimentos',dados.pavimentos);set('prepareAltura',dados.altura);
         restaurarOcupacoesPreparacao_(dados.ocupacao||'');
         set('prepareEventoDeclaracaoNumero','');atualizarCamposPreparacaoPorTipo_();
+        prepareNomeFantasiaCnpjSugerido_=dados.nomeFantasia;
+        prepareInspectionModal.dataset.gpv1391Tipo='';
         if(d.length===14) ultimoCnpjPreparacaoConsultado=d;
         const status=document.getElementById('prepareCnpjStatus');
         if(status){status.textContent='Nova programação independente. Confira os dados cadastrais e escolha o tipo/data.';status.className='lookup-status show info';}
+        requestAnimationFrame(()=>{if(!prepareInspectionModal.hidden)prepareTipo?.focus();});
       }
 
       async function gpv139DoPainel_(el) {
@@ -16839,6 +16893,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         sincronizarVistoriaAcessoria_();
         sincronizarTipoLiberacao_();
         atualizarIrregularidadesFiscalizacaoUi_({ preservarSelecao: true });
+        gpv1391SincronizarTipo_();
       }
 
       function formatarDocumentoEvento_(valor) {
@@ -17224,6 +17279,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
 
       function aplicarFluxoVistoria_(fluxo, opcoes = {}) {
         const f = fluxo === 'liberacao' ? 'liberacao' : (fluxo === 'fiscalizacao' ? 'fiscalizacao' : '');
+        if (!f) gpv1391ModoDireto_(false);
         const falhasSecundarias = [];
         const etapaSegura = (nome, fn) => {
           try { return fn(); }
@@ -25390,6 +25446,7 @@ function gpv115Merge_(base,local,remote){
 
       function applyPayload(p, recordId = '') {
         if (!p || typeof p !== 'object') return;
+        if (form.dataset.gpv1391Direto && form.dataset.gpv1391Direto!==String(recordId||p._appRegistroId||currentRecordId)) gpv1391ModoDireto_(false);
         document.getElementById('gpv112Inicio').value = p._appHorarios112?.inicio || '';
         document.getElementById('gpv112Termino').value = p._appHorarios112?.termino || '';
         // Evita exibir em outro rascunho os indícios de uma vistoria anterior.
@@ -25567,6 +25624,7 @@ function gpv115Merge_(base,local,remote){
       }
 
       function resetForm(preservarRascunhoAtual = false, limpezaForte = false) {
+        gpv1391ModoDireto_(false);
         gpv139ReferenciaLocal_(null);
         gpv115LeaseId_='';gpv115LeaseView_={};gpv115LeaseGroup_='';gpv115PaintLeases_();
         gpv115Banner_();
@@ -28836,6 +28894,7 @@ function gpv115Merge_(base,local,remote){
       }
 
       function limparFormularioPreparacao_() {
+        if(prepareInspectionModal){delete prepareInspectionModal.dataset.gpv1391Reuso;delete prepareInspectionModal.dataset.gpv1391Tipo;}
         preparacaoEditandoId = '';
         preparacaoCadastroIdPendente = '';
         prepareNaturezaSugerida_ = '';
@@ -33098,7 +33157,21 @@ function gpv115Merge_(base,local,remote){
         }
         renderizarAnexosTemporarios_(document.getElementById('prepareAttachmentsList'), preparacaoAnexosExistentes_, preparacaoAnexosRemover_, preparacaoAnexosNovos_, 'prepare');
       });
-      prepareTipo?.addEventListener('change', atualizarCamposPreparacaoPorTipo_);
+      prepareTipo?.addEventListener('change', () => {
+        if (prepareInspectionModal?.dataset.gpv1391Reuso==='sim') {
+          const anterior=prepareInspectionModal.dataset.gpv1391Tipo||'';
+          const tipo=String(prepareTipo.value||'');
+          if (tipo!==anterior) {
+            clearTimeout(preparePfLookupTimer);preparePfLookupSequencia+=1;
+            if(preparePfInput)preparePfInput.value='';
+            limparResultadoProcessoPf_('prepare');
+            if(tipo==='pet'||anterior==='pet'){const projeto=document.getElementById('preparePscip');if(projeto)projeto.value='PRJ';}
+            prepareInspectionModal.dataset.gpv1391Tipo=tipo;
+          }
+          atualizarCamposPreparacaoPorTipo_();
+          if(tipo)agendarConsultaProcessoPf_('prepare',100);
+        } else atualizarCamposPreparacaoPorTipo_();
+      });
       document.querySelectorAll('[data-prepare-irregularidade-previa]').forEach(el => el.addEventListener('change', atualizarCamposIrregularidadesPreviasPreparacao_));
       prepareAreaInput?.addEventListener('input', sincronizarNivelRiscoPreparacao_);
       prepareAreaInput?.addEventListener('change', sincronizarNivelRiscoPreparacao_);
@@ -34170,10 +34243,11 @@ function gpv115Merge_(base,local,remote){
       recordDetailCloseBtn?.addEventListener('click', fecharDetalheRegistro_);
       recordDetailSummaryCopyBtn?.addEventListener('click', copiarResumoOperacionalFicha_);
       recordQuickHistoryBtn?.addEventListener('click', () => selecionarSecaoFicha_('historico'));
+      document.getElementById('gpv1391Tipo')?.addEventListener('change',event=>{if(form.dataset.gpv1391Direto===String(currentRecordId))gpv1391TipoFormulario_(event.currentTarget.value);});
       form?.addEventListener('input',event=>{if(['cidade','cidadeSelect','city','otherCity','endereco','numero','bairro','complemento','cep','cnpj'].includes(event.target?.id))gpv139ReferenciaLocal_(null);});
       recordHistoryBackBtn?.addEventListener('click', () => selecionarSecaoFicha_('acoes', { focar: true }));
       recordQuickNewInspectionBtn?.addEventListener('click', () => { void gpv1383Run_(recordQuickNewInspectionBtn,'Preparando...',()=>iniciarNovaVistoriaDaFicha_()); });
-      recordQuickScheduleBtn?.addEventListener('click', () => { const r=recordDetailRegistroAtual; if(gpv139PodeReusar_(r)) void gpv1383Run_(recordQuickScheduleBtn,'Consultando dados...',async()=>programarNovaVistoriaDaFicha_(await gpv139FonteMaisRecente_(r))); });
+      recordQuickScheduleBtn?.addEventListener('click', () => { const r=recordDetailRegistroAtual; if(gpv139PodeReusar_(r)) void gpv1383Run_(recordQuickScheduleBtn,'Consultando dados...',()=>iniciarNovaVistoriaDaFicha_({registro:r,programar:true})); });
       document.getElementById('gpv139FichaNew')?.addEventListener('click',event=>{void gpv1383Run_(event.currentTarget,'Preparando...',()=>iniciarNovaVistoriaDaFicha_());});
       recordQuickNewPetBtn?.addEventListener('click', () => { void iniciarNovaVistoriaDaFicha_({ pet: true }); });
       recordDetailBackdrop?.addEventListener('click', fecharDetalheRegistro_);
