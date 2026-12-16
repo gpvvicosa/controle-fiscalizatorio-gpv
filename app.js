@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.9.2';
+      const APP_VERSION = '23.9.113.9.3';
       const APP_VERSION_DATE = '16/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.2', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.3', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.9.2';
+      const APP_REVISION_UI_ = '23.9.113.9.3';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -3165,7 +3165,7 @@
       const recordsState = {
         pagina: 1,
         // V23.9.99kd: página menor no mobile para evitar listas excessivamente longas.
-        limite: (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1100px)').matches) ? 8 : 25,
+        limite: (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1100px), (hover: none) and (pointer: coarse) and (max-width: 1600px)').matches) ? 8 : 25,
         total: 0,
         totalPaginas: 1,
         carregando: false,
@@ -8997,7 +8997,7 @@
         const limiteLocal = Math.max(1, Number(recordsState.limite || 25));
         const inicioLocal = progressivo ? Math.max(0, (Number(recordsState.pagina || 1) - 1) * limiteLocal) : 0;
         const itens = progressivo ? todosItens.slice(inicioLocal, inicioLocal + limiteLocal) : todosItens;
-        const mobilePainel = window.matchMedia ? window.matchMedia('(max-width: 1100px)').matches : window.innerWidth <= 1100;
+        const mobilePainel = window.matchMedia ? window.matchMedia('(max-width: 1100px), (hover: none) and (pointer: coarse) and (max-width: 1600px)').matches : window.innerWidth <= 1100;
         if (!itens.length) {
           const possuiFiltros = Object.values(filtrosConsultaAtuais_()).some(Boolean);
           recordsList.innerHTML = mobilePainel ? `<div class="records-empty records-empty--premium"><span class="records-empty-icon" aria-hidden="true">⌕</span><strong>${possuiFiltros ? 'Nenhum processo encontrado' : 'Nenhum registro disponível'}</strong><p>${possuiFiltros ? 'Tente remover um filtro ou usar outro termo de busca.' : 'Quando houver registros disponíveis, eles aparecerão aqui.'}</p>${possuiFiltros ? '<button type="button" class="btn btn-secondary" data-clear-record-filters>Limpar filtros</button>' : ''}</div>` : '';
@@ -34166,7 +34166,7 @@ function gpv115Merge_(base,local,remote){
         carregarRegistros_(true, { forcar:true, motivo:'quantidade por página' });
       });
       try {
-        const mqPainel = window.matchMedia('(max-width: 1100px)');
+        const mqPainel = window.matchMedia('(max-width: 1100px), (hover: none) and (pointer: coarse) and (max-width: 1600px)');
         mqPainel.addEventListener?.('change', () => {
           if (!document.body.classList.contains('records-mode')) return;
           renderizarRegistros_();
@@ -35307,8 +35307,8 @@ function gpv115Merge_(base,local,remote){
       function gpv112MarkSent_(payload,r){if(!gpv112Allowed_()||!payload?._appHorarios112||String(payload._appUsuarioId||'')!==String(authState.usuario.id))return;try{const a=gpv112Entries_(),e=a.find(x=>x.id===payload._appRegistroId);if(!e)return;if(r?.horarios112Confirmados===true&&Number.isSafeInteger(r?.horarios112?.revisao)){e.awaiting=false;if(!e.pending){e.inicio=r.horarios112.inicio;e.termino=r.horarios112.termino;e.revisao=r.horarios112.revisao;}gpv112SaveEntries_(a.filter(x=>x.id!==e.id||!e.termino||e.pending));}void gpv112Flush_();}catch(e){}}
       function gpv112CardFicha_(r){
         if(!gpv112Allowed_())return '';const h=r?.horarios112;
-        if(!h?.id){const carimbo=valorCampoFicha_(r,'Data e hora','Carimbo de data/hora');return '<section class="gpv112-card"><strong>Horários da ocorrência</strong><small>Início e término não registrados.</small>'+(carimbo?'<small>Data e hora do registro da vistoria: '+escapeHtml(carimbo)+'</small>':'')+'<small>O horário de registro não representa necessariamente a chegada ou o encerramento da ocorrência.</small></section>';}
-        return `<section class="gpv112-card" data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}"><strong>Horários da ocorrência</strong>${h.origem?`<small>${escapeHtml(h.origem)}</small>`:""}<div class="gpv112-pair"><div><small>Início</small><b>${escapeHtml(gpv112Fmt_(h.inicio))}</b>${h.inicio?`<button type="button" data-gpv112-copy="${escapeHtml(h.inicio.slice(11))}">Copiar horário</button>`:""}</div><div><small>Término</small><b>${h.termino?escapeHtml(gpv112Fmt_(h.termino)):'Em aberto'}</b>${h.termino?`<button type="button" data-gpv112-copy="${escapeHtml(h.termino.slice(11))}">Copiar horário</button>`:''}</div></div><details><summary>Confirmar ou corrigir horários</summary><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></section>`;
+        if(!h?.id){const carimbo=valorCampoFicha_(r,'Data e hora','Carimbo de data/hora');return '<section class="gpv112-card gpv1393-hours"><details><summary>Horários da ocorrência · Não registrados</summary><small>Início e término não registrados.</small>'+(carimbo?'<small>Data e hora do registro da vistoria: '+escapeHtml(carimbo)+'</small>':'')+'<small>O horário de registro não representa necessariamente a chegada ou o encerramento da ocorrência.</small></details></section>';}
+        return `<section class="gpv112-card gpv1393-hours" data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}"><details><summary>Horários da ocorrência · ${escapeHtml(h.inicio?gpv112Fmt_(h.inicio):"Início não informado")} / ${escapeHtml(h.termino?gpv112Fmt_(h.termino):"Término em aberto")}</summary>${h.origem?`<small>${escapeHtml(h.origem)}</small>`:""}<div class="gpv112-pair"><div><small>Início</small><b>${escapeHtml(gpv112Fmt_(h.inicio))}</b>${h.inicio?`<button type="button" data-gpv112-copy="${escapeHtml(h.inicio.slice(11))}">Copiar horário</button>`:""}</div><div><small>Término</small><b>${h.termino?escapeHtml(gpv112Fmt_(h.termino)):'Em aberto'}</b>${h.termino?`<button type="button" data-gpv112-copy="${escapeHtml(h.termino.slice(11))}">Copiar horário</button>`:''}</div></div><details><summary>Confirmar ou corrigir horários</summary><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></details></section>`;
       }
       async function gpv112Click_(ev){
         const btn=ev.target.closest('button');if(!btn||!gpv112Allowed_())return;const s=gpv112State_(), userAtClick=String(authState.usuario.id), recordAtClick=currentRecordId;
