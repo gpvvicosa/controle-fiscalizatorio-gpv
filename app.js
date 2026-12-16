@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.9.5';
+      const APP_VERSION = '23.9.113.9.6';
       const APP_VERSION_DATE = '16/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.5', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.9.6', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.9.5';
+      const APP_REVISION_UI_ = '23.9.113.9.6';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -8789,6 +8789,73 @@
         return texto;
       }
 
+      // V113.9.6 — o carimbo de registro é uma referência do envio do formulário.
+      // Nunca inferir a hora quando a planilha contém somente a data.
+      function gpv1396Carimbo_(valor) {
+        const texto = String(valor == null ? '' : valor).trim();
+        if (!texto || texto === '—' || texto === '-') return { data:'', hora:'', texto:'' };
+        const pad = n => String(n).padStart(2,'0');
+        let data = '', hora = '';
+        const iso = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/i);
+        const br = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:(?:[\s,]+|\s*(?:às|as|T|—|–)\s*)(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/i);
+        if (iso && iso[7] && iso[4]) {
+          const instante = new Date(texto);
+          if (!Number.isNaN(instante.getTime())) {
+            const partes = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', {
+              timeZone:'America/Sao_Paulo', day:'2-digit', month:'2-digit', year:'numeric',
+              hour:'2-digit', minute:'2-digit', ...(iso[6] != null ? {second:'2-digit'} : {}), hourCycle:'h23'
+            }).formatToParts(instante).map(p => [p.type,p.value]));
+            data = partes.day + '/' + partes.month + '/' + partes.year;
+            hora = partes.hour + ':' + partes.minute + (partes.second == null ? '' : ':' + partes.second);
+          }
+        } else if (iso || br) {
+          data = formatarDataPainel_(texto);
+          const m = iso || br;
+          if (m[4] != null && Number(m[4]) <= 23 && Number(m[5]) <= 59 && (m[6] == null || Number(m[6]) <= 59)) {
+            hora = pad(m[4]) + ':' + m[5] + (m[6] == null ? '' : ':' + m[6]);
+          }
+        }
+        if (!data) { const exibicao = formatarDataPainel_(texto); return { data:exibicao, hora:'', texto:exibicao }; }
+        return { data, hora, texto: data + (hora ? ' às ' + hora : '') };
+      }
+
+      function gpv1396CarimboFicha_(registro) {
+        const valores = [
+          valorCampoFicha_(registro, 'Carimbo de data/hora'),
+          valorCampoFicha_(registro, 'Data e hora'),
+          registro?.carimbo
+        ];
+        const chave = String(registro?.chave || '').trim();
+        // Se a ficha retornou só a data, consultar o mesmo registro na lista
+        // do Painel. Nunca aproveitar o horário de outro processo.
+        if (chave) {
+          const item = (recordsState.itens || []).find(x => String(x?.chave || '') === chave && !x.sincronizacaoPendente);
+          if (item) valores.push(item.carimbo);
+        }
+        const carimbos = valores.map(gpv1396Carimbo_).filter(x => x.data);
+        if (!carimbos.length) return gpv1396Carimbo_('');
+        const principal = carimbos[0];
+        return principal.hora ? principal : (carimbos.find(x => x.data === principal.data && x.hora) || principal);
+      }
+
+      function gpv1396CarimboPainelHtml_(item) {
+        const c = gpv1396Carimbo_(item?.carimbo);
+        if (!c.data) return '—';
+        // O carimbo dos itens ainda na fila é o salvamento local,
+        // não uma confirmação de envio pelo servidor.
+        const local = Boolean(item?.sincronizacaoPendente);
+        const rotulo = local ? 'Salvo no aparelho' : 'Registro do formulário';
+        const linhaHora = c.hora ? '<span class="gpv1396-carimbo-hora">' + escapeHtml((local ? 'Salvo ' : '') + c.hora) + '</span>' : '';
+        return '<span class="gpv1396-carimbo" title="' + escapeAttr(rotulo + ': ' + c.texto) + '" aria-label="' + escapeAttr(rotulo + ': ' + c.texto) + '"><span class="gpv1396-carimbo-data">' + escapeHtml(c.data) + '</span>' + linhaHora + '</span>';
+      }
+
+      function gpv1396CarimboFichaHtml_(registro) {
+        const c = gpv1396CarimboFicha_(registro);
+        const valor = c.texto || 'Não disponível';
+        return '<div class="gpv1396-registro-ficha"><span>Registro do formulário</span><strong>' + escapeHtml(valor) + '</strong>' +
+          (c.data && !c.hora ? '<small>Horário não disponível</small>' : '') + '</div>';
+      }
+
       // V23.9.99jz — nascimento usa conversão exclusiva em DD/MM/AAAA.
       // Não reutiliza o formatador genérico do Painel para evitar interpretação
       // ambígua de dia/mês em datas pessoais.
@@ -9049,7 +9116,7 @@
           const selecionado = recordsState.chaveSelecionada && recordsState.chaveSelecionada === item.chave ? ' selected' : '';
           const proximaAcao = proximaAcaoPainel_(item);
           return `<tr class="records-table-row${selecionado}" data-record-key="${escapeAttr(item.chave || '')}" data-record-line="${Number(item.linha || 0)}" data-record-pending="${item.sincronizacaoPendente ? 'true' : 'false'}" tabindex="0" aria-label="${item.confirmacaoServidorPendentePainel ? 'Vistoria registrada e aguardando confirmação visual no Painel' : (item.sincronizacaoPendente ? 'Registro salvo no aparelho e aguardando sincronização' : `Abrir ficha de ${escapeAttr(titulo)}`)}">
-            <td>${escapeHtml(formatarDataPainel_(item.carimbo))}</td>
+            <td>${gpv1396CarimboPainelHtml_(item)}</td>
             <td><strong>${destacarBuscaPainelHtml_(titulo)}</strong>${item.razaoSocial && normalize(item.razaoSocial) !== normalize(tituloBase) ? `<small>${destacarBuscaPainelHtml_(padronizarTextoCadastroCliente_(item.razaoSocial))}</small>` : ''}</td>
             <td class="records-address-cell" title="${escapeAttr(formatarEnderecoPainel_(item))}">${destacarBuscaPainelHtml_(formatarEnderecoPainel_(item))}</td>
             <td>${destacarBuscaPainelHtml_(padronizarCidadeCadastroCliente_(item.cidade) || '—')}</td>
@@ -9075,7 +9142,7 @@
           const classesCard = classesCardPainel_(item);
           return `<article class="${escapeAttr(classesCard)}${item.syncBloqueado1381 ? ' gpv1394-blocked' : ''}" data-record-key="${escapeAttr(item.chave || '')}" data-record-line="${Number(item.linha || 0)}" data-record-pending="${item.sincronizacaoPendente ? 'true' : 'false'}">
             <div class="records-card-accent" aria-hidden="true"></div>
-            <div class="records-card-top"><span class="gpv1394-building" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l9-2v18M13 9h7v12M2 21h20M7 8h3M7 12h3M7 16h3M16 13h1M16 17h1"/></svg></span><div class="gpv1394-identity"><div class="records-card-title">${destacarBuscaPainelHtml_(titulo)}</div>${razao ? `<div class="records-card-subtitle">${destacarBuscaPainelHtml_(razao)}</div>` : ''}</div><div class="records-card-date">${escapeHtml(formatarDataPainel_(item.carimbo))}</div></div>
+            <div class="records-card-top"><span class="gpv1394-building" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5l9-2v18M13 9h7v12M2 21h20M7 8h3M7 12h3M7 16h3M16 13h1M16 17h1"/></svg></span><div class="gpv1394-identity"><div class="records-card-title">${destacarBuscaPainelHtml_(titulo)}</div>${razao ? `<div class="records-card-subtitle">${destacarBuscaPainelHtml_(razao)}</div>` : ''}</div><div class="records-card-date">${gpv1396CarimboPainelHtml_(item)}</div></div>
             <div class="records-card-status-row">${statusPainelItemHtml_(item)}<span class="records-card-demand-chip">${escapeHtml(padronizarDemandaPainelIF_(item.demanda) || 'Sem demanda')}</span></div>
             ${endereco && endereco !== '—' ? `<div class="records-card-address"><span class="records-card-address-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span>${destacarBuscaPainelHtml_(endereco)}</span></div>` : ''}
             ${alertaCidadeDivergentePainelHtml_(item)}
@@ -11018,7 +11085,7 @@
           String(item?.cidade || '').trim()
         ].filter(Boolean).join(', ');
         return [
-          ['Data', formatarDataPainel_(item?.carimbo)],
+          ['Registro do formulário', gpv1396Carimbo_(item?.carimbo).texto],
           [documento.rotulo, documento.valor && documento.valor !== '—' ? documento.valor : ''],
           [projeto && normalizarProcessoAntigo_(projeto) ? 'Processo antigo' : 'PSCIP', projeto],
           ['Nº do PF', item?.pf],
@@ -11096,7 +11163,7 @@
           html: `<article class="history-item history-event-visit ${classeStatus_(item?.sancao)}">
             <div class="history-marker" aria-hidden="true"></div>
             <div class="history-body">
-              <div class="history-event-top"><time>${escapeHtml(formatarDataPainel_(item?.carimbo))}</time><span class="history-kind history-kind-visit">Vistoria</span></div>
+              <div class="history-event-top"><time>${escapeHtml(gpv1396Carimbo_(item?.carimbo).texto || formatarDataPainel_(item?.carimbo))}</time><span class="history-kind history-kind-visit">Vistoria</span></div>
               <strong>${escapeHtml(titulo)}</strong>
               ${metadados.length ? `<div class="history-event-meta">${escapeHtml(metadados.join(' • '))}</div>` : ''}
               <p>${escapeHtml(descricaoHistorico_(item))}</p>
@@ -15101,7 +15168,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           ['Área/trecho liberado', valorCampoFicha_(registro, 'Área/trecho liberado')],
           ['Área liberada parcialmente (m²)', valorCampoFicha_(registro, 'Área liberada parcialmente (m²)')],
           ['Tipo de vistoria', valorCampoFicha_(registro, 'Tipo de vistoria')],
-          ['Data da vistoria', valorCampoFicha_(registro, 'Data e hora')],
+          ['Registro do formulário', gpv1396CarimboFicha_(registro).texto],
           ['Enviado por', valorCampoFicha_(registro, 'Enviado por')],
           ['Pendência documental', valorCampoFicha_(registro, 'Pendência documental')],
           ['Situação de multa no INFOSCIP', textoSituacaoMultaFicha_(registro)],
@@ -15335,11 +15402,11 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
 
         const cidadeFichaCabecalho = valorCampoFicha_(registro, 'Cidade');
         const tipoFichaCabecalho = valorCampoFicha_(registro, 'Tipo de vistoria');
-        const dataFichaCabecalho = valorCampoFicha_(registro, 'Data e hora');
+        const dataFichaCabecalho = gpv1396CarimboFicha_(registro).texto;
         const identificadorCabecalho = eventoFicha && eventoDeclaracaoFicha ? `Declaração ${eventoDeclaracaoFicha}` : identificadorRegistro;
         recordDetailTitle.textContent = 'Ficha do Processo';
         recordDetailLine.textContent = estabelecimento;
-        recordDetailSubtitle.textContent = [identificadorCabecalho, tipoFichaCabecalho, cidadeFichaCabecalho, dataFichaCabecalho].filter(Boolean).join(' • ');
+        recordDetailSubtitle.textContent = [identificadorCabecalho, tipoFichaCabecalho, cidadeFichaCabecalho, dataFichaCabecalho ? `Registro: ${dataFichaCabecalho}` : ''].filter(Boolean).join(' • ');
         const pendenciaDocumentalFichaAtiva = fluxoLiberacaoFicha_(registro) && pendenciaDocumentalAtiva_(valorCampoFicha_(registro, 'Pendência documental'));
         const situacaoVisualFicha = normalize(situacao) === normalize('Liberado') && pendenciaDocumentalFichaAtiva
           ? 'Liberado com pendência documental'
@@ -35322,8 +35389,9 @@ function gpv115Merge_(base,local,remote){
       function gpv112MarkSent_(payload,r){if(!gpv112Allowed_()||!payload?._appHorarios112||String(payload._appUsuarioId||'')!==String(authState.usuario.id))return;try{const a=gpv112Entries_(),e=a.find(x=>x.id===payload._appRegistroId);if(!e)return;if(r?.horarios112Confirmados===true&&Number.isSafeInteger(r?.horarios112?.revisao)){e.awaiting=false;if(!e.pending){e.inicio=r.horarios112.inicio;e.termino=r.horarios112.termino;e.revisao=r.horarios112.revisao;}gpv112SaveEntries_(a.filter(x=>x.id!==e.id||!e.termino||e.pending));}void gpv112Flush_();}catch(e){}}
       function gpv112CardFicha_(r){
         if(!gpv112Allowed_())return '';const h=r?.horarios112;
-        if(!h?.id){const carimbo=valorCampoFicha_(r,'Data e hora','Carimbo de data/hora');return '<section class="gpv112-card gpv1393-hours"><details><summary>Horários da ocorrência · Não registrados</summary><small>Início e término não registrados.</small>'+(carimbo?'<small>Data e hora do registro da vistoria: '+escapeHtml(carimbo)+'</small>':'')+'<small>O horário de registro não representa necessariamente a chegada ou o encerramento da ocorrência.</small></details></section>';}
-        return `<section class="gpv112-card gpv1393-hours" data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}"><details><summary>Horários da ocorrência · ${escapeHtml(h.inicio?gpv112Fmt_(h.inicio):"Início não informado")} / ${escapeHtml(h.termino?gpv112Fmt_(h.termino):"Término em aberto")}</summary>${h.origem?`<small>${escapeHtml(h.origem)}</small>`:""}<div class="gpv112-pair"><div><small>Início</small><b>${escapeHtml(gpv112Fmt_(h.inicio))}</b>${h.inicio?`<button type="button" data-gpv112-copy="${escapeHtml(h.inicio.slice(11))}">Copiar horário</button>`:""}</div><div><small>Término</small><b>${h.termino?escapeHtml(gpv112Fmt_(h.termino)):'Em aberto'}</b>${h.termino?`<button type="button" data-gpv112-copy="${escapeHtml(h.termino.slice(11))}">Copiar horário</button>`:''}</div></div><details><summary>Confirmar ou corrigir horários</summary><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></details></section>`;
+        const carimboHtml=gpv1396CarimboFichaHtml_(r);
+        if(!h?.id){return '<section class="gpv112-card gpv1393-hours">'+carimboHtml+'<details><summary>Horários da ocorrência · Não registrados</summary><small>Início e término não registrados.</small><small>O registro do formulário é referência do envio, não confirmação de chegada ou saída.</small></details></section>';}
+        return `<section class="gpv112-card gpv1393-hours" data-gpv112-ficha data-h-id="${escapeHtml(h.id)}" data-h-inicio="${escapeHtml(h.inicio)}" data-h-termino="${escapeHtml(h.termino)}" data-h-revisao="${Number.isSafeInteger(h.revisao)?h.revisao:''}">${carimboHtml}<details><summary>Horários da ocorrência · ${escapeHtml(h.inicio?gpv112Fmt_(h.inicio):"Início não informado")} / ${escapeHtml(h.termino?gpv112Fmt_(h.termino):"Término em aberto")}</summary>${h.origem?`<small>${escapeHtml(h.origem)}</small>`:""}<div class="gpv112-pair"><div><small>Início</small><b>${escapeHtml(gpv112Fmt_(h.inicio))}</b>${h.inicio?`<button type="button" data-gpv112-copy="${escapeHtml(h.inicio.slice(11))}">Copiar horário</button>`:""}</div><div><small>Término</small><b>${h.termino?escapeHtml(gpv112Fmt_(h.termino)):'Em aberto'}</b>${h.termino?`<button type="button" data-gpv112-copy="${escapeHtml(h.termino.slice(11))}">Copiar horário</button>`:''}</div></div><details><summary>Confirmar ou corrigir horários</summary><label>Início<input type="datetime-local" data-gpv112-start value="${escapeHtml(h.inicio)}"></label><label>Término<input type="datetime-local" data-gpv112-end value="${escapeHtml(h.termino)}"></label><button type="button" data-gpv112-save>Salvar horários</button><small>Alteração auditada, sem modificar a vistoria. A correção pela Ficha exige conexão.</small></details></details></section>`;
       }
       async function gpv112Click_(ev){
         const btn=ev.target.closest('button');if(!btn||!gpv112Allowed_())return;const s=gpv112State_(), userAtClick=String(authState.usuario.id), recordAtClick=currentRecordId;
