@@ -107,8 +107,8 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.10';
-      const APP_VERSION_DATE = '16/12/2026';
+      const APP_VERSION = '23.9.113.10.1';
+      const APP_VERSION_DATE = '18/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
       // V23.9.99gw — estabilização: retomada menos agressiva, configuração sincronizada por janela e cache documental sob demanda.
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.10', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.10.1', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.10';
+      const APP_REVISION_UI_ = '23.9.113.10.1';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -15597,6 +15597,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
       function gpv139MostrarAcoes_(r) {
         const pode=gpv139PodeReusar_(r);
         const top=document.getElementById('gpv139FichaNew'); if(top) top.hidden=!pode;
+        const programar=document.getElementById('gpv139FichaProgramar'); if(programar) programar.hidden=!pode;
         if(recordQuickNewInspectionBtn) recordQuickNewInspectionBtn.hidden=!pode;
         if(recordQuickScheduleBtn) recordQuickScheduleBtn.hidden=!pode;
         if(recordQuickNewPetBtn && !pode) recordQuickNewPetBtn.hidden=true;
@@ -15670,12 +15671,15 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
           const registro = opcoes.pet ? original : await gpv139FonteMaisRecente_(original);
           const dados=dadosSegurosFichaParaNovaAcao_(registro);
           if (!usuarioPodeOperar_()||usuario!==String(authState.usuario?.id||'')) return;
+          // V113.10.1 — cadastro prévio e início em campo são fluxos distintos.
           const escolha=opcoes.pet?'pet':opcoes.programar?'programar':await escolherOpcaoGpv_(
             `${dados.nomeFantasia || dados.razaoSocial || 'Local selecionado'}${dados.data ? ' • dados de '+dados.data : ''}. A nova vistoria é independente. Confira e atualize os dados necessários.`,
-            [{titulo:'Realizar vistoria agora',subtitulo:'Abrir formulário com os dados reaproveitados; escolha a modalidade nele.',valor:'agora'},
-             {titulo:'Programar nova vistoria',subtitulo:'Definir data, vistoriador e finalidade.',valor:'programar'}],
+            [{titulo:'Programar nova vistoria',subtitulo:'Cadastrar para realização posterior, inclusive Vistoria Acessória. Não inicia a ocorrência nem registra chegada/GPS.',valor:'programar'},
+             {titulo:'Iniciar vistoria no local',subtitulo:'Já está no local? Abra o formulário de realização da vistoria.',valor:'agora'}],
             'Nova vistoria neste local',{rotuloCancelar:'Cancelar'});
           if (!escolha || !usuarioPodeOperar_()||usuario!==String(authState.usuario?.id||'')) return;
+          // O cadastro utiliza exclusivamente o modal de preparação já existente.
+          // Retorna antes de preparar/ativar o formulário de campo e seu GPS.
           if (escolha==='programar') { programarNovaVistoriaDaFicha_(registro); return; }
           if (!['agora','pet'].includes(escolha)) return;
           const pet=escolha==='pet';
@@ -15713,6 +15717,8 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         abrirModalPreparacao_();
         if (!prepareInspectionModal || prepareInspectionModal.hidden) return;
         prepareInspectionModal.dataset.gpv1391Reuso='sim';
+        const titulo=document.getElementById('prepareInspectionTitle');
+        if(titulo) titulo.textContent='Programar nova vistoria neste local';
         const set = (id, valor) => { const el=document.getElementById(id); if(el) el.value=String(valor??''); };
         const d=digits(dados.documento);
         set('prepareCnpj',d.length===14?formatarCnpjTela_(d):d.length===11?formatarCpfTela_(d):'');
@@ -15728,7 +15734,7 @@ Os Históricos para REDS e INFOSCIP passarão a usar a nova classificação. O r
         prepareInspectionModal.dataset.gpv1391Tipo='';
         if(d.length===14) ultimoCnpjPreparacaoConsultado=d;
         const status=document.getElementById('prepareCnpjStatus');
-        if(status){status.textContent='Nova programação independente. Confira os dados cadastrais e escolha o tipo/data.';status.className='lookup-status show info';}
+        if(status){status.textContent='Nova vistoria programada: confira os dados e selecione o tipo (inclusive Acessória). A ocorrência ainda não foi iniciada.';status.className='lookup-status show info';}
         requestAnimationFrame(()=>{if(!prepareInspectionModal.hidden)prepareTipo?.focus();});
       }
 
@@ -34387,6 +34393,7 @@ function gpv115Merge_(base,local,remote){
       recordHistoryBackBtn?.addEventListener('click', () => selecionarSecaoFicha_('acoes', { focar: true }));
       recordQuickNewInspectionBtn?.addEventListener('click', () => { void gpv1383Run_(recordQuickNewInspectionBtn,'Preparando...',()=>iniciarNovaVistoriaDaFicha_()); });
       recordQuickScheduleBtn?.addEventListener('click', () => { const r=recordDetailRegistroAtual; if(gpv139PodeReusar_(r)) void gpv1383Run_(recordQuickScheduleBtn,'Consultando dados...',()=>iniciarNovaVistoriaDaFicha_({registro:r,programar:true})); });
+      document.getElementById('gpv139FichaProgramar')?.addEventListener('click',event=>{ const r=recordDetailRegistroAtual; if(gpv139PodeReusar_(r)) void gpv1383Run_(event.currentTarget,'Consultando dados...',()=>iniciarNovaVistoriaDaFicha_({registro:r,programar:true})); });
       document.getElementById('gpv139FichaNew')?.addEventListener('click',event=>{void gpv1383Run_(event.currentTarget,'Preparando...',()=>iniciarNovaVistoriaDaFicha_());});
       recordQuickNewPetBtn?.addEventListener('click', () => { void iniciarNovaVistoriaDaFicha_({ pet: true }); });
       recordDetailBackdrop?.addEventListener('click', fecharDetalheRegistro_);
