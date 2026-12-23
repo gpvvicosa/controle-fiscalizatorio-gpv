@@ -78,9 +78,9 @@
 // V23.9.99hm — atualizações descobertas após a abertura ficam em segundo plano até a próxima abertura ou ação manual.
 // V23.9.99hl — shell da abertura confiável com saudação e continuidade visual dos registros recentes.
 // V23.9.99hk — shell do rollback controlado das Metas para a rotina estável HG com backend HK.
-const CACHE_NAME = 'gpv-vistorias-shell-20261223-v23-9-113-11-1';
+const CACHE_NAME = 'gpv-vistorias-shell-20261218-v23-9-113-10-1';
 const RUNTIME_CACHE_NAME = 'gpv-vistorias-runtime-documentos-v1';
-const VERSION = '23.9.113.11.1';
+const VERSION = '23.9.113.10.1';
 
 // V23.9.99hj — restaura o contrato estável de consulta das Metas através do gateway; backend HI preservado.
 // V23.9.99hi — novo shell publica revalidação das Metas e backend HI para Eventos declaratórios.
@@ -192,7 +192,7 @@ function ehDocumentoRuntime_(url) {
 // durante uma instalação parcial; a versão anterior continua disponível.
 async function conferirVersaoShell111_(recurso, response) {
   const path = caminhoRelativoAoEscopo_(recurso);
-  if (path !== '/index.html' && path !== '/app.js') return;
+  if (path !== '/index.html' && path !== '/app.js' && path !== '/duvidas-tecnicas.html') return;
   const texto = await response.clone().text();
   const marcador = path === '/app.js' ? `const APP_VERSION = '${VERSION}';` : `name="gpv-release" content="${VERSION}"`;
   if (!texto.includes(marcador)) throw new Error(`Publicação ainda incompleta: ${path}`);
@@ -207,16 +207,14 @@ async function instalarShellAtual_() {
     if (!grupos.has(path)) grupos.set(path, []);
     grupos.get(path).push(recurso);
   }
-  const respostas = await Promise.all([...grupos].map(async ([path, recursos]) => {
+  await Promise.all([...grupos].map(async ([path, recursos]) => {
     const origem = recursos.find(r => caminhoRelativoAoEscopo_(r) === path && r.includes('?')) || '.' + path;
     const request = new Request(new URL(origem, self.registration.scope).href, {cache:'reload'});
     const response = await fetch(request);
     if (!response || !response.ok) throw new Error(`Falha ao atualizar shell: ${path}`);
     await conferirVersaoShell111_(origem, response);
-    return {recursos, response};
+    await Promise.all(recursos.map(r => cache.put(new URL(r, self.registration.scope).href, response.clone())));
   }));
-  const gravacoes = await Promise.allSettled(respostas.flatMap(({recursos,response}) => recursos.map(r => cache.put(new URL(r, self.registration.scope).href, response.clone()))));
-  if (gravacoes.some(r => r.status === "rejected")) throw new Error("Falha ao gravar shell");
 }
 
 async function shellFixo111_(request, fallbackUrl = '') {
@@ -250,7 +248,7 @@ self.addEventListener('install', event => {
     // Em instalações existentes, permanece waiting até a página confirmar que
     // pode aplicar com segurança (ou até todas as abas antigas serem fechadas).
     // Na primeira instalação, o navegador ativa naturalmente sem SKIP_WAITING.
-    try { await instalarShellAtual_(); } catch (erro) { await caches.delete(CACHE_NAME); throw erro; }
+    await instalarShellAtual_();
   })());
 });
 
