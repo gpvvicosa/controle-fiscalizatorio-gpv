@@ -107,8 +107,8 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.11';
-      const APP_VERSION_DATE = '18/12/2026';
+      const APP_VERSION = '23.9.113.11.1';
+      const APP_VERSION_DATE = '23/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
       // V23.9.99gw — estabilização: retomada menos agressiva, configuração sincronizada por janela e cache documental sob demanda.
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.11', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.11.1', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.11';
+      const APP_REVISION_UI_ = '23.9.113.11.1';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -5931,7 +5931,7 @@
         } catch (_) {}
 
         swRecarregamentoAtualizacaoEmCurso_ = true;
-        if (!swAppLiberadoParaUso_) mostrarAtualizacaoAutomatica_();
+        // Não bloquear a abertura enquanto o controlador está sendo confirmado.
         apresentarAvisoAtualizacao_();
 
         let registro = null;
@@ -6238,7 +6238,7 @@
             swWorkerAtualizacaoAbertura_ = registro.installing;
           }
           if (swAtualizacaoDetectadaNaAbertura_ && swWorkerAtualizacaoAbertura_ && !swRecarregamentoAtualizacaoEmCurso_) {
-            await esperarWorkerAtualizacaoAbertura_(swWorkerAtualizacaoAbertura_, 8000);
+            // A instalação continua em segundo plano; não bloquear a abertura.
           }
         } catch (_) {
           sw1395AdiarBusca_();
@@ -27138,7 +27138,8 @@ function gpv115Merge_(base,local,remote){
         let erroCarga = null;
         try {
           atualizarStatusMotivacional_('Verificando a versão do aplicativo...', 'Mantendo o app atualizado antes de liberar o ambiente.');
-          if (swPreparacaoAberturaPromise_) await swPreparacaoAberturaPromise_;
+          // A verificação de versão não é pré-requisito para restaurar os dados locais.
+          if (swPreparacaoAberturaPromise_) void swPreparacaoAberturaPromise_;
           atualizarStatusMotivacional_('Preparando seus dados...', 'Restaurando sessão, rascunhos, fila offline e registros recentes.');
           await loadInitialData({ aguardarInicialConfiavel: true });
         } catch (erro) {
