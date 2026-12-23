@@ -107,7 +107,7 @@
       const AUTH_SHARED_DEVICE_STORAGE = 'gpvVistoriasDispositivoCompartilhadoV1';
       const AUTH_LIMITED_SESSION_HOURS = 12;
       const AUTH_CLIENT_VERSION = 'bm-v1';
-      const APP_VERSION = '23.9.113.10.1';
+      const APP_VERSION = '23.9.113.11';
       const APP_VERSION_DATE = '18/12/2026';
       const appBuildInfo = document.getElementById('appBuildInfo');
       if (appBuildInfo) appBuildInfo.textContent = `App do Vistoriador • V${APP_VERSION} • ${APP_VERSION_DATE}`;
@@ -1903,7 +1903,7 @@
       document.addEventListener('click', function (event) {
         const link = event.target?.closest?.('#duvidasTecnicasMenuLink,#dashboardDuvidasTecnicasLink,#vistoriaDuvidasTecnicasLink');
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.10.1', location.href).href, '_blank');
+        const child = window.open(new URL('duvidas-tecnicas.html?v=23.9.113.11', location.href).href, '_blank');
         if (child) { event.preventDefault(); gpv105ConsultaJanela = child; if(link.id==='duvidasTecnicasMenuLink') fecharMenuMais_(); }
         // O fluxo normal de clique continua, inclusive a proteção do rascunho.
       }, true);
@@ -3087,7 +3087,7 @@
       let retornoLiberacaoConsultaAssinatura_ = '';
       let retornoLiberacaoDocumentoBlobUrl_ = '';
       let retornoLiberacaoDocumentoExterno_ = '';
-      const APP_REVISION_UI_ = '23.9.113.10.1';
+      const APP_REVISION_UI_ = '23.9.113.11';
       const APP_LAST_ERROR_KEY_ = 'gpvLastUiErrorV1';
       const APP_LAST_RECOVERY_KEY_ = 'gpvLastUiRecoveryV1';
       let ultimaRecuperacaoInterface_ = '';
@@ -24734,9 +24734,9 @@ Deseja usar o endereço cadastral do CNPJ?`,
             dadosCadastroAplicados += 1;
             return true;
           };
-          const documento = String(candidato.cnpj || candidato.cpf || '').replace(/\D/g, '');
+          const documento = String(candidato.cnpj || candidato.cpf || candidato.cpfEstabelecimento || '').replace(/\D/g, '');
           preencherSeVazio('prepareCnpj', documento, v => v.length === 14 ? formatarCnpjTela_(v) : (v.length === 11 ? formatarCpfTela_(v) : v));
-          preencherSeVazio('prepareNomeFantasia', candidato.nomeFantasia || candidato.estabelecimento, padronizarTextoCadastroCliente_);
+          if (String(prepareTipo?.value || '') !== 'pet') preencherSeVazio('prepareNomeFantasia', candidato.nomeFantasia || candidato.estabelecimento, padronizarTextoCadastroCliente_);
           preencherSeVazio('prepareRazaoSocial', candidato.razaoSocial, padronizarTextoCadastroCliente_);
           preencherSeVazio('prepareArea', candidato.area);
           preencherSeVazio('prepareCep', candidato.cep, formatarCepCliente_);
@@ -24753,7 +24753,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
           // consultado no histórico, mas nunca é reaproveitado automaticamente.
           if (prepare && !petPreparacao && !ehEventoDeclaratorioPreparacao_()) {
             const inputPscip = document.getElementById('preparePscip');
-            if (inputPscip && !pscipProjetoValido_(inputPscip.value)) {
+            if (inputPscip && !document.getElementById('preparePscipDispensado')?.checked && ['', 'PRJ'].includes(String(inputPscip.value || '').trim().toUpperCase())) {
               inputPscip.value = pscipHistorico;
               inputPscip.dispatchEvent(new Event('input', { bubbles: true }));
               pscipAplicado = true;
@@ -24778,7 +24778,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
           // V23.9.99bm — na Vistoria Acessória, um PF já preenchido não pode
           // impedir o vínculo quando a consulta encontrou exatamente o mesmo PF.
           // Continua protegendo contra sobrescrever automaticamente um PF diferente.
-          if (!(automatico && atual && atual !== autoAtual && !atualEhMesmoPf)) {
+          if (!(prepare && atual && !atualEhMesmoPf) && !(automatico && atual && atual !== autoAtual && !atualEhMesmoPf)) {
             inputPf.value = pfCandidato;
             if (prepare) preparePfAutoAtual = inputPf.value;
             else {
@@ -24844,7 +24844,7 @@ Deseja usar o endereço cadastral do CNPJ?`,
           resultados.hidden = true;
           const input = prepare ? preparePfInput : processPfInput;
           const autoAtual = prepare ? preparePfAutoAtual : processoPfAutoAtual;
-          if ((prepare || !ehVistoriaAcessoria_()) && input && autoAtual && String(input.value || '').trim() === autoAtual) input.value = '';
+          if (!prepare && !ehVistoriaAcessoria_() && input && autoAtual && String(input.value || '').trim() === autoAtual) input.value = '';
           if (prepare) preparePfAutoAtual = ''; else processoPfAutoAtual = '';
           if (status) {
             const pfInformado = String((prepare ? preparePfInput : processPfInput)?.value || '').trim();
@@ -24873,13 +24873,13 @@ Deseja usar o endereço cadastral do CNPJ?`,
           }
         }
 
-        if (candidatos.length === 1 && !normalize(candidatos[0]?.criterio || '').includes(normalize('confirmar endereço'))) {
+        if (!prepare && candidatos.length === 1 && !normalize(candidatos[0]?.criterio || '').includes(normalize('confirmar endereço'))) {
           aplicarPfLocalizado_(origem, candidatos[0], true);
           return;
         }
         const inputAtual = prepare ? preparePfInput : processPfInput;
         const autoAtual = prepare ? preparePfAutoAtual : processoPfAutoAtual;
-        if ((prepare || !ehVistoriaAcessoria_()) && inputAtual && autoAtual && String(inputAtual.value || '').trim() === autoAtual && !candidatos.some(item => String(item.pf || '').trim() === autoAtual)) inputAtual.value = '';
+        if (!prepare && !ehVistoriaAcessoria_() && inputAtual && autoAtual && String(inputAtual.value || '').trim() === autoAtual && !candidatos.some(item => String(item.pf || '').trim() === autoAtual)) inputAtual.value = '';
         if (prepare) preparePfAutoAtual = ''; else processoPfAutoAtual = '';
         if (status) {
           status.textContent = prepare
@@ -24892,9 +24892,63 @@ Deseja usar o endereço cadastral do CNPJ?`,
           const pscip = item.pscip ? projetoPscipOperacional_(item.pscip) : '';
           const referencia = [item.pf ? `PF ${item.pf}` : '', pscip && pscipProjetoValido_(pscip) ? `${rotuloProjetoPscip_(pscip)} ${pscip}` : ''].filter(Boolean).join(' • ');
           const detalhe = [item.criterio,item.sancao,item.carimbo,endereco].filter(Boolean).join(' • ');
-          return `<div class="establishment-history-item"><div class="establishment-history-copy"><strong>${escapeHtml(referencia || 'Processo localizado')}</strong><span>${escapeHtml(item.estabelecimento || 'Processo localizado')}</span><span>${escapeHtml(detalhe)}</span></div><button class="establishment-history-use" type="button" data-pf-origin="${prepare ? 'prepare' : 'form'}" data-pf-index="${index}">Usar processo</button></div>`;
+          return `<div class="establishment-history-item"><div class="establishment-history-copy"><strong>${escapeHtml(referencia || 'Processo localizado')}</strong><span>${escapeHtml(item.estabelecimento || 'Processo localizado')}</span><span>${escapeHtml(detalhe)}</span></div><button class="establishment-history-use" type="button" data-pf-origin="${prepare ? 'prepare' : 'form'}" data-pf-index="${index}">${prepare ? 'Usar dados do cadastro' : 'Usar processo'}</button></div>`;
         }).join('');
         resultados.hidden = false;
+      }
+
+      // V113.11 — sugestões cadastrais, sem vínculo automático.
+      function filtrosBuscaPreparacao11311_() {
+        const f = filtrosProcessoPf_('prepare');
+        const g = id => String(document.getElementById(id)?.value || '').trim();
+        return {...f, nome: f.eventoDeclaratorio ? '' : (g('prepareNomeFantasia') || g('prepareRazaoSocial')), bairro:g('prepareBairro')};
+      }
+      function candidatosBuscaPreparacao11311_(f, itens) {
+        const n = v => normalize(String(v || '')).trim();
+        const doc = digits(f.identificador || '');
+        const projeto = normalizarPscipTela_(f.pscip); const pf = n(f.pf); const rua = n(f.endereco); const nome = n(f.nome);
+        const lista = new Map();
+        for (const item of itens) {
+          if (!item || item.sincronizacaoPendente || item.eventoDeclaratorio || item.historicoSomente && !item.endereco) continue;
+          const d = digits(item.cnpj || item.cpf || item.cpfEstabelecimento || '');
+          const mesmoDoc = [11,14].includes(doc.length) && doc === d;
+          const mesmoPf = pf.length >= 5 && pf === n(item.pf);
+          const mesmoProjeto = projeto.length > 3 && projeto === normalizarPscipTela_(item.pscip);
+          const mesmaCidade = n(f.cidade) === n(item.cidade);
+          const mesmaRua = rua.length >= 3 && mesmaCidade && n(item.endereco).includes(rua);
+          const mesmoNumero = mesmaRua && !!n(f.numero) && n(f.numero) === n(item.numero);
+          const mesmoNome = nome.length >= 3 && [item.nomeFantasia,item.razaoSocial,item.estabelecimento].some(v => n(v).includes(nome));
+          const score = 100*Number(mesmoPf)+100*Number(mesmoProjeto)+60*Number(mesmoDoc)+40*Number(mesmoNumero)+15*Number(mesmaRua)+10*Number(mesmoNome);
+          if (!score) continue;
+          const criterio = [mesmoPf?'PF exato':'',mesmoProjeto?'PSCIP exato':'',mesmoDoc?'CPF/CNPJ exato':'',mesmoNumero?'Endereço compatível':mesmaRua?'Logradouro semelhante':'',mesmoNome?'Nome semelhante':''].filter(Boolean).join(' • ');
+          const chave = [d,n(item.pscip),n(item.pf),n(item.cidade),n(item.endereco),n(item.numero),n(item.nomeFantasia || item.estabelecimento || item.razaoSocial)].join('|');
+          if (!lista.has(chave)) lista.set(chave,{...item, criterio, score, cadastroCruzado:true, estabelecimento:item.nomeFantasia || item.estabelecimento || item.razaoSocial || 'Cadastro anterior'});
+        }
+        return [...lista.values()].sort((a,b)=>b.score-a.score).slice(0,12);
+      }
+      async function buscarPreparacao11311_() {
+        if (!prepareInspectionModal || prepareInspectionModal.hidden) return;
+        const f = filtrosBuscaPreparacao11311_();
+        const seq = ++preparePfLookupSequencia;
+        const assinatura = JSON.stringify(f);
+        const usuario = String(authState.usuario?.id || '');
+        const atual = () => !prepareInspectionModal.hidden && seq === preparePfLookupSequencia && usuario === String(authState.usuario?.id || '') && assinatura === JSON.stringify(filtrosBuscaPreparacao11311_());
+        if (f.eventoDeclaratorio) return consultarProcessoPf_('prepare');
+        const suficiente = filtrosSuficientesProcessoPf_({...f,endereco:f.endereco.length>=3?f.endereco:''}) || f.nome.length>=3;
+        if (!suficiente) { limparResultadoProcessoPf_('prepare'); return; }
+        const locais = [...(recordsState.itens || []), ...preparacoesVistoria.filter(x=>String(x.id)!==String(preparacaoEditandoId))];
+        const render = (itens, texto) => {
+          if (!atual()) return;
+          renderizarCandidatosProcessoPf_('prepare', candidatosBuscaPreparacao11311_(f,itens));
+          if (preparePfLookupStatus) preparePfLookupStatus.textContent += ' '+texto;
+        };
+        render(locais,navigator.onLine?'Consultando também a base remota…':'Sem internet: somente registros disponíveis neste aparelho.');
+        if (!navigator.onLine) return;
+        const consultas = [];
+        if (filtrosSuficientesProcessoPf_({...f,endereco:f.endereco.length>=3?f.endereco:''})) consultas.push(apiRequest('config',{consulta:'processo_pf',filtros:f},10000,{silentSuccess:true}).then(r=>r?.candidatos || []));
+        if ([11,14].includes(digits(f.identificador).length) || f.nome.length>=3) consultas.push(apiRequest('config',{consulta:'estabelecimento_historico',filtros:{identificador:[11,14].includes(digits(f.identificador).length)?f.identificador:'',nome:f.nome,cidade:f.cidade,endereco:f.endereco,numero:f.numero}},15000,{silentSuccess:true}).then(r=>r?.resultados || []));
+        const respostas = await Promise.allSettled(consultas);
+        render([...respostas.flatMap(r=>r.status==='fulfilled'&&Array.isArray(r.value)?r.value:[]),...locais],respostas.some(r=>r.status==='rejected')?'Consulta remota incompleta; confira novamente quando possível.':'Busca concluída. Confira o local antes de aproveitar dados.');
       }
 
       async function consultarProcessoPf_(origem = 'form') {
@@ -24954,7 +25008,8 @@ Deseja usar o endereço cadastral do CNPJ?`,
         if (prepare) {
           clearTimeout(preparePfLookupTimer);
           preparePfLookupSequencia += 1;
-          preparePfLookupTimer = setTimeout(() => consultarProcessoPf_('prepare'), atraso);
+          limparResultadoProcessoPf_('prepare');
+          preparePfLookupTimer = setTimeout(() => buscarPreparacao11311_(), Math.min(atraso,300));
         } else {
           clearTimeout(processoPfLookupTimer);
           processoPfLookupSequencia += 1;
@@ -29039,6 +29094,7 @@ function gpv115Merge_(base,local,remote){
       }
 
       function limparFormularioPreparacao_() {
+        clearTimeout(preparePfLookupTimer); preparePfLookupSequencia++; cnpjPreparacaoConsultaSequencia++; clearTimeout(timerConsultaCnpjPreparacao); cnpjPreparacaoEmAndamento = null; cnpjPreparacaoEmAndamentoNumero = '';
         if(prepareInspectionModal){delete prepareInspectionModal.dataset.gpv1391Reuso;delete prepareInspectionModal.dataset.gpv1391Tipo;}
         preparacaoEditandoId = '';
         preparacaoCadastroIdPendente = '';
@@ -29773,6 +29829,7 @@ function gpv115Merge_(base,local,remote){
         if (!navigator.onLine || (doc.length !== 11 && doc.length !== 14)) return false;
         try {
           const r = await apiRequest('config', { consulta: 'estabelecimento_historico', filtros: { identificador: doc } }, 30000);
+          if (prepareInspectionModal.hidden || digits(document.getElementById('prepareCnpj')?.value || '') !== doc) return false;
           const item = Array.isArray(r?.resultados) ? r.resultados[0] : null;
           if (!item) return false;
           const setSeVazio = (id, valor) => {
@@ -30670,6 +30727,7 @@ function gpv115Merge_(base,local,remote){
       }
 
       function fecharModalPreparacao_(opcoes = {}) {
+        clearTimeout(preparePfLookupTimer); preparePfLookupSequencia++; cnpjPreparacaoConsultaSequencia++; clearTimeout(timerConsultaCnpjPreparacao); cnpjPreparacaoEmAndamento = null; cnpjPreparacaoEmAndamentoNumero = '';
         if (!prepareInspectionModal) return;
         const retornar = preparacaoRetornarProgramadas;
         preparacaoRetornarProgramadas = false;
@@ -30745,6 +30803,7 @@ function gpv115Merge_(base,local,remote){
             consulta: 'estabelecimento_historico',
             filtros: { identificador: doc }
           }, 30000);
+          if (prepareInspectionModal.hidden || digits(document.getElementById('prepareCnpj')?.value || '') !== doc) return false;
           const item = Array.isArray(r?.resultados) ? r.resultados[0] : null;
           if (!item) return false;
 
@@ -30797,12 +30856,13 @@ function gpv115Merge_(base,local,remote){
         el.textContent = '';
       }
 
-      async function preencherDadosCnpjPreparacao_(resultado) {
+      async function preencherDadosCnpjPreparacao_(resultado, seq, doc) {
         // V23.9.99iw — no pré-cadastro, reaproveita a mesma normalização robusta
         // do formulário principal. O endereço cadastral é apenas uma sugestão:
         // preenche campos vazios, mas nunca sobrescreve o que o vistoriador digitou.
         let dados = normalizarRespostaCnpjCliente_(resultado || {});
         dados = await completarEnderecoCnpjPorCep_(dados);
+        if (seq !== cnpjPreparacaoConsultaSequencia || prepareInspectionModal.hidden || digits(document.getElementById('prepareCnpj')?.value || '') !== doc) return {};
 
         const pet = String(prepareTipo?.value || '') === 'pet';
         const mapa = {
@@ -30868,8 +30928,8 @@ function gpv115Merge_(base,local,remote){
             const resultado = await apiRequest('cnpj', { cnpj }, 30000);
             if (sequencia !== cnpjPreparacaoConsultaSequencia || digits(input?.value || '') !== cnpj) return false;
 
-            const preenchimento = await preencherDadosCnpjPreparacao_(resultado);
-            if (digits(input?.value || '') !== cnpj) return false;
+            const preenchimento = await preencherDadosCnpjPreparacao_(resultado, sequencia, cnpj);
+            if (sequencia !== cnpjPreparacaoConsultaSequencia || prepareInspectionModal.hidden || digits(input?.value || '') !== cnpj) return false;
 
             const alterados = Number(preenchimento?.alterados || 0);
             const enderecoAlterado = Boolean(preenchimento?.enderecoAlterado);
@@ -30884,11 +30944,11 @@ function gpv115Merge_(base,local,remote){
                         : 'CNPJ localizado. A fonte consultada não trouxe novos dados para os campos vazios.')),
               'success'
             );
-            await preencherPreparacaoComHistorico_(cnpj);
+            agendarConsultaProcessoPf_('prepare',120);
             return true;
           } catch (erro) {
             if (sequencia !== cnpjPreparacaoConsultaSequencia || digits(input?.value || '') !== cnpj) return false;
-            const recuperouHistorico = await preencherPreparacaoComHistorico_(cnpj);
+            const recuperouHistorico = false;
             if (!recuperouHistorico) {
               const mensagem = String(erro?.code || '').toUpperCase() === 'REQUEST_TIMEOUT'
                 ? 'A consulta automática do CNPJ demorou mais que o esperado. Continue preenchendo manualmente ou tente novamente.'
@@ -33347,7 +33407,7 @@ function gpv115Merge_(base,local,remote){
       });
       document.getElementById('prepareEventoDeclaracaoNumero')?.addEventListener('input', event => { event.target.value = formatarDeclaracaoEvento_(event.target.value); });
       instalarMascaraDataRenovacaoAvcb_(document.getElementById('prepareDataRenovacaoAvcb'));
-      ['prepareEndereco','prepareNumero'].forEach(id => document.getElementById(id)?.addEventListener('input', () => agendarConsultaProcessoPf_('prepare')));
+      ['prepareEndereco','prepareNumero','prepareBairro','prepareNomeFantasia','prepareRazaoSocial'].forEach(id => document.getElementById(id)?.addEventListener('input', () => agendarConsultaProcessoPf_('prepare',300)));
       prepareCidade?.addEventListener('change', () => agendarConsultaProcessoPf_('prepare', 100));
       let timerConsultaCnpjPreparacao = null;
       let ultimoCnpjPreparacaoConsultado = '';
@@ -33384,7 +33444,6 @@ function gpv115Merge_(base,local,remote){
         }
         clearPrepareCnpjStatus_();
         if (ultimoCnpjPreparacaoConsultado && numero !== ultimoCnpjPreparacaoConsultado) {
-          limparDadosEmpresaPreparacao_();
           ultimoCnpjPreparacaoConsultado = '';
         }
         if (numero.length === 14) {
@@ -34078,7 +34137,18 @@ function gpv115Merge_(base,local,remote){
         const lista = origem === 'prepare' ? preparePfCandidatos : processoPfCandidatos;
         const indice = Number(botao.dataset.pfIndex);
         if (!Number.isInteger(indice) || !lista[indice]) return;
+        if (origem === 'prepare') {
+          const item = lista[indice];
+          const f = filtrosBuscaPreparacao11311_();
+          const n = v => normalize(String(v || '')).trim();
+          const doc = digits(item.cnpj || item.cpf || item.cpfEstabelecimento || '');
+          if ((f.identificador && doc && digits(f.identificador)!==doc) || (f.cidade && item.cidade && n(f.cidade)!==n(item.cidade)) || (f.endereco && item.endereco && n(f.endereco)!==n(item.endereco)) || (f.numero && item.numero && n(f.numero)!==n(item.numero)) || (f.pf && item.pf && n(f.pf)!==n(item.pf)) || (pscipProjetoValido_(f.pscip) && item.pscip && n(f.pscip)!==n(item.pscip))) {
+            preparePfLookupStatus.textContent = 'Há dados divergentes. Confira e ajuste os campos antes de utilizar este cadastro.'; return;
+          }
+          preparePfLookupSequencia++; clearTimeout(preparePfLookupTimer);
+        }
         aplicarPfLocalizado_(origem, lista[indice], false);
+        if (origem === 'prepare') { clearTimeout(preparePfLookupTimer); preparePfLookupSequencia++; agendarAlertaHistoricoLocalNovaVistoria_('prepare',220); }
       }));
       priorProcessAlert?.addEventListener('click', event => {
         const botao = event.target.closest('[data-open-prior-record]');
